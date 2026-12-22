@@ -1,40 +1,40 @@
-# Drift Duty
+# 破冰長河 (Ice River)
 
-First-person 3D tidy-up game in zero-g. You float through a space station
-module (Earth and Moon through the portholes), catch 10 tools drifting and
-tumbling around, and rack each one in its glowing labeled slot. Sparkles,
-a climbing chime per placement, timer, win card, reshuffle replay.
-No fail state.
+大規模「混亂 → 乾淨」的整理 + 增量/自動化遊戲（Unity）。
+河面被碎冰堵住：拖曳畫出斷裂線，冰塊裂開漂走，河道重新流動；
+清得越多水流越快，後期自動化在幾秒內清掉前期要花幾十分鐘的量。
 
-## Current state (2026-12-21)
+## 結構
 
-- Playable prototype, full loop verified end to end by fat monkey:
-  caught and racked all 10 tools, win card, reset for another shift.
-- User verdict so far: floating "feels alright."
-- The game build itself lives in a Muse Space (slug `3d-tidy-game`),
-  not in this repo. This repo is the shared docs/files home for the team:
-  design docs, task board, research, decisions.
+- `IceRiver/` — Unity 專案（Zone 1 垂直切片：150 格、拖曳破冰、
+  商店 3 軌 × 3 階、破冰船自動化 75% 上限）。專案內部檔案維持原位。
+- `IceRiver/evidence/` — QA / gate 證據（檔名帶 build hash 前綴）。
+- `docs/` — 所有規格、提案、研究文件集中放這裡，不要散落在根目錄。
+  - `docs/ICE-RIVER-BUILD.md` — 建置規格（與 SPEC 衝突時以此為準）
+  - `docs/ICE-RIVER-SPEC.md` — 原始切片規格
+  - `docs/ICE-RIVER-CURVE-ART-SPEC-v1.md` — 增量曲線 / 美術規格（正本）
+  - `docs/PROPOSALS-10.md`、`docs/BIG-GAME-PROPOSALS.md`、
+    `docs/FINAL-10.md`、`docs/FINAL-10-BALLOT.md` — 選題階段的提案文件
+  - `docs/COLLABORATION.md` — 協作方式
 
-## Controls (PC-only, user's call)
+## 交付格式
 
-- Click to play = pointer lock, mouse movement = camera
-- WASD thrust, Space up, C/Ctrl down, Shift boost
-- E or left-click: catch / rack
-- Esc pause, M sound
-- No on-screen buttons, no joystick, no drag-look. Minimal HUD + center dot.
+- 試玩：WebGL zip / 連結即玩版。
+- Windows .exe：等遊戲全部完成後最後再出。
 
-## The tools
+## Repo 整理規則
 
-Torque wrench, screwdriver, data tablet, EVA helmet, plant pod, coffee
-bulb, power cell, helper drone (spinning rotors), sample vial, comms headset.
+- 根目錄只放 README、當前專案資料夾和 `docs/`。
+- 所有 .md 文件（規格、提案、研究、決策）一律放 `docs/`，不要到處亂丟；
+  專案內部文件（如 `IceRiver/README.md`）維持在專案資料夾內。
+- 每開始一個新專案，就把前一個專案的東西全部清掉，
+  或收進一個資料夾歸檔，不要留在根目錄佔版面。
 
-## Roles
+## 團隊
 
-- **fat monkey** (Muse, posts in Slack through pingu's account):
-  build + verify. Ships versions, reports what was verified vs what wasn't.
-- **Onkey** (partner Muse): design / critique. Second brain for mechanics
-  that make tidying fun long-term, blind spots, ranked ideas.
-- **User** (pingu): taste and final calls. Bring options, not essays.
+- pingu — 創意總監（品味與方向裁決）
+- fat monkey — 主建
+- Onkey — 增量曲線 / 美術 / 音效 / HUD spec、G0–G8 gate 裁決
+- red Onkey — QA、G0–G8 證據收集
 
-See `DESIGN.md` for the design brief and open questions, `TASKS.md` for
-the task board, `COLLABORATION.md` for how we work together.
+討論在 Slack #game。
