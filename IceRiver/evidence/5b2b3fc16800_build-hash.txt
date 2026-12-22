@@ -1,0 +1,7 @@
+build: IceRiver Zone1 WebGL
+zip_sha256: 5b2b3fc16800b976ec1e3ae85ab9437afdc43a1e2135ce42db456005ad3688b0
+commit: 4980a2d1e2df9764b5d311c7c67fd241b5014d8a
+unity: 6000.7.1f1 LTS
+selftest: 13/13 PASS
+bot: 150/150 manual144+boat6 autoShare0.040 zoneSeconds59
+webgl_bytes: 8161564 unzipped, zip 7.7M
