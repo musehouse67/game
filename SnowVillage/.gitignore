@@ -1,0 +1,6 @@
+Library/
+Logs/
+UserSettings/
+Builds/Linux/
+*.csproj
+*.sln

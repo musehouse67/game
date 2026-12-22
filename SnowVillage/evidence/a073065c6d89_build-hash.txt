@@ -1,0 +1,7 @@
+build: SnowVillage WebGL (Unity 6000.7.1f1, Brotli + decompression fallback)
+wasm sha256: a073065c6d8990ce447a9f45c73f27f1981519b060546788bed558f00ca6a7b2
+data sha256: eb7cdca5b0a4371382ebea208b0455210b7aab86fe2d24a845eeb4ea5e31acb1
+spec: docs/SNOW-VILLAGE-SPEC-v1.md v1.1 (red Onkey)
+playable_m2: 477
+selftest: 17/17 PASS (see a073065c6d89_selftest.log)
+bot: finished 8/8, cumulativeIncome 116, blower bought t=216s before first resnow t=221s

@@ -1,0 +1,28 @@
+selftest.log:SELFTEST PASS playable-480 playable_m2=477
+selftest.log:SELFTEST PASS initial-depth-tier d=0.16
+selftest.log:SELFTEST PASS layout-deterministic 
+selftest.log:SELFTEST PASS starts-closed clear=0.000
+selftest.log:SELFTEST PASS scoop-thin-volume vol=0.113
+selftest.log:SELFTEST_INFO seg=1 open=True cumulative=11 coins=11
+selftest.log:SELFTEST_INFO seg=2 open=True cumulative=23 coins=8
+selftest.log:SELFTEST_INFO seg=3 open=True cumulative=36 coins=21
+selftest.log:SELFTEST_INFO seg=4 open=True cumulative=48 coins=33
+selftest.log:SELFTEST PASS resnow-thin-returns thin=397
+selftest.log:SELFTEST PASS resnow-salted-kept kept=470
+selftest.log:SELFTEST PASS g5-maintenance-70 maintained=72m2 thinReturned=99m2 frac=0.73
+selftest.log:SELFTEST_INFO seg=5 open=True cumulative=60 coins=45
+selftest.log:SELFTEST_INFO seg=6 open=True cumulative=73 coins=58
+selftest.log:SELFTEST_INFO seg=7 open=True cumulative=85 coins=70
+selftest.log:SELFTEST_INFO seg=8 open=True cumulative=97 coins=82
+selftest.log:SELFTEST PASS all-segments-open open=8 clear=0.86
+selftest.log:SELFTEST PASS economy-range cumulative=97
+selftest.log:SELFTEST PASS seg3-income-recorded cumAtSeg3=36 priceRule80=28
+selftest.log:SELFTEST PASS first-reclear-split first=334m2 reclear=95m2
+selftest.log:SELFTEST PASS salted-permanent before=0.00 after=0.00
+selftest.log:SELFTEST PASS salt-expires 
+selftest.log:SELFTEST PASS half-froze froze=1
+selftest.log:SELFTEST PASS blower-no-virgin 
+selftest.log:SELFTEST PASS segment0-opens frac=1.00
+selftest.log:SELFTEST PASS blower-cleans-thin vol=5.66
+selftest.log:SELFTEST_OK
+bot.log:BOT_DONE finished=True open=8 clear=0.72 coins=58 manualVol=116 blowerVol=44.9 autoShare=0.279 resnowCount=2 playMinutes=7.9
