@@ -187,16 +187,42 @@
   max(0, 巡邏前鹽量 − 保留量)；巡邏前已 ≤ 保留量時巡邏耗鹽必須
   為 0。不得只寫「巡邏後鹽量不得低於保留量」——玩家手動先用進
   保留區時會假失敗。玩家手動撒鹽不受此限。
-- 代價量測：log 記 `patrol_salt_blocked_by_reserve`。次數須定義為
-  事件而非 tick（tick 頻率一改即不可比）；同時記 blocked 持續時間
-  與未撒面積×時間，並能對照維護率分母（9.2 的 90s／≥70%）。
+- 每次巡邏撒鹽事件 log 附 `salt_before_patrol`、`reserve`、
+  `patrol_salt_spent`、`salt_after_patrol` 實際值，逐事件驗不變量。
+- 代價量測改記三個可比量：`blocked_episode_count`（rising-edge
+  事件數）、`blocked_seconds_total`、`blocked_area_m2_seconds`；
+  同時記 `eligible_area_m2_seconds` 作分母，判讀用
+  blocked ÷ eligible 對照維護率（9.2 的 90s／≥70%）。tick 計數
+  只作 debug、須附 tick dt、不進 gate。
+- 分母窗口：`blocked_area_m2_seconds ÷ eligible_area_m2_seconds`
+  只在「維護率量測窗口 ∩ 巡邏已啟用期間」累計，不含未解鎖／
+  未啟用時段；log 附 `window_start`／`window_end` 與
+  `patrol_enabled_seconds`。eligible 面積取空間聯集去重（以遮罩
+  格去重），同一格同一時間只算一次，多車／多路線重疊不重複累計。
+- Episode 抖動：不只存總數。log 保留每次 blocked 狀態轉換的
+  時間戳、`salt`、`reserve`，原始紀錄供 QA 事後用同一規則重算；
+  兩段 blocked 間未受阻間隔 <2s 合併為同一 episode。
+  `blocked_episode_count` 僅作診斷，gate 判讀以
+  `blocked_seconds_total` 與面積比為準。
   若保留量讓維護率不達標，是證據推翻 25% 這個數字，不是先拿掉規則。
 
 ### 10.3 購買與補鹽事件 log（真人實跑，與 selftest assert 分開，G6）
 
 - 購買事件至少記：`elapsed_time`、`item`、`firewood_before/after`、
-  `salt_before/after`、`capacity_before/capacity_after`（買鹽袋尤其
-  需要，否則分不出補鹽／只擴容量／兩者都有）、已開通戶數。
-- 開通補鹽事件記 `salt_granted` 與 `lost_to_cap`。
+  `salt_before/after`、`capacity_before/capacity_after`、已開通戶數。
+  `capacity_before/capacity_after` 所有品項都記，容量不變的品項
+  明記相同數值，不缺欄（否則分不出補鹽／只擴容量／兩者都有，
+  或把缺欄誤讀成未量測）。
+- 鹽語意分開，二選一釘死：鹽袋購買是「容量 20→40 並補滿到 40」
+  的補滿語意，不記 `salt_granted`／`lost_to_cap`（記 null／不適用，
+  不要記 0 冒充量測）；只記補滿量＝`salt_after − salt_before` 與
+  擴容量＝`capacity_after − capacity_before`，分開判。
+- `salt_granted`／`lost_to_cap` 只用於「固定給 N」的開通補鹽事件：
+  `salt_granted`＝毛額（開通一戶 +10）、
+  `salt_applied`＝`salt_after − salt_before`、
+  `lost_to_cap`＝`salt_granted − salt_applied`
+  ＝max(0, `salt_before` + 10 − `capacity`)；須滿足可驗算關係
+  granted＝applied＋lost，即
+  `salt_after`＝`salt_before`＋`salt_granted`−`lost_to_cap`。
 - 用途：分開判購買順序、補滿紅利與容量截斷；沒有這些 log，不判
   要不要可重複補鹽，也不憑空再加 sink。數字被真人數據推翻再改。
