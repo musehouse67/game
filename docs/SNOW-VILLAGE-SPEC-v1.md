@@ -199,11 +199,15 @@
   未啟用時段；log 附 `window_start`／`window_end` 與
   `patrol_enabled_seconds`。eligible 面積取空間聯集去重（以遮罩
   格去重），同一格同一時間只算一次，多車／多路線重疊不重複累計。
+- 分子同樣去重：`blocked_area_m2_seconds` 與 eligible 同用遮罩格
+  聯集，同一格同一時間只算一次，且 blocked 面積須為 eligible 的
+  子集（blocked ⊆ eligible），比例不得因多車／多路線重疊而 >1。
+  `blocked_seconds_total` 定義為「任一巡邏受阻」的聯集時間，
+  不以各車受阻秒數相加。
 - Episode 抖動：不只存總數。log 保留每次 blocked 狀態轉換的
   時間戳、`salt`、`reserve`，原始紀錄供 QA 事後用同一規則重算；
-  兩段 blocked 間未受阻間隔 <2s 合併為同一 episode。
-  `blocked_episode_count` 僅作診斷，gate 判讀以
-  `blocked_seconds_total` 與面積比為準。
+  兩段 blocked 間未受阻間隔 <2s 合併為同一 episode，
+  gate 用合併後計數。
   若保留量讓維護率不達標，是證據推翻 25% 這個數字，不是先拿掉規則。
 
 ### 10.3 購買與補鹽事件 log（真人實跑，與 selftest assert 分開，G6）
