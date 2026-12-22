@@ -8,7 +8,7 @@
 
 ## 試玩
 
-- 連結即玩：https://pingu6776.github.io/game/
+- 連結即玩：https://musehouse67.github.io/game/
   （GitHub Pages，根目錄 `index.html` 轉到 `SnowVillage/WebGL/`）
 - Windows .exe：等遊戲全部完成後最後再出。
 

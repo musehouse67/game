@@ -189,7 +189,7 @@ public static class BuildScript
         float saltedBefore = r.DepthAt(-0.8f, 10f);
         r.Scoop(2.2f, 10f, 0.8f, 0.10f);         // half-clear
         var rep2 = r.Resnow(100f);
-        Check("salted-permanent", Math.Abs(r.DepthAt(-0.8f, 10f) - saltedBefore) < 0.001f,
+        Check("salted-within-window", Math.Abs(r.DepthAt(-0.8f, 10f) - saltedBefore) < 0.001f,
             $"before={saltedBefore:F2} after={r.DepthAt(-0.8f, 10f):F2}");
         Check("salt-expires", r.Resnow(1000f).SaltedKept < rep2.SaltedKept + 1000);
         Check("half-froze", rep2.FrozeThick > 0, $"froze={rep2.FrozeThick}");

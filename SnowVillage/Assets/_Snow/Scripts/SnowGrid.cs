@@ -8,7 +8,7 @@ using System.Collections.Generic;
 // 0.5m cells. 8 street segments of 9m (Z 0..72); station plaza Z 72..84.
 //
 // Re-snow middle rule (agreed with red Onkey 2026-12-22):
-//   cleared + salted   -> permanent, never re-accumulates
+//   cleared + salted   -> no re-accumulation while salt active (180s); thin layer returns after expiry
 //   cleared, unsalted  -> thin layer returns (slows you, quick to re-clear)
 //   half-cleared       -> freezes thick (harder scoops until salted/broken)
 //   untouched deep     -> slight top-up only
@@ -193,7 +193,7 @@ public class SnowGrid
         }
     }
 
-    // Salt: melts a layer, unfreezes, and makes cleared ground permanent.
+    // Salt: melts a layer, unfreezes, and protects cleared ground for SaltDuration (180s); after expiry a thin layer returns.
     // Returns cells newly salted.
     public int Salt(float x, float z, float radius, float now = 0f)
     {

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 // 《除雪山村》slice: first-person on-foot shovelling a snowbound village
 // main street open to the station. Player decides route/priority; salt makes
-// cleared ground permanent; one re-snow night tests the defence line; one
+// cleared ground stay clear for 180s (not permanent); one re-snow night tests the defence line; one
 // non-drivable patrol blower (automation tier 1) keeps thin re-snow off the
 // route the player opened. See docs/SNOW-VILLAGE-SLICE.md.
 public class Game : MonoBehaviour

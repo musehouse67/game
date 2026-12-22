@@ -61,7 +61,7 @@ public class Menu : MonoBehaviour
             });
         soundLabel = UiFactory.ButtonText(soundBtn);
         UiFactory.Label(canvas.transform,
-            "左鍵鏟雪 · 右鍵推雪 · Q 撒鹽（鹽路不再積雪）· B 商店 · 夜裡會再下雪，守住防線",
+            "左鍵鏟雪 · 右鍵推雪 · Q 撒鹽（鹽效 180s 內不回積）· B 商店 · 夜裡會再下雪，守住防線",
             17, new Color(0.88f, 0.92f, 1f),
             new Vector2(0, 0.06f), new Vector2(1, 0.14f), Vector2.zero, Vector2.zero);
         Cursor.lockState = CursorLockMode.None;
