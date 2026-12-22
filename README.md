@@ -19,7 +19,10 @@
 
 ## 交付格式
 
-- 試玩：WebGL zip / 連結即玩版。
+- 試玩（連結即玩）：https://pingu6776.github.io/game/
+  （GitHub Pages，source = main / root；根目錄 `index.html` 轉到
+  `IceRiver/WebGL/` 的 Unity WebGL 產物。Pages 需 repo owner 在
+  Settings → Pages 開啟一次。）
 - Windows .exe：等遊戲全部完成後最後再出。
 
 ## Repo 整理規則
