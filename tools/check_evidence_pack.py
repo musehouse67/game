@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""Evidence-pack checker for 《除雪山村》 sample / gate deliveries.
+
+Implements the machine-checkable parts of spec §11.8
+(docs/SNOW-VILLAGE-SPEC-v1.md) so a delivery is judged on evidence,
+not on claims:
+
+1. Same-build-hash rule: every file in the pack shares one
+   ``<hash>_`` prefix; the build-hash file must contain that hash.
+2. G7 log completeness: ``<hash>_g7_perf.log`` must carry every
+   checklist field from §11.8 (missing one field = incomplete).
+3. Frame metrics recomputed from the raw per-frame CSV with the
+   §11.8 definitions (rAF delta, nearest-rank p95, 1% low from the
+   slowest ceil(0.01n) frames, average FPS = n / total seconds,
+   hitch counts >50ms / >100ms). Numbers claimed in the log are
+   cross-checked when present in ``key=value`` form.
+4. Asset manifest completeness: required columns present, actual
+   byte counts numeric and > 0 (estimates do not close a gate),
+   source + license URLs present for every row.
+
+What this tool deliberately does NOT judge: realism / art quality.
+That stays a human-side comparison of sample screenshots against
+the art bible reference (G3). A green run here is necessary, not
+sufficient.
+
+Usage:
+    python3 tools/check_evidence_pack.py --evidence-dir SnowVillage/evidence --hash <hash>
+    python3 tools/check_evidence_pack.py --selftest
+
+Exit code 0 = all checks pass, 1 = at least one failure.
+"""
+
+import argparse
+import csv
+import io
+import json
+import math
+import os
+import re
+import sys
+import tempfile
+
+# §11.8 G7 log checklist. Each entry: (field label, accepted key aliases).
+# Log lines are expected as ``key: value`` or ``key=value``; matching is
+# case-insensitive and ignores spaces/underscores/hyphens in the key.
+G7_REQUIRED_FIELDS = [
+    ("build commit hash", ["build_commit", "commit", "build_hash", "hash"]),
+    ("Unity version", ["unity_version", "unity"]),
+    ("target device", ["target_device", "device", "machine"]),
+    ("OS + browser version", ["os_browser", "os", "browser"]),
+    ("graphics backend", ["graphics_backend", "backend", "webgl", "webgpu"]),
+    ("GPU model (if obtainable)", ["gpu"]),
+    ("power source (plugged/battery)", ["power", "plugged", "battery"]),
+    ("device hot before measuring", ["device_hot", "thermal_state", "hot_before"]),
+    ("resolution CSS + backing store / DPR", ["resolution", "dpr", "backing_store"]),
+    ("fullscreen + pointer lock state", ["fullscreen", "pointer_lock"]),
+    ("display refresh rate", ["refresh_rate", "hz"]),
+    ("vsync state", ["vsync"]),
+    ("quality preset", ["quality_preset", "quality", "preset"]),
+    ("shadow / AA settings", ["shadows_aa", "shadows", "aa", "antialiasing"]),
+    ("particles + post-processing enabled", ["particles_post", "particles", "post_processing", "postprocessing"]),
+    ("scene (sample street / expanded map)", ["scene"]),
+    ("snow cell count", ["snow_cells", "snow_cell_count", "cells"]),
+    ("cleared ratio", ["cleared_ratio", "cleared", "clear_ratio"]),
+    ("NPC / automation state", ["npc_state", "npc", "automation"]),
+    ("NPC seed", ["npc_seed", "seed"]),
+    ("state freeze method (or start/end + delta)", ["state_freeze", "freeze", "freeze_method"]),
+    ("fixed route / static viewpoint coords or script version",
+     ["route", "viewpoint", "route_script", "camera"]),
+    ("cold-cache transfer bytes (compressed)", ["cold_cache_bytes", "transfer_bytes", "compressed_bytes"]),
+    ("decompressed size bytes", ["decompressed_bytes", "uncompressed_bytes"]),
+    ("cold-cache to first interactive seconds", ["first_interactive_s", "first_interactive", "tti_s"]),
+    ("cold-cache clearing method", ["cold_cache_method", "cache_clear", "cache_method"]),
+    ("texture memory (snapshot + peak, source field named)",
+     ["texture_memory", "texture_mem"]),
+    ("draw calls (snapshot + peak, source field named)", ["draw_calls", "drawcalls"]),
+    ("fullscreen / pointer-lock re-entry check", ["fullscreen_check", "pointer_lock_reentry"]),
+]
+
+# §11.8 manifest columns.
+MANIFEST_REQUIRED_COLUMNS = [
+    "asset", "file", "source_url", "download_date",
+    "license_url", "bytes", "resolution",
+]
+MANIFEST_COLUMN_ALIASES = {
+    "asset": ["asset", "asset_name", "name"],
+    "file": ["file", "filename", "file_name", "path"],
+    "source_url": ["source_url", "source", "url"],
+    "download_date": ["download_date", "date", "downloaded"],
+    "license_url": ["license_url", "license", "licence_url", "licence"],
+    "bytes": ["bytes", "actual_bytes", "size_bytes", "size"],
+    "resolution": ["resolution", "res"],
+}
+
+
+def norm_key(k):
+    return re.sub(r"[\s\-]+", "_", k.strip().lower())
+
+
+def parse_key_values(text):
+    """Parse ``key: value`` / ``key=value`` lines into a normalized dict."""
+    out = {}
+    for line in text.splitlines():
+        m = re.match(r"\s*([A-Za-z][A-Za-z0-9 _\-/]*?)\s*[:=]\s*(.+?)\s*$", line)
+        if m:
+            out[norm_key(m.group(1))] = m.group(2)
+    return out
+
+
+def frame_metrics(frame_ms):
+    """§11.8 metric definitions. frame_ms = rAF deltas in milliseconds."""
+    n = len(frame_ms)
+    if n == 0:
+        raise ValueError("no frames")
+    ordered = sorted(frame_ms)
+    p95 = ordered[math.ceil(0.95 * n) - 1]
+    k = math.ceil(0.01 * n)
+    slowest = ordered[n - k:]
+    one_pct_low = 1000.0 / (sum(slowest) / k)
+    total_s = sum(frame_ms) / 1000.0
+    avg_fps = n / total_s
+    return {
+        "frames": n,
+        "avg_fps": avg_fps,
+        "p95_frame_ms": p95,
+        "one_pct_low_fps": one_pct_low,
+        "hitch_gt50ms": sum(1 for f in frame_ms if f > 50),
+        "hitch_gt100ms": sum(1 for f in frame_ms if f > 100),
+    }
+
+
+def read_frame_csv(path):
+    """Read a per-frame CSV. Accepts a header naming the ms column
+    (frame_ms / delta_ms / ms) or a bare single column of numbers."""
+    with open(path, newline="", encoding="utf-8") as fh:
+        rows = [r for r in csv.reader(fh) if r and any(c.strip() for c in r)]
+    if not rows:
+        raise ValueError("empty CSV")
+    col = 0
+    first = [c.strip().lower() for c in rows[0]]
+    for name in ("frame_ms", "delta_ms", "raf_delta_ms", "ms", "frame_time_ms"):
+        if name in first:
+            col = first.index(name)
+            rows = rows[1:]
+            break
+    else:
+        # No recognized header: if first row is non-numeric, it is a header
+        # we cannot interpret -> fail loudly instead of guessing a column.
+        try:
+            float(rows[0][0])
+        except ValueError:
+            raise ValueError(f"unrecognized CSV header: {rows[0]}")
+    values = []
+    for r in rows:
+        values.append(float(r[col]))
+    if any(v <= 0 for v in values):
+        raise ValueError("frame times must be > 0 ms")
+    return values
+
+
+def check_manifest(path, failures, notes):
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    rows = None
+    if path.endswith(".json"):
+        data = json.loads(text)
+        rows = data if isinstance(data, list) else data.get("assets", [])
+        rows = [{norm_key(str(k)): v for k, v in r.items()} for r in rows]
+    else:
+        reader = csv.DictReader(io.StringIO(text))
+        if reader.fieldnames is None:
+            failures.append(f"manifest {path}: no header row")
+            return
+        rows = [{norm_key(k): v for k, v in r.items() if k} for r in reader]
+    if not rows:
+        failures.append(f"manifest {path}: zero asset rows (coverage cannot be 100%)")
+        return
+    for i, row in enumerate(rows, 1):
+        for col in MANIFEST_REQUIRED_COLUMNS:
+            value = None
+            for alias in MANIFEST_COLUMN_ALIASES[col]:
+                if alias in row and str(row[alias]).strip() != "":
+                    value = row[alias]
+                    break
+            if value is None:
+                failures.append(f"manifest row {i}: missing/empty '{col}'")
+                continue
+            if col == "bytes":
+                try:
+                    b = int(str(value).replace(",", ""))
+                except ValueError:
+                    failures.append(f"manifest row {i}: bytes not an integer: {value!r} "
+                                    "(estimates do not close a gate)")
+                    continue
+                if b <= 0:
+                    failures.append(f"manifest row {i}: bytes must be > 0, got {b}")
+            if col in ("source_url", "license_url"):
+                if not str(value).strip().startswith(("http://", "https://")):
+                    failures.append(f"manifest row {i}: {col} is not a URL: {value!r}")
+    notes.append(f"manifest {os.path.basename(path)}: {len(rows)} asset row(s) checked")
+
+
+def check_pack(evidence_dir, build_hash, manifest_path=None):
+    failures, notes = [], []
+    prefix = build_hash + "_"
+    if not os.path.isdir(evidence_dir):
+        return [f"evidence dir not found: {evidence_dir}"], notes
+    files = sorted(os.listdir(evidence_dir))
+    pack = [f for f in files if f.startswith(prefix)]
+    if not pack:
+        failures.append(f"no files with prefix '{prefix}' in {evidence_dir}")
+        return failures, notes
+    notes.append(f"pack files ({len(pack)}): {', '.join(pack)}")
+
+    # 1. build-hash file present and actually contains the hash.
+    hash_file = prefix + "build-hash.txt"
+    if hash_file not in pack:
+        failures.append(f"missing {hash_file}")
+    else:
+        with open(os.path.join(evidence_dir, hash_file), encoding="utf-8") as fh:
+            if build_hash not in fh.read():
+                failures.append(f"{hash_file} does not contain hash {build_hash}")
+
+    # 2. G7 log completeness.
+    g7_file = prefix + "g7_perf.log"
+    claimed = {}
+    if g7_file not in pack:
+        failures.append(f"missing {g7_file} (G7 evidence incomplete)")
+    else:
+        with open(os.path.join(evidence_dir, g7_file), encoding="utf-8") as fh:
+            claimed = parse_key_values(fh.read())
+        for label, aliases in G7_REQUIRED_FIELDS:
+            if not any(a in claimed and claimed[a].strip() for a in aliases):
+                failures.append(f"G7 log missing field: {label} "
+                                f"(accepted keys: {', '.join(aliases)})")
+
+    # 3. Raw frame CSV: recompute metrics, cross-check claimed numbers.
+    csv_files = [f for f in pack if f.endswith(".csv")]
+    if not csv_files:
+        failures.append("missing raw per-frame CSV (<hash>_*.csv) — "
+                        "§11.8 requires raw frame data beside the log")
+    for name in csv_files:
+        try:
+            frames = read_frame_csv(os.path.join(evidence_dir, name))
+        except (ValueError, IndexError) as e:
+            failures.append(f"{name}: {e}")
+            continue
+        m = frame_metrics(frames)
+        notes.append(
+            f"{name}: frames={m['frames']} avg_fps={m['avg_fps']:.2f} "
+            f"p95={m['p95_frame_ms']:.2f}ms 1%low={m['one_pct_low_fps']:.2f}fps "
+            f"hitch>50ms={m['hitch_gt50ms']} hitch>100ms={m['hitch_gt100ms']}")
+        for key, recomputed, tol in [
+            ("avg_fps", m["avg_fps"], 0.5),
+            ("p95_frame_ms", m["p95_frame_ms"], 0.5),
+            ("one_pct_low_fps", m["one_pct_low_fps"], 0.5),
+        ]:
+            if key in claimed:
+                try:
+                    stated = float(re.search(r"[\d.]+", claimed[key]).group())
+                except (ValueError, AttributeError):
+                    failures.append(f"G7 log {key} not numeric: {claimed[key]!r}")
+                    continue
+                if abs(stated - recomputed) > tol:
+                    failures.append(
+                        f"G7 log {key}={stated} but CSV recomputes {recomputed:.2f} "
+                        f"(tolerance {tol}) — log and raw data disagree")
+
+    # 4. Manifest.
+    if manifest_path:
+        if not os.path.isfile(manifest_path):
+            failures.append(f"manifest not found: {manifest_path}")
+        else:
+            check_manifest(manifest_path, failures, notes)
+    else:
+        notes.append("no --manifest given: manifest coverage NOT checked "
+                     "(G3 needs 100% coverage; pass the manifest to verify)")
+
+    return failures, notes
+
+
+def selftest():
+    """Synthetic pack: one complete (must pass), then break it three
+    ways (must fail each). Proves the checker catches gaps."""
+    ok = True
+    with tempfile.TemporaryDirectory() as d:
+        h = "deadbeef1234"
+        with open(os.path.join(d, h + "_build-hash.txt"), "w") as fh:
+            fh.write(f"wasm sha256: {h}aaaa\n")
+        frames = [16.7] * 990 + [33.3] * 9 + [120.0]
+        m = frame_metrics(frames)
+        lines = []
+        for _label, aliases in G7_REQUIRED_FIELDS:
+            lines.append(f"{aliases[0]}: x")
+        lines += [f"avg_fps={m['avg_fps']:.2f}",
+                  f"p95_frame_ms={m['p95_frame_ms']:.2f}",
+                  f"one_pct_low_fps={m['one_pct_low_fps']:.2f}"]
+        with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
+            fh.write("\n".join(lines) + "\n")
+        with open(os.path.join(d, h + "_frames.csv"), "w") as fh:
+            fh.write("frame_ms\n" + "\n".join(str(f) for f in frames) + "\n")
+        manifest = os.path.join(d, "manifest.csv")
+        with open(manifest, "w") as fh:
+            fh.write("asset,file,source_url,download_date,license_url,bytes,resolution\n")
+            fh.write("snow_02,snow_diffuse.jpg,https://polyhaven.com/a/snow_02,"
+                     "2026-12-24,https://polyhaven.com/license,325497,1K\n")
+
+        failures, _ = check_pack(d, h, manifest)
+        print("selftest complete pack:", "PASS" if not failures else f"FAIL {failures}")
+        ok &= not failures
+
+        # Break 1: drop a G7 field.
+        with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
+            fh.write("\n".join(l for l in lines if not l.startswith("vsync")) + "\n")
+        failures, _ = check_pack(d, h, manifest)
+        hit = any("vsync" in f for f in failures)
+        print("selftest missing vsync caught:", "PASS" if hit else "FAIL")
+        ok &= hit
+
+        # Break 2: log claims fps the CSV does not support.
+        with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
+            fh.write("\n".join(lines).replace(
+                f"avg_fps={m['avg_fps']:.2f}", "avg_fps=999") + "\n")
+        failures, _ = check_pack(d, h, manifest)
+        hit = any("disagree" in f for f in failures)
+        print("selftest inflated avg_fps caught:", "PASS" if hit else "FAIL")
+        ok &= hit
+
+        # Break 3: manifest with estimated (non-integer) bytes + missing license.
+        with open(manifest, "w") as fh:
+            fh.write("asset,file,source_url,download_date,license_url,bytes,resolution\n")
+            fh.write("snow_02,snow.jpg,https://polyhaven.com/a/snow_02,2026-12-24,,~1.5MB,1K\n")
+        failures, _ = check_pack(d, h, manifest)
+        hit = any("license_url" in f for f in failures) and \
+            any("bytes" in f for f in failures)
+        print("selftest manifest gaps caught:", "PASS" if hit else f"FAIL {failures}")
+        ok &= hit
+    print("selftest:", "ALL PASS" if ok else "FAILURES PRESENT")
+    return 0 if ok else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--evidence-dir", default="SnowVillage/evidence")
+    ap.add_argument("--hash", dest="build_hash", help="build hash prefix, e.g. a073065c6d89")
+    ap.add_argument("--manifest", help="asset manifest CSV/JSON to verify (G3 coverage)")
+    ap.add_argument("--selftest", action="store_true")
+    args = ap.parse_args()
+    if args.selftest:
+        return selftest()
+    if not args.build_hash:
+        ap.error("--hash is required unless --selftest")
+    failures, notes = check_pack(args.evidence_dir, args.build_hash, args.manifest)
+    for n in notes:
+        print("note:", n)
+    for f in failures:
+        print("FAIL:", f)
+    print("RESULT:", "PASS" if not failures else f"FAIL ({len(failures)} problem(s))")
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
