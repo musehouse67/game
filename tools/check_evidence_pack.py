@@ -286,10 +286,14 @@ def check_pack(evidence_dir, build_hash, manifest_path=None, assets_dir=None):
     else:
         with open(os.path.join(evidence_dir, g7_file), encoding="utf-8") as fh:
             claimed = parse_key_values(fh.read())
+        placeholders = {"x", "tbd", "unknown", "n/a", "na", "-", "?", "todo", "none", "null"}
         for label, aliases in G7_REQUIRED_FIELDS:
-            if not any(a in claimed and claimed[a].strip() for a in aliases):
+            vals = [claimed[a].strip() for a in aliases if a in claimed and claimed[a].strip()]
+            if not vals:
                 failures.append(f"G7 log missing field: {label} "
                                 f"(accepted keys: {', '.join(aliases)})")
+            elif all(v.lower() in placeholders for v in vals):
+                failures.append(f"G7 log field is placeholder, not data: {label} = {vals[0]!r}")
 
     # 3. Raw frame CSV: recompute metrics, cross-check claimed numbers.
     csv_files = [f for f in pack if f.endswith(".csv")]
@@ -307,6 +311,11 @@ def check_pack(evidence_dir, build_hash, manifest_path=None, assets_dir=None):
             f"{name}: frames={m['frames']} avg_fps={m['avg_fps']:.2f} "
             f"p95={m['p95_frame_ms']:.2f}ms 1%low={m['one_pct_low_fps']:.2f}fps "
             f"hitch>50ms={m['hitch_gt50ms']} hitch>100ms={m['hitch_gt100ms']}")
+        for key in ("avg_fps", "p95_frame_ms", "one_pct_low_fps",
+                    "hitch_gt50ms", "hitch_gt100ms"):
+            if key not in claimed:
+                failures.append(f"G7 log missing claimed {key}= (required for "
+                                "cross-check against the raw CSV)")
         for key, recomputed, tol in [
             ("avg_fps", m["avg_fps"], 0.5),
             ("p95_frame_ms", m["p95_frame_ms"], 0.5),
@@ -342,8 +351,8 @@ def check_pack(evidence_dir, build_hash, manifest_path=None, assets_dir=None):
         else:
             check_manifest(manifest_path, failures, notes, assets_dir)
     else:
-        notes.append("no --manifest given: manifest coverage NOT checked "
-                     "(G3 needs 100% coverage; pass the manifest to verify)")
+        failures.append("INCOMPLETE: no --manifest given, G3 coverage NOT "
+                        "checked — a pack without a manifest cannot PASS")
 
     return failures, notes
 
@@ -360,7 +369,7 @@ def selftest():
         m = frame_metrics(frames)
         lines = []
         for _label, aliases in G7_REQUIRED_FIELDS:
-            lines.append(f"{aliases[0]}: x")
+            lines.append(f"{aliases[0]}: filled")
         lines += [f"avg_fps={m['avg_fps']:.2f}",
                   f"p95_frame_ms={m['p95_frame_ms']:.2f}",
                   f"one_pct_low_fps={m['one_pct_low_fps']:.2f}",
@@ -443,6 +452,28 @@ def selftest():
         hit = all(any(k in f for f in failures)
                   for k in ("p95_frame_ms", "one_pct_low_fps", "hitch_gt50ms"))
         print("selftest inflated p95/1%low/hitch caught:", "PASS" if hit else "FAIL")
+        ok &= hit
+
+        # Break 7: no manifest at all must not PASS.
+        failures, _ = check_pack(d, h)
+        hit = any("INCOMPLETE" in f for f in failures)
+        print("selftest no-manifest incomplete:", "PASS" if hit else "FAIL")
+        ok &= hit
+
+        # Break 8: claimed metrics omitted from the log.
+        with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
+            fh.write("\n".join(l for l in lines if "=" not in l) + "\n")
+        failures, _ = check_pack(d, h, manifest, assets)
+        hit = any("missing claimed avg_fps" in f for f in failures)
+        print("selftest missing claimed metrics caught:", "PASS" if hit else "FAIL")
+        ok &= hit
+
+        # Break 9: placeholder field values.
+        with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
+            fh.write("\n".join(lines).replace("vsync: filled", "vsync: TBD") + "\n")
+        failures, _ = check_pack(d, h, manifest, assets)
+        hit = any("placeholder" in f for f in failures)
+        print("selftest placeholder caught:", "PASS" if hit else "FAIL")
         ok &= hit
 
     print("selftest:", "ALL PASS" if ok else "FAILURES PRESENT")
