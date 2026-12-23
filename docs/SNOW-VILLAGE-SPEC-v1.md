@@ -474,12 +474,16 @@
     store 實際像素／DPR）、全螢幕與 pointer lock 狀態、螢幕
     更新率、vsync 狀態、畫質 preset、陰影／AA 設定、粒子與
     後製各開了什麼、場景（樣板街道／擴大後地圖）、雪格數、
-    已清除比例、NPC／自動化狀態。
+    已清除比例、NPC／自動化狀態、NPC seed、狀態凍結方式
+    （或起訖值＋變化量）、固定路線／靜止視角點的座標或
+    路線腳本版本。
   - 指標定義：frame time 主量法寫死 rAF delta（玩家實際看到
     的幀間隔）；Unity Profiler 幀時間只能當附帶診斷欄位，
     不進 p95／1% low／hitch 的正式計算，兩套數字不混。
-    p95 frame time＝nearest-rank 第 ceil(0.95n) 幀時間
-    （越大越差）；1% low＝1000÷最慢 1% 幀平均幀時間（ms）。
+    p95 frame time＝frame time 升序排序後第 ceil(0.95n) 個
+    （nearest-rank，越大越差）；1% low 取最慢 ceil(0.01n) 幀，
+    ＝1000÷該組平均幀時間（ms）。平均 FPS＝n÷量測總秒數，
+    不用逐幀瞬時 FPS 再平均，離散門檻以此平均 FPS 算。
     另記 hitch 次數（>50ms、>100ms 各幾次）。原始逐幀數據
     CSV 隨 log 一起留，之後換門檻不用重測。
   - 大小與資源：載入分開記冷快取傳輸 bytes（壓縮後）與解壓
@@ -490,7 +494,10 @@
     用哪種寫進 log。貼圖記憶體／draw calls 註明 Unity
     Profiler／Rendering Stats 哪個欄位，固定點快照＋量測
     期間峰值各記一個，只記瞬間值不算完整。
-  - 全螢幕檢查：進全螢幕、Esc 退出→再進入後 pointer lock
-    是否保留、canvas 尺寸／DPR、resize 後畫面是否正確，
+  - 全螢幕檢查排在量測組（固定路線＋靜止視角點）之後做，
+    不穿插進量測期間：進全螢幕、Esc 退出→再進入後 pointer
+    lock 是否保留、canvas 尺寸／DPR、resize 後畫面是否正確，
     全部驗並記進同一份 `<hash>_g7_perf.log`；切換掉幀一併
-    記錄。
+    記錄。Esc 退出後等瀏覽器 pointer lock 冷卻結束再重試
+    進入，等待／重試次數記進 log，不把瀏覽器冷卻誤判成
+    遊戲故障。
