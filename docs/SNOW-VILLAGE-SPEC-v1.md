@@ -337,12 +337,16 @@
 
 - Art bible（一頁，進 repo）：色板、texel density、燈光溫度、
   霧色四項給數值／色票；樣板截圖與參照並排，G3 以此判，
-  不以「有貼 PBR」充數。混用掃描貼圖前先對齊密度與色溫。
+  不以「有貼 PBR」充數。混用掃描貼圖前先對齊密度與色溫。樣板截圖至少驗三件事：
+  清／未清雪對比（靠 roughness／法線＋雪堆幾何，不只換貼圖）、
+  屋頂雪帽（幾何／shader 依朝上程度混合，非貼圖白邊）、
+  HDRI 兩案（雪景均勻光 vs 暖色黃昏）對比後再定。
 - 素材來源定案：只用 Poly Haven（https://polyhaven.com/license）
   與 ambientCG（https://docs.ambientcg.com/license/）兩個 CC0
   主力；Textures.com／Quixel 不碰，Sketchfab 非逐件查證不用，
-  Kenney／Quaternius 僅佔位。repo 建 asset manifest（檔名、
-  來源 URL、下載日期、授權頁連結），覆蓋率 100% 才過 G3，
+  Kenney／Quaternius 僅佔位。repo 建 asset manifest（資產名、檔名、
+  來源 URL、下載日期、授權頁連結、實際 bytes、解析度；
+  估計值不結案，下載後回填真實 bytes），覆蓋率 100% 才過 G3，
   缺一項即不過。貼圖 1K–2K、NormalGL、KTX2/WebP、atlas／
   instancing；HDRI 壓低強度不洗成白天。
 - 效能預算：fat monkey 主建時先定載入大小／貼圖記憶體／
