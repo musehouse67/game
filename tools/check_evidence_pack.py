@@ -19,6 +19,10 @@ not on claims:
    manifest is given) two-way coverage: every manifest row's file
    exists under the assets dir with actual size == stated bytes, no
    duplicate rows, and no orphan asset files missing from the manifest.
+   Unity ``*.meta`` sidecar files are excluded from coverage: they are
+   editor metadata with no source/license meaning, so they must not be
+   listed in the manifest and are not counted as orphans. This lets
+   --assets-dir point straight at a Unity Assets folder.
 
 What this tool deliberately does NOT judge: realism / art quality.
 That stays a human-side comparison of sample screenshots against
@@ -209,8 +213,15 @@ def check_manifest(path, failures, notes, assets_dir=None):
         failures.append(f"assets dir not found: {assets_dir}")
     else:
         delivered = {}
+        meta_excluded = 0
         for root, _dirs, names in os.walk(assets_dir):
             for name in names:
+                # Unity .meta sidecars: editor metadata, not assets.
+                # Excluded from coverage (see module docstring); a
+                # manifest row naming one fails as file-not-found.
+                if name.lower().endswith(".meta"):
+                    meta_excluded += 1
+                    continue
                 full = os.path.join(root, name)
                 if os.path.abspath(full) == os.path.abspath(path):
                     continue
@@ -253,7 +264,9 @@ def check_manifest(path, failures, notes, assets_dir=None):
         for rel in sorted(set(delivered) - set(listed)):
             failures.append(f"orphan asset file not in manifest: {rel}")
         notes.append(f"manifest coverage: {len(listed)}/{len(delivered)} delivered "
-                     f"file(s) listed, sizes verified")
+                     f"file(s) listed, sizes verified"
+                     + (f"; {meta_excluded} Unity .meta sidecar(s) excluded"
+                        if meta_excluded else ""))
     notes.append(f"manifest {os.path.basename(path)}: {len(rows)} asset row(s) checked")
 
 
@@ -358,8 +371,9 @@ def check_pack(evidence_dir, build_hash, manifest_path=None, assets_dir=None):
 
 
 def selftest():
-    """Synthetic pack: one complete (must pass), then break it three
-    ways (must fail each). Proves the checker catches gaps."""
+    """Synthetic pack: one complete (must pass, including Unity .meta
+    sidecars beside the asset), then break it nine ways (must fail
+    each). Proves the checker catches gaps."""
     ok = True
     with tempfile.TemporaryDirectory() as d:
         h = "deadbeef1234"
@@ -383,6 +397,11 @@ def selftest():
         os.makedirs(assets)
         with open(os.path.join(assets, "snow_diffuse.jpg"), "wb") as fh:
             fh.write(b"x" * 325497)
+        # Unity sidecars (asset .meta + folder .meta) must be excluded
+        # from coverage, not reported as orphans.
+        for meta in ("snow_diffuse.jpg.meta", "Textures.meta"):
+            with open(os.path.join(assets, meta), "w") as fh:
+                fh.write("fileFormatVersion: 2\nguid: 0123456789abcdef\n")
         manifest = os.path.join(d, "manifest.csv")
         good_manifest = ("asset,file,source_url,download_date,license_url,bytes,resolution\n"
                          "snow_02,snow_diffuse.jpg,https://polyhaven.com/a/snow_02,"
@@ -485,7 +504,8 @@ def main():
     ap.add_argument("--evidence-dir", default="SnowVillage/evidence")
     ap.add_argument("--hash", dest="build_hash", help="build hash prefix, e.g. a073065c6d89")
     ap.add_argument("--manifest", help="asset manifest CSV/JSON to verify (G3 coverage)")
-    ap.add_argument("--assets-dir", help="delivered asset files dir; required with "
+    ap.add_argument("--assets-dir", help="delivered asset files dir (may be a Unity "
+                    "Assets folder; *.meta sidecars are excluded); required with "
                     "--manifest for existence/bytes/orphan coverage")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
