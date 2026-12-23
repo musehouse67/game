@@ -14,9 +14,11 @@ not on claims:
    slowest ceil(0.01n) frames, average FPS = n / total seconds,
    hitch counts >50ms / >100ms). Numbers claimed in the log are
    cross-checked when present in ``key=value`` form.
-4. Asset manifest completeness: required columns present, actual
-   byte counts numeric and > 0 (estimates do not close a gate),
-   source + license URLs present for every row.
+4. Asset manifest completeness: required columns present, source +
+   license URLs present, and (with --assets-dir, required whenever a
+   manifest is given) two-way coverage: every manifest row's file
+   exists under the assets dir with actual size == stated bytes, no
+   duplicate rows, and no orphan asset files missing from the manifest.
 
 What this tool deliberately does NOT judge: realism / art quality.
 That stays a human-side comparison of sample screenshots against
@@ -158,7 +160,7 @@ def read_frame_csv(path):
     return values
 
 
-def check_manifest(path, failures, notes):
+def check_manifest(path, failures, notes, assets_dir=None):
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
     rows = None
@@ -197,10 +199,65 @@ def check_manifest(path, failures, notes):
             if col in ("source_url", "license_url"):
                 if not str(value).strip().startswith(("http://", "https://")):
                     failures.append(f"manifest row {i}: {col} is not a URL: {value!r}")
+    # Two-way coverage against the delivered asset files. Without an
+    # assets dir this is NOT checked, and that must fail, not pass
+    # quietly: a green run must not be misread as 100% coverage.
+    if not assets_dir:
+        failures.append("manifest given but no --assets-dir: file existence, "
+                        "actual bytes and orphan coverage NOT checked")
+    elif not os.path.isdir(assets_dir):
+        failures.append(f"assets dir not found: {assets_dir}")
+    else:
+        delivered = {}
+        for root, _dirs, names in os.walk(assets_dir):
+            for name in names:
+                full = os.path.join(root, name)
+                if os.path.abspath(full) == os.path.abspath(path):
+                    continue
+                rel = os.path.relpath(full, assets_dir)
+                delivered[rel] = full
+        listed = {}
+        for i, row in enumerate(rows, 1):
+            fname = None
+            for alias in MANIFEST_COLUMN_ALIASES["file"]:
+                if alias in row and str(row[alias]).strip():
+                    fname = str(row[alias]).strip()
+                    break
+            if not fname:
+                continue
+            # Match by relative path, else by unique basename.
+            rel = fname if fname in delivered else None
+            if rel is None:
+                by_base = [r for r in delivered if os.path.basename(r) == os.path.basename(fname)]
+                rel = by_base[0] if len(by_base) == 1 else None
+            if rel is None:
+                failures.append(f"manifest row {i}: file not found under {assets_dir}: {fname}")
+                continue
+            if rel in listed:
+                failures.append(f"manifest row {i}: duplicate listing of {rel} "
+                                f"(first at row {listed[rel]})")
+                continue
+            listed[rel] = i
+            actual = os.path.getsize(delivered[rel])
+            stated = None
+            for alias in MANIFEST_COLUMN_ALIASES["bytes"]:
+                if alias in row and str(row[alias]).strip():
+                    try:
+                        stated = int(str(row[alias]).replace(",", ""))
+                    except ValueError:
+                        stated = None
+                    break
+            if stated is not None and stated != actual:
+                failures.append(f"manifest row {i}: bytes={stated} but {rel} is "
+                                f"{actual} bytes on disk")
+        for rel in sorted(set(delivered) - set(listed)):
+            failures.append(f"orphan asset file not in manifest: {rel}")
+        notes.append(f"manifest coverage: {len(listed)}/{len(delivered)} delivered "
+                     f"file(s) listed, sizes verified")
     notes.append(f"manifest {os.path.basename(path)}: {len(rows)} asset row(s) checked")
 
 
-def check_pack(evidence_dir, build_hash, manifest_path=None):
+def check_pack(evidence_dir, build_hash, manifest_path=None, assets_dir=None):
     failures, notes = [], []
     prefix = build_hash + "_"
     if not os.path.isdir(evidence_dir):
@@ -266,12 +323,24 @@ def check_pack(evidence_dir, build_hash, manifest_path=None):
                         f"G7 log {key}={stated} but CSV recomputes {recomputed:.2f} "
                         f"(tolerance {tol}) — log and raw data disagree")
 
+        for key, recomputed in [("hitch_gt50ms", m["hitch_gt50ms"]),
+                                ("hitch_gt100ms", m["hitch_gt100ms"])]:
+            if key in claimed:
+                try:
+                    stated = int(float(re.search(r"[\d.]+", claimed[key]).group()))
+                except (ValueError, AttributeError):
+                    failures.append(f"G7 log {key} not numeric: {claimed[key]!r}")
+                    continue
+                if stated != recomputed:
+                    failures.append(f"G7 log {key}={stated} but CSV recomputes "
+                                    f"{recomputed} — log and raw data disagree")
+
     # 4. Manifest.
     if manifest_path:
         if not os.path.isfile(manifest_path):
             failures.append(f"manifest not found: {manifest_path}")
         else:
-            check_manifest(manifest_path, failures, notes)
+            check_manifest(manifest_path, failures, notes, assets_dir)
     else:
         notes.append("no --manifest given: manifest coverage NOT checked "
                      "(G3 needs 100% coverage; pass the manifest to verify)")
@@ -294,25 +363,32 @@ def selftest():
             lines.append(f"{aliases[0]}: x")
         lines += [f"avg_fps={m['avg_fps']:.2f}",
                   f"p95_frame_ms={m['p95_frame_ms']:.2f}",
-                  f"one_pct_low_fps={m['one_pct_low_fps']:.2f}"]
+                  f"one_pct_low_fps={m['one_pct_low_fps']:.2f}",
+                  f"hitch_gt50ms={m['hitch_gt50ms']}",
+                  f"hitch_gt100ms={m['hitch_gt100ms']}"]
         with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
             fh.write("\n".join(lines) + "\n")
         with open(os.path.join(d, h + "_frames.csv"), "w") as fh:
             fh.write("frame_ms\n" + "\n".join(str(f) for f in frames) + "\n")
+        assets = os.path.join(d, "assets")
+        os.makedirs(assets)
+        with open(os.path.join(assets, "snow_diffuse.jpg"), "wb") as fh:
+            fh.write(b"x" * 325497)
         manifest = os.path.join(d, "manifest.csv")
+        good_manifest = ("asset,file,source_url,download_date,license_url,bytes,resolution\n"
+                         "snow_02,snow_diffuse.jpg,https://polyhaven.com/a/snow_02,"
+                         "2026-12-24,https://polyhaven.com/license,325497,1K\n")
         with open(manifest, "w") as fh:
-            fh.write("asset,file,source_url,download_date,license_url,bytes,resolution\n")
-            fh.write("snow_02,snow_diffuse.jpg,https://polyhaven.com/a/snow_02,"
-                     "2026-12-24,https://polyhaven.com/license,325497,1K\n")
+            fh.write(good_manifest)
 
-        failures, _ = check_pack(d, h, manifest)
+        failures, _ = check_pack(d, h, manifest, assets)
         print("selftest complete pack:", "PASS" if not failures else f"FAIL {failures}")
         ok &= not failures
 
         # Break 1: drop a G7 field.
         with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
             fh.write("\n".join(l for l in lines if not l.startswith("vsync")) + "\n")
-        failures, _ = check_pack(d, h, manifest)
+        failures, _ = check_pack(d, h, manifest, assets)
         hit = any("vsync" in f for f in failures)
         print("selftest missing vsync caught:", "PASS" if hit else "FAIL")
         ok &= hit
@@ -321,7 +397,7 @@ def selftest():
         with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
             fh.write("\n".join(lines).replace(
                 f"avg_fps={m['avg_fps']:.2f}", "avg_fps=999") + "\n")
-        failures, _ = check_pack(d, h, manifest)
+        failures, _ = check_pack(d, h, manifest, assets)
         hit = any("disagree" in f for f in failures)
         print("selftest inflated avg_fps caught:", "PASS" if hit else "FAIL")
         ok &= hit
@@ -330,11 +406,45 @@ def selftest():
         with open(manifest, "w") as fh:
             fh.write("asset,file,source_url,download_date,license_url,bytes,resolution\n")
             fh.write("snow_02,snow.jpg,https://polyhaven.com/a/snow_02,2026-12-24,,~1.5MB,1K\n")
-        failures, _ = check_pack(d, h, manifest)
+        failures, _ = check_pack(d, h, manifest, assets)
         hit = any("license_url" in f for f in failures) and \
             any("bytes" in f for f in failures)
         print("selftest manifest gaps caught:", "PASS" if hit else f"FAIL {failures}")
         ok &= hit
+        # Break 4: manifest bytes disagree with the file on disk.
+        with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
+            fh.write("\n".join(lines) + "\n")
+        with open(manifest, "w") as fh:
+            fh.write(good_manifest.replace(",325497,", ",999,"))
+        failures, _ = check_pack(d, h, manifest, assets)
+        hit = any("on disk" in f for f in failures)
+        print("selftest bytes-vs-disk caught:", "PASS" if hit else "FAIL")
+        ok &= hit
+
+        # Break 5: orphan asset file not listed in the manifest.
+        with open(manifest, "w") as fh:
+            fh.write(good_manifest)
+        with open(os.path.join(assets, "orphan.png"), "wb") as fh:
+            fh.write(b"y" * 10)
+        failures, _ = check_pack(d, h, manifest, assets)
+        hit = any("orphan" in f for f in failures)
+        print("selftest orphan file caught:", "PASS" if hit else "FAIL")
+        ok &= hit
+        os.remove(os.path.join(assets, "orphan.png"))
+
+        # Break 6: inflated p95 / 1% low / hitch claims vs the CSV.
+        bad = "\n".join(lines).replace(
+            f"p95_frame_ms={m['p95_frame_ms']:.2f}", "p95_frame_ms=1.0").replace(
+            f"one_pct_low_fps={m['one_pct_low_fps']:.2f}", "one_pct_low_fps=999").replace(
+            f"hitch_gt50ms={m['hitch_gt50ms']}", "hitch_gt50ms=0")
+        with open(os.path.join(d, h + "_g7_perf.log"), "w") as fh:
+            fh.write(bad + "\n")
+        failures, _ = check_pack(d, h, manifest, assets)
+        hit = all(any(k in f for f in failures)
+                  for k in ("p95_frame_ms", "one_pct_low_fps", "hitch_gt50ms"))
+        print("selftest inflated p95/1%low/hitch caught:", "PASS" if hit else "FAIL")
+        ok &= hit
+
     print("selftest:", "ALL PASS" if ok else "FAILURES PRESENT")
     return 0 if ok else 1
 
@@ -344,13 +454,15 @@ def main():
     ap.add_argument("--evidence-dir", default="SnowVillage/evidence")
     ap.add_argument("--hash", dest="build_hash", help="build hash prefix, e.g. a073065c6d89")
     ap.add_argument("--manifest", help="asset manifest CSV/JSON to verify (G3 coverage)")
+    ap.add_argument("--assets-dir", help="delivered asset files dir; required with "
+                    "--manifest for existence/bytes/orphan coverage")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
     if not args.build_hash:
         ap.error("--hash is required unless --selftest")
-    failures, notes = check_pack(args.evidence_dir, args.build_hash, args.manifest)
+    failures, notes = check_pack(args.evidence_dir, args.build_hash, args.manifest, args.assets_dir)
     for n in notes:
         print("note:", n)
     for f in failures:
