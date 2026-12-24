@@ -1,0 +1,7 @@
+Snow Village art sample r7 playtest preview
+source commit: ae9cc0963eee0c183468375d61a62eb23db4b055 (PR #8 head, not merged)
+wasm sha256: 1d72c2ece7d3cc3629bd9dfe05833fe49aab324796b146e8bd126032037efd11
+build hash prefix: 1d72c2ece7d3
+G7: open ?perf=route or ?perf=worst, hold the fixed view/route;
+10s warmup + 60s measure x3, then CSV + log download automatically.
+Preview only: remove this directory when PR #8 lands or is superseded.
