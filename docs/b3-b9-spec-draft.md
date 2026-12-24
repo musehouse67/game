@@ -54,10 +54,10 @@ Fixture：
 - 只計玩家親手 first-clear；巡邏／NPC／融雪／鹽清格不計收入與 bonus（裁決 2、4）。
 - 購買順序：巡邏硬線優先，鹽袋時機改巡邏買入後；§2／§10.1 一併改齊。
 
-- **未裁可達性洞（fat dog id 443，待 fat monkey 明裁，本草案不自行選邊）**：主街格先被鹽／巡邏／融雪／NPC 跨過淨空門檻後，該格 first-clear 是否已被非玩家消耗、回積後玩家親手再清能否補置 latch／bonus 進度，現行文字未定；若不能補，一次撒鹽在主街即永久殺掉 bonus，與裁決 2 選累積制避開不可達的理由衝突。待裁三選一：(a) first-clear 以雪況 epoch 計，回積到門檻上後玩家親手再跨可補置（須同時定 first-clear 收入是否重複發）；(b) 非玩家先清的格自集合分母剔除（須防巡邏縮小集合 exploit）；(c) 明示永久不可達為刻意懲罰，並給玩家可讀警告／禁止巡邏與鹽作用於未 claimed 主街格。同洞亦及 B9 latch（非玩家先跨門檻、回積後玩家親手清能否置 latch），裁決須一併涵蓋。
+- **epoch 補 claim（fat monkey id 454 裁 (a)）**：每格一個玩家 claim latch，一生只置位一次，claim 與物理 first-clear 分離。NPC／巡邏／融雪／鹽使雪深跨過淨空門檻，只改變雪況，不消耗 claim、不計 bonus 進度、不發 first-clear 收入、不剔除分母。未 claim 的格被非玩家清淨後空鏟不置 claim；該格回積到淨空門檻之上後，玩家親手鏟使它再降至門檻或以下，當刻置 claim、bonus 進度 +1，若為集合最後一格 bonus 當刻發放一次。first-clear 收入每格一生一次、於玩家 claim 當刻發；已 claim 的格回積再清不重發收入、不重複計 bonus。巡邏／NPC 不得把未 claim 的 B5／B9 claim 格列為清雪目標；claim 後或非 claim 格不受此限。B9 玩家 latch 同步同一套 epoch claim 規則。
 
 Fixture：
-- B5-F0（待裁後寫死，現為未定斷言）：鹽先跨一格主街門檻→回積→玩家親手清該格→斷言 bonus 進度與 first-clear 收入各是什麼（依 a／b／c 裁決版填值，裁前不得宣稱可達或不可達）。
+- B5-F0：鹽先跨一格主街門檻→claim 未置、bonus 進度 0、first-clear 收入 0、分母不變；回積至門檻上→玩家親手清跨門檻→claim 置位、進度 +1、first-clear 收入發一次；再回積再親手清→進度與 first-clear 收入皆不重複。另斷言巡邏不得選未 claim 的 claim 格為清雪目標。
 - B5-F1 477／6 戶代入：total=115、effective=95；改 playable_m2／houses 只以公式重算。
 - B5-F2 主街格依序玩家 first-clear、途中回積：集滿當刻發 bonus 一次；回積後 bonus 仍在。
 - B5-F3 巡邏／NPC／融雪／鹽分別清滿主街：bonus 不發、first-clear 收入不增（四來源各一例）。
@@ -73,7 +73,7 @@ Fixture：
 
 Fixture：
 - B7-F1 未清格撒鹽：鹽量不減、無鹽效。
-- B7-F2 重撒：鹽量再減 1，`expires_at` 重置為施放後 180s。
+- B7-F2 重撒：鹽量再減 1，`expires_at` 重置為施放後 180s。零鹽邊界：鹽量=0 時撒鹽／重撒失敗、不耗鹽（不為負）、不重置 `expires_at`；鹽效已過期後再撒視為新撒，耗 1、計時自施放起算。
 - B7-F3 鹽於 tick T 失效（`expires_at <= T_start`）：T 不執行鹽融，連通可斷並觸發重判定不解鎖；既有 latch 不清除、已解鎖不重新上鎖。
 - B7-F4 失效前一 tick 鹽融跨門檻：歸因鹽相位，不置 latch、不計收入／bonus（裁決 4）；失效不追溯改歸因。
 - B7-F5 撒鹽後離開、鹽於後續 tick 跨門檻：當下連通可成立，latch=0、first-clear 收入=0、bonus 進度=0。
