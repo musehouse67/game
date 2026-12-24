@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+<title>除雪山村 — 寫實樣板</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#10141d; }
+  #unity-canvas { position:fixed; inset:0; width:100%; height:100%; display:block; background:#10141d; }
+  #bar { position:fixed; right:12px; bottom:12px; z-index:10; display:flex; gap:8px;
+         font-family:system-ui, sans-serif; }
+  #bar button { background:rgba(16,20,29,.72); color:#f2e8d8; border:1px solid rgba(242,232,216,.35);
+                border-radius:8px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  #bar button:hover { background:rgba(40,48,66,.85); }
+  #hint { position:fixed; left:12px; bottom:12px; z-index:10; color:rgba(242,232,216,.85);
+          font-family:system-ui, sans-serif; font-size:13px; text-shadow:0 1px 3px #000; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="hint">點畫面鎖定滑鼠 · WASD 移動 · Shift 加速 · Esc 釋放</div>
+<div id="bar"><button id="fs">全螢幕</button></div>
+<script src="Build/SampleWebGL.loader.js"></script>
+<script>
+  const canvas = document.querySelector('#unity-canvas');
+  const params = new URLSearchParams(location.search);
+  // G7 harness: rAF delta is the primary frame-time measure (spec 11.8).
+  // ?perf=route|worst runs 10s warmup + 60s measure x3, then downloads
+  // raw per-frame CSVs + a checklist log. Camera route is driven in-engine
+  // for the Linux proof; in WebGL the harness records the live view, so the
+  // operator must hold the fixed view/route named in the log.
+  const perfMode = params.get('perf');
+  const perf = { deltas: [], run: 0, phase: 'idle', t0: 0, results: [] };
+  window.__g7 = perf; // headless extraction hook (same data as downloads)
+  function perfLoop(ts) {
+    if (perf.phase === 'measure' && perf.last) perf.deltas.push(ts - perf.last);
+    perf.last = ts;
+    const elapsed = (ts - perf.t0) / 1000;
+    if (perf.phase === 'warmup' && elapsed >= 10) { perf.phase = 'measure'; perf.t0 = ts; perf.deltas = []; }
+    else if (perf.phase === 'measure' && elapsed >= 60) {
+      perf.results.push(perf.deltas.slice());
+      perf.run++;
+      if (perf.run >= 3) { perf.phase = 'done'; perfDownload(); return; }
+      perf.phase = 'warmup'; perf.t0 = ts;
+    }
+    if (perf.phase !== 'done') requestAnimationFrame(perfLoop);
+  }
+  function perfDownload() {
+    perf.results.forEach((d, i) => {
+      const csv = 'frame,delta_ms\n' + d.map((v, j) => j + ',' + v.toFixed(3)).join('\n');
+      download(csv, 'g7_' + perfMode + '_run' + (i + 1) + '.csv');
+    });
+    const log = [
+      'perf_mode=' + perfMode,
+      'measure=rAF delta (primary, spec 11.8)',
+      'warmup_s=10 measure_s=60 runs=3',
+      'css_size=' + innerWidth + 'x' + innerHeight,
+      'canvas_backing=' + canvas.width + 'x' + canvas.height,
+      'devicePixelRatio=' + devicePixelRatio,
+      'fullscreen=' + !!document.fullscreenElement,
+      'pointer_lock=' + !!document.pointerLockElement,
+      'user_agent=' + navigator.userAgent,
+      'frames_per_run=' + perf.results.map(d => d.length).join(','),
+      'note=fill remaining checklist fields (build hash, GPU, vsync, quality, scene state) before G7 verdict'
+    ].join('\n');
+    download(log, 'g7_' + perfMode + '_perf.log');
+  }
+  function download(text, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = name; a.click();
+  }
+  createUnityInstance(canvas, {
+    arguments: [],
+    dataUrl: 'Build/SampleWebGL.data.unityweb',
+    frameworkUrl: 'Build/SampleWebGL.framework.js.unityweb',
+    codeUrl: 'Build/SampleWebGL.wasm.unityweb',
+    streamingAssetsUrl: 'StreamingAssets',
+    companyName: 'fatmonkey',
+    productName: 'SnowVillage',
+    productVersion: 'art-sample',
+  }).then(() => {
+    if (perfMode) { perf.phase = 'warmup'; perf.t0 = performance.now(); requestAnimationFrame(perfLoop); }
+  }).catch(m => alert(m));
+  document.querySelector('#fs').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  });
+</script>
+</body>
+</html>
