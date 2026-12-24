@@ -1,0 +1,284 @@
+{
+ "roi_pairs": [
+  {
+   "name": "pair-A-foreground-16",
+   "image": "16-scrape-close.png",
+   "cleared": [
+    90,
+    810,
+    330,
+    240
+   ],
+   "uncleared": [
+    1290,
+    810,
+    330,
+    240
+   ]
+  },
+  {
+   "name": "pair-B-foreground-02",
+   "image": "02-cleared-vs-uncleared.png",
+   "cleared": [
+    270,
+    840,
+    270,
+    210
+   ],
+   "uncleared": [
+    1275,
+    810,
+    270,
+    210
+   ]
+  }
+ ],
+ "michelson_lines": [
+  {
+   "name": "diag-seam-normal-m-far-02-y700",
+   "image": "diag-seam-normal.png",
+   "start": [
+    850,
+    700
+   ],
+   "end": [
+    1200,
+    700
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-normal-m-mid-02-y800",
+   "image": "diag-seam-normal.png",
+   "start": [
+    710,
+    800
+   ],
+   "end": [
+    1060,
+    800
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-normal-m-near-02-y900",
+   "image": "diag-seam-normal.png",
+   "start": [
+    640,
+    900
+   ],
+   "end": [
+    990,
+    900
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-noshadow-m-far-02-y700",
+   "image": "diag-seam-noshadow.png",
+   "start": [
+    850,
+    700
+   ],
+   "end": [
+    1200,
+    700
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-noshadow-m-mid-02-y800",
+   "image": "diag-seam-noshadow.png",
+   "start": [
+    710,
+    800
+   ],
+   "end": [
+    1060,
+    800
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-noshadow-m-near-02-y900",
+   "image": "diag-seam-noshadow.png",
+   "start": [
+    640,
+    900
+   ],
+   "end": [
+    990,
+    900
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-noblanket-m-far-02-y700",
+   "image": "diag-seam-noblanket.png",
+   "start": [
+    850,
+    700
+   ],
+   "end": [
+    1200,
+    700
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-noblanket-m-mid-02-y800",
+   "image": "diag-seam-noblanket.png",
+   "start": [
+    710,
+    800
+   ],
+   "end": [
+    1060,
+    800
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-noblanket-m-near-02-y900",
+   "image": "diag-seam-noblanket.png",
+   "start": [
+    640,
+    900
+   ],
+   "end": [
+    990,
+    900
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-nodecal-m-far-02-y700",
+   "image": "diag-seam-nodecal.png",
+   "start": [
+    850,
+    700
+   ],
+   "end": [
+    1200,
+    700
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-nodecal-m-mid-02-y800",
+   "image": "diag-seam-nodecal.png",
+   "start": [
+    710,
+    800
+   ],
+   "end": [
+    1060,
+    800
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "diag-seam-nodecal-m-near-02-y900",
+   "image": "diag-seam-nodecal.png",
+   "start": [
+    640,
+    900
+   ],
+   "end": [
+    990,
+    900
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  }
+ ],
+ "seam_lines": [
+  {
+   "name": "diag-seam-normal-seam1",
+   "image": "diag-seam-normal.png",
+   "start": [
+    660,
+    435
+   ],
+   "end": [
+    900,
+    1020
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  },
+  {
+   "name": "diag-seam-noshadow-seam1",
+   "image": "diag-seam-noshadow.png",
+   "start": [
+    660,
+    435
+   ],
+   "end": [
+    900,
+    1020
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  },
+  {
+   "name": "diag-seam-noblanket-seam1",
+   "image": "diag-seam-noblanket.png",
+   "start": [
+    660,
+    435
+   ],
+   "end": [
+    900,
+    1020
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  },
+  {
+   "name": "diag-seam-nodecal-seam1",
+   "image": "diag-seam-nodecal.png",
+   "start": [
+    660,
+    435
+   ],
+   "end": [
+    900,
+    1020
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  }
+ ]
+}

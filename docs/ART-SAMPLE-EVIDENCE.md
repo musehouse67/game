@@ -1,3 +1,132 @@
+# 寫實樣板證據 r7（PR #8，基準 main e7e5b26，起始 head 92ec6fa2）
+
+build hash `1d72c2ece7d3`（WebGL wasm sha256
+`1d72c2ece7d3cc3629bd9dfe05833fe49aab324796b146e8bd126032037efd11`，
+WebGL 總量 12,982,708 bytes ≤14MB；Linux build 成功
+105,847,466 bytes）。截圖 1920×1080 原始 PNG 23 張
+（01–20 含 17a–d）＋鹽三態灰階/deuteranopia/protanopia
+模擬＋diag-seam A/B 4 張＋ROI 標註 2 張，同 hash 前綴，
+證據包 36 檔。checker PASS；manifest 24/24 雙向覆蓋、
+bytes 實查，無新增第三方素材。
+
+## 事前登記與腳本綁定（id619+620 凍結清單）
+
+- config commit `0440066a9d053f2112e156359f2facbe60ecdf30`
+  （`docs/measurement/r7-measure-config.json`，config_sha256
+  `3b4ecc3fcf1d6ff17f47c92285e953e3c2abd88069c9bd26e2442680b6340911`）
+  於任何 r7 截圖前推上 PR #8 branch（PAT 實查遠端 head）。
+  證據 commit 為其 descendant，config blob 未改。
+- 量測腳本 main e7e5b26 定版 `tools/r6-measure.py`，完整
+  sha256 `9c0104bc556c5f07ca4924bc15d0125f2ececf3a7ac560168bd96fd2991ed417`。
+- 登記理由（防挑線）：Michelson 三線跨 view 02 清雪路徑
+  右岸（玩家沿路走、跨進雪地的邊界），深度 y=700/800/900
+  等距，boundary_at 在岸腳（清雪帶結束、雪開始隆起處，
+  由 r6 row profile 定位），不綁亮度極值。seam 三線沿
+  路徑岸線（10 右岸、12 左岸、16 右岸）；seam-3 由 r6
+  view14 改登記 view16，理由 r6 中心線穿陰影/路面
+  （frac 0.210/0.337），照 id619 二擇一「重新登記避開」
+  並同時修陰影。舊 r6 m1–m3/seam-3 保留 r6 證據包
+  （42f6abf4cc73）標 superseded（config note 內），不刪、
+  不回頭改判 r6 overall FAIL。
+- 平台比值預檢（腳本實際取樣窗 offset 8/width 64，
+  在 r6 PNG 上以本 config 實跑，完整輸出
+  `measurement/r7-config-precheck-on-r6.json`）：m-far
+  平台均值 33.37/82.27 比值 2.47 C=0.423；m-mid
+  32.68/60.97 比值 1.87 C=0.302；m-near 16.76/88.06
+  比值 5.25 C=0.680。預檢後處置照 id620：先修邊界
+  受光/陰影（下節），線未再移動；r7 結果出來後也未挪線。
+- 宣稱範圍（id622）：Michelson 結論僅「02 右岸腳三線
+  通過」，不一般化為所有邊界；凍結清單未要求邊界多樣性。
+- 重跑：證據 PNG 以 plain view 名 symlink 到一目錄，
+  `python3 tools/r6-measure.py docs/measurement/r7-measure-config.json`
+  即得 `1d72c2ece7d3_measurement.json`。CSV
+  `measurement/r7-measurement.csv`；A/B config 已 commit
+  `docs/measurement/r7-ab-config.json`（證據包內
+  `measurement/ab-config.json` 同檔），A/B 結果
+  `measurement/ab-measurement.json`（seam-1 座標套四張
+  diag：normal/noshadow frac 全組 0.0，noblanket
+  0.0063–0.0111，nodecal 0.0–0.0111；ab 內 Michelson
+  座標為 02 線套 diag 圖，僅機械衍生、不作判讀）；
+  負測 `measurement/negative-tests.md` 9 案全 OK，含新增
+  dRB mean=12、median=0 → pass=False、exit 0。
+
+## 場景修法（全域對比槓桿，id622 同 build 對照）
+
+1. 雪岸過渡帶 0.92m→0.40m（SmoothStep -0.06..0.34），
+   岸線波浪振幅 0.34→0.24，拋雪脊腳推離路徑邊緣。
+2. shadowStrength 0.88→0.64（diag 證黑線主因陰影）。
+3. 已清路面轉暖色濕石（0.078,0.070,0.060）、雪漂移
+   更亮更冷（0.60,0.68,0.89）：暖已清 vs 冷未清。
+4. 鏟子刃改插進岸面（x 0.30→0.68 起）：r6/r7-v2 的
+   seam-1 黑 run 查明是鏟刃穿過中心線（單一 15–24px
+   run），非接縫黑點；移開後 frac 全組 0.0。
+5. 雪塊尺寸 0.065–0.155→0.055–0.130（守恆比收斂）。
+
+迭代揭露（線全程未動）：v1（shadow 0.74、舊色）ROI-A
+dRB_mean 4.26 FAIL、seam-1 frac 0.0221 FAIL；v2（暖/冷
+色＋shadow 0.64）dRB 修復、seam-1 仍 0.0237（鏟刃）；
+v3（鏟刃移開）即本證據包，量測 overall PASS。
+A5 同視角 10/11/12 無黑虛線回歸（seam 量測全組過）；
+A8 刮痕簇狀刀痕維持（16）；A9 窗光邏輯維持、屋後
+無穿牆暖光（13）；diag noshadow 對照如上。
+正面看 0.40m 硬岸緣（10/02）：岸面陡、邊緣直，
+近景讀作切齊的雪溝壁，卡片/幾何感仍在（A6 側牆
+程式化、A12 松樹卡片感同 r6 partial），不宣稱消失。
+
+## 量測數值表（凍結門檻）overall PASS
+
+ROI（最差對判）：**PASS**
+- pair-A：mean 95.03（≥51）、median 95.58（≥40）、
+  dRB_mean +16.76（≥+8）、dRB_median +16（>0）。
+- pair-B：mean 70.21、median 72.54、dRB_mean +30.53、
+  dRB_median +33。
+
+Michelson（02 右岸腳三線，offset 8/width 64，逐線判）：**PASS**
+- m-far y700：平台 51.74/109.37 比值 2.11，C=0.3577（≥0.30）
+  取樣窗 x[953,1016]/[1033,1096]。
+- m-mid y800：25.63/89.14 比值 3.48，C=0.5534
+  取樣窗 x[813,876]/[893,956]。
+- m-near y900：30.76/94.55 比值 3.07，C=0.5091
+  取樣窗 x[743,806]/[823,886]。
+
+黑點（2 側×offset 16/32 四組各自判、禁 pool）：**PASS**
+- seam-1（10 右岸）：四組 frac 全 0.0。
+- seam-2（12 左岸）：frac 0.0069/0.0/0.0069/0.0。
+- seam-3（16 右岸）：四組 frac 全 0.0。
+幾何證明（id622）：三線終點 y=1020，平台帶為垂直
+offset 16/32＋寬 32（最遠 64px 垂直距離），逐組取樣
+窗座標範圍全在 1920×1080 內（最貼邊 seam-3 offset32
+side-1 窗 y 最大 1065、距底邊 14px，帶寬完整未裁）：
+seam-1 窗 y[411,1044]、seam-2 y[481,1049]、
+seam-3 y[505,1065]，x 範圍皆內含；無 unmeasured 組。
+
+## A11 粒子（measurement/particles.csv）
+
+固定步長 1/60s、固定 seed（12345+rep）5 reps：
+每 rep chunk 數皆 78（逐 rep 列於 CSV），守恆比
+1.028/1.155/1.075/1.081/1.048，mean 1.077、sd 0.043
+（定義：Σ size³×chunk mesh unit volume 0.43672 /
+scoop 0.030 m³；蓬鬆膨脹 ~8%，量法已固定收斂）。
+單事件峰值 114 ≤120；連續 10s/0.7s cooldown/15 事件
+同屏峰值 298 ≤600。17c 空中雪塊離散可讀。
+render fps llvmpipe <50，固定步長計數 exact。
+
+## 逐項自評
+
+1. 量測：overall PASS（ROI/Michelson/黑點全過，
+   無 unmeasured）；宣稱範圍限 02 右岸腳三線。
+2. A11：峰值過、守恆比固定量法收斂 1.077±0.043、17c 可讀。
+3. A10：樹線仍帶狀（01/18），partial 不變。
+4. A7：鹽三態維持、鹽斑仍偏藍亮（20），partial。
+5. A6：側牆仍程式化、硬岸緣幾何感（10），partial。
+6. A12：松樹卡片感仍在（08），partial。A5/A8/A9 不回歸。
+7. G7：真機 pending 擋 merge 不變；llvmpipe route
+   median avg 0.11 fps / p95 11615ms、worst 0.12 /
+   8480ms，不算通過，門檻 avg≥50/p95≤25ms 無豁免。
+   Librarian 差距仍在，不宣稱美術通過；交三方複核。
+
+---
+
 # 寫實樣板證據 r6（PR #8，基準 main e7e5b26）
 
 build hash `42f6abf4cc73`（WebGL wasm sha256

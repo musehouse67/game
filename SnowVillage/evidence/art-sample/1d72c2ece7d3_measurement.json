@@ -1,0 +1,214 @@
+{
+ "config_sha256": "3b4ecc3fcf1d6ff17f47c92285e953e3c2abd88069c9bd26e2442680b6340911",
+ "roi": {
+  "pairs": [
+   {
+    "name": "pair-A-foreground-16",
+    "mean_Y_diff": 95.02689458333334,
+    "median_Y_diff": 95.5752,
+    "dRB_mean": 16.758270202020203,
+    "dRB_median": 16.0,
+    "pass": true
+   },
+   {
+    "name": "pair-B-foreground-02",
+    "mean_Y_diff": 70.21304956261022,
+    "median_Y_diff": 72.54019999999998,
+    "dRB_mean": 30.532610229276898,
+    "dRB_median": 33.0,
+    "pass": true
+   }
+  ],
+  "pass": true,
+  "note": "worst pair judges; <2 pairs cannot pass"
+ },
+ "michelson": {
+  "lines": [
+   {
+    "name": "m-far-02-y700",
+    "platform_means": [
+     51.742353124999994,
+     109.36501562499998
+    ],
+    "C": 0.3576662132035472,
+    "pass": true
+   },
+   {
+    "name": "m-mid-02-y800",
+    "platform_means": [
+     25.63031875,
+     89.141334375
+    ],
+    "C": 0.5533684833817715,
+    "pass": true
+   },
+   {
+    "name": "m-near-02-y900",
+    "platform_means": [
+     30.75979375,
+     94.55374062499999
+    ],
+    "C": 0.509074675717764,
+    "pass": true
+   }
+  ],
+  "platform_widths": [
+   64
+  ],
+  "michelson_inner_edge_offsets": [
+   8
+  ],
+  "pass": true,
+  "note": "minimum C judges; <3 lines or width/offset drift cannot pass"
+ },
+ "seam": {
+  "lines": [
+   {
+    "name": "seam-1-right-bank-10",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 65.7768,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 67.6705,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 64.0616,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 75.1298,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   },
+   {
+    "name": "seam-2-left-bank-12",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 47.2074,
+      "runs": [
+       [
+        567,
+        4
+       ]
+      ],
+      "black_frac": 0.006920415224913495,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 45.9054,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 46.994800000000005,
+      "runs": [
+       [
+        567,
+        4
+       ]
+      ],
+      "black_frac": 0.006920415224913495,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 45.9948,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   },
+   {
+    "name": "seam-3-right-bank-16",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 62.2874,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 90.7648,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 29.008000000000003,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 93.9092,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   }
+  ],
+  "platform_widths": [
+   32
+  ],
+  "inner_edge_offsets_px": [
+   16,
+   32
+  ],
+  "pass": true,
+  "note": "worst line judges; primary 16 + sensitivity 32 both must pass (id556)"
+ },
+ "overall_pass": true
+}

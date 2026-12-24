@@ -85,7 +85,7 @@ public class ArtSample : MonoBehaviour
         // Cleared path: same cobble, much darker + smoother (wet sheen) so
         // cleared vs uncleared reads by roughness/normal, not just albedo.
         // Smoothness capped: at 2.0 the sky reflection washed it pale.
-        cobbleWet = Pbr("cobblestone_05", new Color(0.052f, 0.062f, 0.082f), 0.8f, 0.84f, // r7 cleared darker, less sky wash at bank foot
+        cobbleWet = Pbr("cobblestone_05", new Color(0.078f, 0.070f, 0.060f), 0.8f, 0.84f, // r7 warm wet cleared stone vs cold snow (dRB)
             macro: 0.40f, detailNormal: 0.4f);
         snow = Pbr("snow_02", new Color(0.54f, 0.60f, 0.76f), 1.15f, 0.5f, // r6 snow luminous
             macro: 0.85f, detailNormal: 0.65f);
@@ -94,7 +94,7 @@ public class ArtSample : MonoBehaviour
         // Drift/blanket sheets: low bump + detail normal. At snow's
         // 1.15/0.65 the feathered rim shaded as black seam outlines
         // (id 209 diag: persists with shadows off, geometry/normal edge).
-        snowDrift = Pbr("snow_02", new Color(0.65f, 0.71f, 0.87f), 0.38f, 0.46f, // r7 snow platform brighter
+        snowDrift = Pbr("snow_02", new Color(0.60f, 0.68f, 0.89f), 0.38f, 0.46f, // r7 snow brighter+colder (dRB)
             macro: 0.55f, detailNormal: 0.28f);
         snowDrift.SetFloat("_VertexColor", 1f);
         snowDrift.SetFloat("_Sparkle", 1f);
@@ -977,7 +977,7 @@ public class ArtSample : MonoBehaviour
         sun.color = new Color(1f, 0.72f, 0.50f);
         sun.intensity = 0.72f; // r6 relight
         sun.shadows = LightShadows.Soft;
-        sun.shadowStrength = 0.74f; // r7 shadowed snow lifts (black-dot diag: shadow was main cause)
+        sun.shadowStrength = 0.64f; // r7 shadowed snow lifts (black-dot diag: shadow was main cause; 0.74 left seam-1 frac 0.0221)
         sun.shadowBias = 0.03f;
         sun.shadowNormalBias = 0.55f;
         sun.transform.rotation = Quaternion.Euler(21f, -52f, 0f);
@@ -2049,7 +2049,7 @@ public class ArtSample : MonoBehaviour
         if (shovelProp == null) return;
         float lift = Mathf.Sin(Mathf.Clamp01(phase) * Mathf.PI * 0.85f);
         shovelProp.localPosition = new Vector3(
-            0.30f + phase * 0.45f, 0.05f + lift * 0.42f, -3.25f + phase * 0.25f);
+            0.68f + phase * 0.45f, 0.05f + lift * 0.42f, -3.25f + phase * 0.25f); // r7 blade dug into bank face, clear of seam centreline (was the seam-1 black run)
         shovelProp.localRotation = Quaternion.Euler(
             -34f + phase * 58f, 18f, -8f + phase * 14f);
     }
@@ -2209,7 +2209,7 @@ public class ArtSample : MonoBehaviour
         // frozen -- seed/sampling/definition in evidence; r6 ratio
         // swung 2.09 vs 1.79 between runs because sizes were unseeded)
         Row("conservation_method",
-            "5 reps, burst.randomSeed=12345+rep, useRandomSeed=false; "
+            "5 reps, burst.randomSeed=12345+rep fixed before Play; "
             + "chunk volume = sum(size^3 * chunk_mesh_unit_volume) over "
             + "78 emitted chunks at step 0; scoop 0.030 m3/throw; "
             + "ratio = emitted/scoop (fluffy expansion >1 expected)");
@@ -2221,8 +2221,8 @@ public class ArtSample : MonoBehaviour
         {
             burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             burstMist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            burst.useRandomSeed = false; burst.randomSeed = (uint)(12345 + rep);
-            burstMist.useRandomSeed = false; burstMist.randomSeed = (uint)(54321 + rep);
+            burst.randomSeed = (uint)(12345 + rep);
+            burstMist.randomSeed = (uint)(54321 + rep);
             burst.Play(); burstMist.Play();
             double repVol = 0;
             for (int step = 0; step < 60 * 4; step++)
@@ -2243,6 +2243,7 @@ public class ArtSample : MonoBehaviour
                 if (step > 30 && alive == 0) break;
             }
             ratios.Add(repVol / 0.03); chunkVol += repVol;
+            Row($"conservation_rep{rep + 1}_chunk_count", chunkCount);
             Row($"conservation_rep{rep + 1}_ratio", (repVol / 0.03).ToString("F3"));
             Row($"conservation_rep{rep + 1}_emitted_chunk_volume_m3", repVol.ToString("F5"));
         }
@@ -2261,8 +2262,8 @@ public class ArtSample : MonoBehaviour
         // --- continuous 10s, trigger every 0.7s ---
         burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         burstMist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        burst.useRandomSeed = false; burst.randomSeed = 999;
-        burstMist.useRandomSeed = false; burstMist.randomSeed = 888;
+        burst.randomSeed = 999;
+        burstMist.randomSeed = 888;
         burst.Play(); burstMist.Play();
         int contPeak = 0; long emittedCum = 0; int events = 0;
         var triggerTimes = new List<string>();

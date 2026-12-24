@@ -1,21 +1,21 @@
 {
- "config_sha256": "8191c5687344b271d39a7020288e8aa8478ce8edcd62656254263e7eed5f9e10",
+ "config_sha256": "87bd02f5071e739ec2cbda6f1ee6b6e252dfa3e16a7b7fcc9c78e9ed0deda7f9",
  "roi": {
   "pairs": [
    {
     "name": "pair-A-foreground-16",
-    "mean_Y_diff": 88.82534127777777,
-    "median_Y_diff": 89.34939999999999,
-    "dRB_mean": 10.186085858585859,
-    "dRB_median": 9.0,
+    "mean_Y_diff": 95.02689458333334,
+    "median_Y_diff": 95.5752,
+    "dRB_mean": 16.758270202020203,
+    "dRB_median": 16.0,
     "pass": true
    },
    {
     "name": "pair-B-foreground-02",
-    "mean_Y_diff": 66.52488793298059,
-    "median_Y_diff": 69.515,
-    "dRB_mean": 19.53638447971781,
-    "dRB_median": 21.0,
+    "mean_Y_diff": 70.21304956261022,
+    "median_Y_diff": 72.54019999999998,
+    "dRB_mean": 30.532610229276898,
+    "dRB_median": 33.0,
     "pass": true
    }
   ],
@@ -25,111 +25,111 @@
  "michelson": {
   "lines": [
    {
-    "name": "diag-seam-normal-m1",
+    "name": "diag-seam-normal-m-far-02-y700",
     "platform_means": [
-     58.691540624999995,
-     56.56369687499999
+     47.183562499999994,
+     73.43206875
     ],
-    "C": 0.01846201349418072,
+    "C": 0.21762109917241765,
     "pass": false
    },
    {
-    "name": "diag-seam-normal-m2",
+    "name": "diag-seam-normal-m-mid-02-y800",
     "platform_means": [
-     33.029453124999996,
-     38.1141875
+     64.872878125,
+     89.569453125
     ],
-    "C": 0.071471382829588,
+    "C": 0.1599080692457496,
     "pass": false
    },
    {
-    "name": "diag-seam-normal-m3",
+    "name": "diag-seam-normal-m-near-02-y900",
     "platform_means": [
-     58.314671875,
-     60.347103125000004
+     61.104471874999994,
+     64.0022625
     ],
-    "C": 0.01712793568105653,
+    "C": 0.023162547080112016,
     "pass": false
    },
    {
-    "name": "diag-seam-noshadow-m1",
+    "name": "diag-seam-noshadow-m-far-02-y700",
     "platform_means": [
-     86.8857375,
-     83.36835624999999
+     39.26261875,
+     73.590059375
     ],
-    "C": 0.020659598677050986,
+    "C": 0.30417922902084427,
+    "pass": true
+   },
+   {
+    "name": "diag-seam-noshadow-m-mid-02-y800",
+    "platform_means": [
+     65.079896875,
+     89.73781875
+    ],
+    "C": 0.15927067374334924,
     "pass": false
    },
    {
-    "name": "diag-seam-noshadow-m2",
+    "name": "diag-seam-noshadow-m-near-02-y900",
     "platform_means": [
-     48.8058,
-     39.672459375
+     61.2480875,
+     64.168209375
     ],
-    "C": 0.10322694738251903,
+    "C": 0.023283432438692044,
     "pass": false
    },
    {
-    "name": "diag-seam-noshadow-m3",
+    "name": "diag-seam-noblanket-m-far-02-y700",
     "platform_means": [
-     59.918334375,
-     60.529740625
+     52.570331249999995,
+     55.804453124999995
     ],
-    "C": 0.005076098144366372,
+    "C": 0.029842014391551125,
     "pass": false
    },
    {
-    "name": "diag-seam-noblanket-m1",
+    "name": "diag-seam-noblanket-m-mid-02-y800",
     "platform_means": [
-     41.906896875,
-     55.506987499999994
+     45.586996875,
+     46.772584374999994
     ],
-    "C": 0.1396114189702744,
+    "C": 0.01283664871531666,
     "pass": false
    },
    {
-    "name": "diag-seam-noblanket-m2",
+    "name": "diag-seam-noblanket-m-near-02-y900",
     "platform_means": [
-     55.205821875,
-     53.35593125
+     54.282296875,
+     49.11561562499999
     ],
-    "C": 0.01703998481739699,
+    "C": 0.04996891257354941,
     "pass": false
    },
    {
-    "name": "diag-seam-noblanket-m3",
+    "name": "diag-seam-nodecal-m-far-02-y700",
     "platform_means": [
-     55.43615,
-     45.39125625
+     57.62112187499999,
+     55.804453124999995
     ],
-    "C": 0.09962463702670127,
+    "C": 0.016016394450722407,
     "pass": false
    },
    {
-    "name": "diag-seam-nodecal-m1",
+    "name": "diag-seam-nodecal-m-mid-02-y800",
     "platform_means": [
-     41.918071874999995,
-     52.650821875
+     30.00461875,
+     30.922596874999996
     ],
-    "C": 0.1134913349877269,
+    "C": 0.015066799222371287,
     "pass": false
    },
    {
-    "name": "diag-seam-nodecal-m2",
+    "name": "diag-seam-nodecal-m-near-02-y900",
     "platform_means": [
-     64.642771875,
-     70.823284375
+     52.792415625,
+     29.577599999999993
     ],
-    "C": 0.045624067542012064,
-    "pass": false
-   },
-   {
-    "name": "diag-seam-nodecal-m3",
-    "platform_means": [
-     55.43615,
-     57.51200625
-    ],
-    "C": 0.018378841398750154,
+    "C": 0.28183575599509914,
     "pass": false
    }
   ],
@@ -150,55 +150,41 @@
      {
       "inner_edge_offset_px": 16,
       "side": 1,
-      "unmeasured": true,
-      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
-      "pass": false
+      "baseline_Y": 65.9172,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 16,
       "side": -1,
-      "baseline_Y": 59.492000000000004,
-      "runs": [
-       [
-        255,
-        38
-       ],
-       [
-        479,
-        10
-       ]
-      ],
-      "black_frac": 0.07048458149779736,
+      "baseline_Y": 67.98939999999999,
+      "runs": [],
+      "black_frac": 0.0,
       "spacing_CV": null,
-      "pass": false
+      "pass": true
      },
      {
       "inner_edge_offset_px": 32,
       "side": 1,
-      "unmeasured": true,
-      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
-      "pass": false
+      "baseline_Y": 64.5642,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 32,
       "side": -1,
-      "baseline_Y": 60.3516,
-      "runs": [
-       [
-        255,
-        38
-       ],
-       [
-        479,
-        10
-       ]
-      ],
-      "black_frac": 0.07048458149779736,
+      "baseline_Y": 73.9854,
+      "runs": [],
+      "black_frac": 0.0,
       "spacing_CV": null,
-      "pass": false
+      "pass": true
      }
     ],
-    "pass": false
+    "pass": true
    },
    {
     "name": "diag-seam-noshadow-seam1",
@@ -206,14 +192,16 @@
      {
       "inner_edge_offset_px": 16,
       "side": 1,
-      "unmeasured": true,
-      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
-      "pass": false
+      "baseline_Y": 66.05760000000001,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 16,
       "side": -1,
-      "baseline_Y": 60.279399999999995,
+      "baseline_Y": 68.7046,
       "runs": [],
       "black_frac": 0.0,
       "spacing_CV": null,
@@ -222,21 +210,23 @@
      {
       "inner_edge_offset_px": 32,
       "side": 1,
-      "unmeasured": true,
-      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
-      "pass": false
+      "baseline_Y": 64.84899999999999,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 32,
       "side": -1,
-      "baseline_Y": 60.3516,
+      "baseline_Y": 74.9132,
       "runs": [],
       "black_frac": 0.0,
       "spacing_CV": null,
       "pass": true
      }
     ],
-    "pass": false
+    "pass": true
    },
    {
     "name": "diag-seam-noblanket-seam1",
@@ -244,46 +234,65 @@
      {
       "inner_edge_offset_px": 16,
       "side": 1,
-      "unmeasured": true,
-      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
-      "pass": false
+      "baseline_Y": 55.529399999999995,
+      "runs": [
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.00631911532385466,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 16,
       "side": -1,
-      "baseline_Y": 51.6108,
+      "baseline_Y": 55.738,
       "runs": [
        [
-        562,
-        3
-       ],
-       [
-        593,
+        512,
         4
        ]
       ],
-      "black_frac": 0.010279001468428781,
+      "black_frac": 0.00631911532385466,
       "spacing_CV": null,
       "pass": true
      },
      {
       "inner_edge_offset_px": 32,
       "side": 1,
-      "unmeasured": true,
-      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
-      "pass": false
+      "baseline_Y": 56.2294,
+      "runs": [
+       [
+        166,
+        3
+       ],
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.011058451816745656,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 32,
       "side": -1,
-      "baseline_Y": 49.453199999999995,
-      "runs": [],
-      "black_frac": 0.0,
+      "baseline_Y": 55.525400000000005,
+      "runs": [
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.00631911532385466,
       "spacing_CV": null,
       "pass": true
      }
     ],
-    "pass": false
+    "pass": true
    },
    {
     "name": "diag-seam-nodecal-seam1",
@@ -291,71 +300,64 @@
      {
       "inner_edge_offset_px": 16,
       "side": 1,
-      "unmeasured": true,
-      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
-      "pass": false
+      "baseline_Y": 56.091,
+      "runs": [
+       [
+        166,
+        3
+       ],
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.011058451816745656,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 16,
       "side": -1,
-      "baseline_Y": 53.83,
+      "baseline_Y": 52.9873,
       "runs": [
        [
-        124,
-        41
-       ],
-       [
         512,
-        3
-       ],
-       [
-        562,
-        3
-       ],
-       [
-        593,
         4
        ]
       ],
-      "black_frac": 0.07488986784140969,
-      "spacing_CV": 1.0490188428431002,
-      "pass": false
+      "black_frac": 0.00631911532385466,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 32,
       "side": 1,
-      "unmeasured": true,
-      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
-      "pass": false
+      "baseline_Y": 56.52139999999999,
+      "runs": [
+       [
+        166,
+        3
+       ],
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.011058451816745656,
+      "spacing_CV": null,
+      "pass": true
      },
      {
       "inner_edge_offset_px": 32,
       "side": -1,
-      "baseline_Y": 53.734,
-      "runs": [
-       [
-        124,
-        40
-       ],
-       [
-        512,
-        3
-       ],
-       [
-        562,
-        3
-       ],
-       [
-        593,
-        4
-       ]
-      ],
-      "black_frac": 0.07342143906020558,
-      "spacing_CV": 1.0490188428431002,
-      "pass": false
+      "baseline_Y": 51.03199999999999,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
      }
     ],
-    "pass": false
+    "pass": true
    }
   ],
   "platform_widths": [
@@ -365,7 +367,7 @@
    16,
    32
   ],
-  "pass": false,
+  "pass": true,
   "note": "worst line judges; primary 16 + sensitivity 32 both must pass (id556)"
  },
  "overall_pass": false
