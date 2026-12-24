@@ -1,6 +1,6 @@
 G7 perf log (spec 11.8 checklist, all fields filled with measured/stated values)
 measurement_environment=headless VM, xvfb software rendering (llvmpipe, no GPU), Linux player frame deltas on realtime clock; this is NOT target-device WebGL measurement and must not be read as G7 pass/fail on target hardware
-build_commit=854202e06420 (wasm sha256 854202e06420b8b87100fddc6512c6addd6fa3cebe6128706b9443c7a9a6b0ca; base PR #4 head 96ab676, main 0f5481f, branch feat/fatmonkey-art-sample PR #4)
+build_commit=f8b6eec3ac6a (wasm sha256 f8b6eec3ac6aa00e867d17ac6c74b09a076c11ed6c3bc2afa04fa895e56dbdf5; base PR #4 head b08d5d9 r2, main 0f5481f, branch feat/fatmonkey-art-sample PR #4, iteration r3)
 unity_version=6000.7.1f1
 target_device=headless Linux VM (1.5 shared vCPU, 6GiB RAM), no GPU; formal G7 still requires target device browser run
 os_browser=Linux VM + xvfb; no browser in this run (WebGL page harness ?perf=route|worst built and ready for target device)
@@ -22,24 +22,24 @@ npc_state=no NPCs, no automation in sample scene
 npc_seed=seed 42 for pine placement, 7 for street scatter (deterministic set)
 state_freeze=static scene; only particles/flicker animate, no state drift during measurement
 route=ArtSample.MoveRoute route z -13->22 look (-2.5,2,z+12); worst static (5.6,2,-8.5)->(-5.5,2.8,5); warmup 10s + measure 60s x3 each, median reported, all runs in g7-runs/
-cold_cache_bytes=12974649 (WebGL build total bytes on disk, brotli .unityweb; transfer bytes on target device pending)
-decompressed_bytes=12974649 (same on-disk total; decompressed wasm+data measured on target device pending)
+cold_cache_bytes=12974567 (WebGL build total bytes on disk, brotli .unityweb; transfer bytes on target device pending)
+decompressed_bytes=12974567 (same on-disk total; decompressed wasm+data measured on target device pending)
 first_interactive_s=not measured headless (no browser); pending target device cold-cache run
 cold_cache_method=not applicable headless; target device run must state cache clear method
-texture_memory=81698785 bytes snapshot at end of perf run, source Profiler.GetRuntimeMemorySizeLong over 50 textures (peak not sampled headless)
-draw_calls=850 scene MeshRenderer count snapshot (source WriteStats renderer count, not GPU draw-call counter; peak pending target device profiler)
+texture_memory=81960929 bytes snapshot at end of perf run, source Profiler.GetRuntimeMemorySizeLong over 52 textures (peak not sampled headless)
+draw_calls=913 scene MeshRenderer count snapshot (source WriteStats renderer count, not GPU draw-call counter; peak pending target device profiler)
 fullscreen_check=not run headless (no browser); pending target device after measurement groups per spec 11.8
-route_median_run=1 route_spread_pct=11.24
-worst_median_run=3 worst_spread_pct=3.75
-claimed_metrics_route_median: avg_fps=0.10 p95_frame_ms=12005.95 one_pct_low_fps=0.08 hitch_gt50ms=6 hitch_gt100ms=6 frames=6
-avg_fps=0.10
-p95_frame_ms=12005.95
-one_pct_low_fps=0.08
-hitch_gt50ms=6
-hitch_gt100ms=6
+route_median_run=1 route_spread_pct=9.48
+worst_median_run=3 worst_spread_pct=2.75
+claimed_metrics_route_median: avg_fps=0.11 p95_frame_ms=11400.04 one_pct_low_fps=0.09 hitch_gt50ms=7 hitch_gt100ms=7 frames=7
+avg_fps=0.11
+p95_frame_ms=11400.04
+one_pct_low_fps=0.09
+hitch_gt50ms=7
+hitch_gt100ms=7
 worst_avg_fps=0.10
-worst_p95_frame_ms=11097.69
+worst_p95_frame_ms=10807.59
 worst_one_pct_low_fps=0.09
 worst_hitch_gt50ms=6
 worst_hitch_gt100ms=6
-budget_check=assets 2478026 bytes manifest total incl self-made (third-party 2344962, <=4.0MB ok); WebGL 12974649 bytes (<=14MB ok); FPS/p95 budget judgement deferred to target device (headless llvmpipe numbers are environment-bound); A2 threshold avg>=50fps p95<=25ms unchanged, no exemption
+budget_check=assets 2478217 bytes manifest total incl self-made (third-party 2344962, <=4.0MB ok); WebGL 12974567 bytes (<=14MB ok); FPS/p95 budget judgement deferred to target device (headless llvmpipe numbers are environment-bound); A2 threshold avg>=50fps p95<=25ms unchanged, no exemption

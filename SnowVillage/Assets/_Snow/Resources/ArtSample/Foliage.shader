@@ -29,6 +29,9 @@ Shader "SnowVillage/Foliage"
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color * IN.color;
             o.Albedo = c.rgb;
             o.Alpha = c.a;
+            // r3 A12 wrap fill: sky bounce so backlit needles keep
+            // blue-green detail instead of a black silhouette.
+            o.Emission = c.rgb * fixed3(0.17, 0.23, 0.30);
         }
         ENDCG
     }
