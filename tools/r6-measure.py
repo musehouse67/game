@@ -36,6 +36,9 @@ import hashlib, json, math, sys
 import numpy as np
 from PIL import Image
 
+class UnmeasuredError(Exception):
+    """Platform band / sampling window cannot fit: record unmeasured (id592)."""
+
 def load(p):
     im = Image.open(p).convert("RGB")
     if im.size != (1920, 1080):
@@ -55,6 +58,9 @@ def roi(img, box):
 def sample_line(img, start, end, offset=0.0):
     """Bilinear-free nearest sampling, 1px steps, optional perpendicular offset."""
     (x0,y0),(x1,y1) = start,end
+    for (x,y) in (start,end):
+        if not (0 <= x <= img.shape[1]-1 and 0 <= y <= img.shape[0]-1):
+            raise ValueError(f"illegal line coordinate {[x,y]} outside 1920x1080 (id592)")
     L = math.hypot(x1-x0, y1-y0)
     n = int(round(L)) + 1
     ux,uy = (x1-x0)/L, (y1-y0)/L
@@ -63,7 +69,7 @@ def sample_line(img, start, end, offset=0.0):
     ys_f = np.round(y0 + uy*np.arange(n) + py*offset)
     if (xs_f.min() < 0 or xs_f.max() > img.shape[1]-1
             or ys_f.min() < 0 or ys_f.max() > img.shape[0]-1):
-        raise ValueError(
+        raise UnmeasuredError(
             f"sample_line out of bounds (unmeasured, id589): "
             f"x [{xs_f.min():.0f},{xs_f.max():.0f}] y [{ys_f.min():.0f},{ys_f.max():.0f}] "
             f"not within 1920x1080")
@@ -105,7 +111,10 @@ def michelson(cfg):
         widths.add(w); offsets.add(off)
         left  = y[b-off-w:b-off]; right = y[b+off:b+off+w]
         if len(left)<w or len(right)<w or b-off-w < 0:
-            raise ValueError(f"{ln['name']}: platform runs off line end")
+            out.append({"name":ln["name"],"unmeasured":True,
+                        "reason":"michelson platform window cannot fit (id592)",
+                        "pass":False})
+            continue
         lm, rm = float(left.mean()), float(right.mean())
         C = abs(lm-rm)/(lm+rm) if (lm+rm) else 0.0
         out.append({"name":ln["name"],"platform_means":[lm,rm],"C":float(C),
@@ -142,9 +151,14 @@ def seam(cfg):
         for off in offs:
          for sgn in sides:  # per-side verdicts, never pool sides (id558)
             side=[]
-            for d in range(off, off+w):
-                band,_ = sample_line(img, ln["start"], ln["end"], offset=sgn*d)
-                side.append(Y(band))
+            try:
+                for d in range(off, off+w):
+                    band,_ = sample_line(img, ln["start"], ln["end"], offset=sgn*d)
+                    side.append(Y(band))
+            except UnmeasuredError as e:
+                per_offset.append({"inner_edge_offset_px":off,"side":sgn,
+                    "unmeasured":True,"reason":str(e),"pass":False})
+                continue
             base = float(np.median(np.concatenate(side)))
             black = y < 0.5*base
             runs=[]; i=0
