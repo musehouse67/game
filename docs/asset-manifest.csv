@@ -1,6 +1,6 @@
 asset,file,source_url,download_date,license_url,bytes,resolution
 ACES (self-made),ArtSample/ACES.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1358,"shader (self-made, no third-party license)"
-Foliage (self-made),ArtSample/Foliage.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1347,"shader (self-made, no third-party license)"
+Foliage (self-made),ArtSample/Foliage.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1370,"shader (self-made, no third-party license)"
 Glow (self-made),ArtSample/Glow.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1498,"shader (self-made, no third-party license)"
 PBR (self-made),ArtSample/PBR.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,4560,"shader (self-made, no third-party license)"
 SkyEquirect (self-made),ArtSample/SkyEquirect.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1490,"shader (self-made, no third-party license)"
