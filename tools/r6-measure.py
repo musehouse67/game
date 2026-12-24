@@ -59,9 +59,15 @@ def sample_line(img, start, end, offset=0.0):
     n = int(round(L)) + 1
     ux,uy = (x1-x0)/L, (y1-y0)/L
     px,py = -uy, ux
-    xs = np.clip(np.round(x0 + ux*np.arange(n) + px*offset),0,img.shape[1]-1).astype(int)
-    ys = np.clip(np.round(y0 + uy*np.arange(n) + py*offset),0,img.shape[0]-1).astype(int)
-    return img[ys,xs], L
+    xs_f = np.round(x0 + ux*np.arange(n) + px*offset)
+    ys_f = np.round(y0 + uy*np.arange(n) + py*offset)
+    if (xs_f.min() < 0 or xs_f.max() > img.shape[1]-1
+            or ys_f.min() < 0 or ys_f.max() > img.shape[0]-1):
+        raise ValueError(
+            f"sample_line out of bounds (unmeasured, id589): "
+            f"x [{xs_f.min():.0f},{xs_f.max():.0f}] y [{ys_f.min():.0f},{ys_f.max():.0f}] "
+            f"not within 1920x1080")
+    return img[ys_f.astype(int), xs_f.astype(int)], L
 
 def roi_pairs(cfg):
     out=[]
