@@ -26,6 +26,7 @@ public class ArtSample : MonoBehaviour
     ParticleSystem burstMist;
     Transform shovelProp;
     readonly List<Light> warmLights = new List<Light>();
+    bool particleAudit;
     readonly List<float> warmBase = new List<float>();
 
     // ---- materials -------------------------------------------------------
@@ -71,10 +72,10 @@ public class ArtSample : MonoBehaviour
         // Roundtable id 195 rebalance: snow was blown white, walls cream/
         // black, cleared cobble too bright. Tints pulled down and cooled;
         // macro variation + detail normal in the PBR shader break flatness.
-        woodWall = Pbr("wood_plank_wall", new Color(1.08f, 0.90f, 0.70f), 1.0f,
-            macro: 0.30f, detailNormal: 0.45f);
-        woodDark = Pbr("wood_plank_wall", new Color(0.50f, 0.39f, 0.30f), 0.9f,
-            macro: 0.30f);
+        woodWall = Pbr("wood_plank_wall", new Color(0.98f, 0.82f, 0.64f), 1.15f,
+            macro: 0.48f, detailNormal: 0.65f); // r6 A6 side-wall detail
+        woodDark = Pbr("wood_plank_wall", new Color(0.62f, 0.50f, 0.39f), 0.9f,
+            macro: 0.42f, detailNormal: 0.5f); // r6 A6 beams less black/decorative
         stone = Pbr("rustic_stone_wall_02", new Color(0.85f, 0.82f, 0.80f), 1.2f,
             macro: 0.35f, detailNormal: 0.5f);
         roof = Pbr("grey_roof_tiles_02", new Color(0.26f, 0.31f, 0.44f), 1.1f, 0.8f,
@@ -84,16 +85,16 @@ public class ArtSample : MonoBehaviour
         // Cleared path: same cobble, much darker + smoother (wet sheen) so
         // cleared vs uncleared reads by roughness/normal, not just albedo.
         // Smoothness capped: at 2.0 the sky reflection washed it pale.
-        cobbleWet = Pbr("cobblestone_05", new Color(0.13f, 0.16f, 0.24f), 0.8f, 1.10f,
+        cobbleWet = Pbr("cobblestone_05", new Color(0.070f, 0.080f, 0.100f), 0.8f, 0.92f, // r6 cleared darker+warmer
             macro: 0.40f, detailNormal: 0.4f);
-        snow = Pbr("snow_02", new Color(0.34f, 0.40f, 0.55f), 1.15f, 0.5f,
+        snow = Pbr("snow_02", new Color(0.54f, 0.60f, 0.76f), 1.15f, 0.5f, // r6 snow luminous
             macro: 0.85f, detailNormal: 0.65f);
-        snowCap = Pbr("snow_02", new Color(0.56f, 0.60f, 0.74f), 0.9f, 0.45f,
+        snowCap = Pbr("snow_02", new Color(0.72f, 0.76f, 0.90f), 0.9f, 0.45f,
             macro: 0.70f, detailNormal: 0.55f);
         // Drift/blanket sheets: low bump + detail normal. At snow's
         // 1.15/0.65 the feathered rim shaded as black seam outlines
         // (id 209 diag: persists with shadows off, geometry/normal edge).
-        snowDrift = Pbr("snow_02", new Color(0.40f, 0.46f, 0.60f), 0.38f, 0.46f,
+        snowDrift = Pbr("snow_02", new Color(0.60f, 0.66f, 0.82f), 0.38f, 0.46f,
             macro: 0.55f, detailNormal: 0.28f);
         snowDrift.SetFloat("_VertexColor", 1f);
         snowDrift.SetFloat("_Sparkle", 1f);
@@ -104,7 +105,7 @@ public class ArtSample : MonoBehaviour
         snowDrift.SetFloat("_Cull", 0f);
         trim = Pbr("wood_plank_wall", new Color(1.35f, 1.22f, 1.02f), 0.6f,
             macro: 0.25f);
-        glassWarm = Flat(new Color(1f, 0.38f, 0.08f), 0.9f, 3.5f);
+        glassWarm = Flat(new Color(1f, 0.38f, 0.08f), 0.9f, 2.9f); // r6 relight balance
         curtain = Flat(new Color(0.34f, 0.20f, 0.12f), 0.05f, 0.22f);
         iron = Flat(new Color(0.10f, 0.11f, 0.13f), 0.35f, 0f, 0.35f);
         trunk = Pbr("wood_plank_wall", new Color(0.30f, 0.23f, 0.18f), 1.1f,
@@ -113,8 +114,8 @@ public class ArtSample : MonoBehaviour
             macro: 0.45f, detailNormal: 0.6f);
         foliage = new Material(Resources.Load<Shader>("ArtSample/Foliage"));
         foliage.mainTexture = NeedleSpray();
-        foliage.SetFloat("_Cutoff", 0.30f);
-        pineSnow = DecalMat(new Color(0.62f, 0.70f, 0.86f, 0.44f), additive: false); // r5 A12
+        foliage.SetFloat("_Cutoff", 0.38f); // r6 A12 less solid card
+        pineSnow = DecalMat(new Color(0.62f, 0.70f, 0.86f, 0.30f), additive: false); // r6 A12
         glassDark = Flat(new Color(0.10f, 0.14f, 0.22f), 0.92f, 0.03f);
     }
 
@@ -243,7 +244,7 @@ public class ArtSample : MonoBehaviour
         var px = new Color[n * n];
         var rng = new System.Random(1234);
         // Branch spray: central stem left->right, needles angled forward.
-        for (int s = 0; s < 9000; s++)
+        for (int s = 0; s < 15000; s++) // r6 A12 denser needles
         {
             float t = (float)rng.NextDouble();            // along stem
             float side = rng.NextDouble() < 0.5 ? -1f : 1f;
@@ -781,6 +782,8 @@ public class ArtSample : MonoBehaviour
     // ---- scene -----------------------------------------------------------
     void Awake()
     {
+        particleAudit = Array.IndexOf(Environment.GetCommandLineArgs(),
+            "-sample-particles") >= 0;
         QualitySettings.antiAliasing = 4;
         QualitySettings.shadowDistance = 60f;
         QualitySettings.shadowCascades = 2;
@@ -823,9 +826,11 @@ public class ArtSample : MonoBehaviour
         int si = Array.IndexOf(args, "-sample-shotdir");
         int pi = Array.IndexOf(args, "-sample-perf");
         int di = Array.IndexOf(args, "-sample-diag");
+        int pai = Array.IndexOf(args, "-sample-particles");
         if (si >= 0 && si + 1 < args.Length) StartCoroutine(ShotTour(args[si + 1]));
         else if (pi >= 0 && pi + 1 < args.Length) StartCoroutine(PerfRun(args[pi + 1]));
         else if (di >= 0 && di + 1 < args.Length) StartCoroutine(DiagTour(args[di + 1]));
+        else if (pai >= 0 && pai + 1 < args.Length) StartCoroutine(ParticleAudit(args[pai + 1]));
     }
 
     // r4 A10: the HDRI frozen lake met the village snowfield as a
@@ -846,7 +851,7 @@ public class ArtSample : MonoBehaviour
         // r5 A10: far = fog colour still rendered brighter than fog
         // (sun+ambient on top), keeping the lake band readable.
         // Darker than fog so lit result lands ON the fog colour.
-        var far = new Color(0.34f, 0.40f, 0.55f);
+        var far = new Color(0.42f, 0.48f, 0.63f); // r6 A10
         for (int r = 0; r < rings.Length; r++)
         for (int i = 0; i <= seg; i++)
         {
@@ -884,8 +889,8 @@ public class ArtSample : MonoBehaviour
         // strips, NOT the toy cones removed in r4) now stand in
         // front of the band; fog grades them into the sky so no
         // hard bright line survives at eye level.
-        ForestRidge(root, 82f, 4.2f, 6.2f, new Color(0.16f, 0.21f, 0.30f), 81);
-        ForestRidge(root, 118f, 5.8f, 8.6f, new Color(0.23f, 0.29f, 0.40f), 97);
+        ForestRidge(root, 82f, 2.6f, 4.6f, new Color(0.12f, 0.17f, 0.27f), 81); // r6 A10 fog-compensated treeline
+        ForestRidge(root, 118f, 3.8f, 6.4f, new Color(0.16f, 0.22f, 0.33f), 97); // r6 A10
     }
 
     // Jagged distant forest silhouette: a ring strip whose top edge
@@ -894,24 +899,24 @@ public class ArtSample : MonoBehaviour
     void ForestRidge(Transform parent, float radius, float hMin, float hMax,
         Color col, int seed)
     {
-        const int seg = 220;
+        const int seg = 360; // r6 A10 finer crown spikes
         var verts = new List<Vector3>(); var cols = new List<Color>();
         var uvs = new List<Vector2>(); var tris = new List<int>();
         var rng = new System.Random(seed);
         var spikes = new float[seg + 1];
-        for (int i = 0; i <= seg; i++) spikes[i] = (float)rng.NextDouble();
+        for (int i = 0; i <= seg; i++) spikes[i] = Mathf.Pow((float)rng.NextDouble(), 1.4f); // r6 A10 irregular crowns
         for (int i = 0; i <= seg; i++)
         {
             float a = i / (float)seg * Mathf.PI * 2f;
             float rad = radius * (1f + 0.06f * Fbm2(Mathf.Cos(a) * 4f, Mathf.Sin(a) * 4f, seed));
             // spike-dominant crown: smooth fbm read as mountains
-            float crown = 0.28f * Fbm2(a * 14f, seed * 0.37f, seed + 1)
-                        + 0.72f * spikes[i % seg];
+            float crown = 0.14f * Fbm2(a * 14f, seed * 0.37f, seed + 1)
+                        + 0.86f * spikes[i % seg]; // r6 A10 treeline, not mountains
             float top = Mathf.Lerp(hMin, hMax, crown);
             Vector3 c = new Vector3(Mathf.Cos(a) * rad, 0, 6f + Mathf.Sin(a) * rad);
             verts.Add(c + Vector3.down * 1.5f);
             verts.Add(c + Vector3.up * top);
-            cols.Add(col * 0.82f); cols.Add(col);
+            cols.Add(col * 0.85f); cols.Add(Color.Lerp(col, new Color(0.50f, 0.56f, 0.70f), 0.10f)); // r6 A10 top fades to fog
             uvs.Add(new Vector2(i * 0.4f, 0)); uvs.Add(new Vector2(i * 0.4f, 1));
         }
         for (int i = 0; i < seg; i++)
@@ -954,19 +959,19 @@ public class ArtSample : MonoBehaviour
         RenderSettings.ambientSkyColor = new Color(0.24f, 0.31f, 0.48f);
         RenderSettings.ambientEquatorColor = new Color(0.36f, 0.38f, 0.50f);
         RenderSettings.ambientGroundColor = new Color(0.22f, 0.24f, 0.31f);
-        RenderSettings.ambientIntensity = 1.20f;
+        RenderSettings.ambientIntensity = 1.42f; // r6 relight
         RenderSettings.reflectionIntensity = 0.55f;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = new Color(0.50f, 0.56f, 0.70f);
-        RenderSettings.fogDensity = 0.0105f;
+        RenderSettings.fogDensity = 0.0115f; // r6 A10
         DynamicGI.UpdateEnvironment();
 
         var sunGo = new GameObject("Sun");
         sun = sunGo.AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.color = new Color(1f, 0.72f, 0.50f);
-        sun.intensity = 0.60f;
+        sun.intensity = 0.72f; // r6 relight
         sun.shadows = LightShadows.Soft;
         sun.shadowStrength = 0.88f;
         sun.shadowBias = 0.03f;
@@ -1151,14 +1156,14 @@ public class ArtSample : MonoBehaviour
             Box(root, new Vector3(0, foundH + 0.10f, sz * (d / 2 + 0.04f)),
                 new Vector3(w + 0.1f, 0.20f, 0.12f), woodDark, 1.6f);
             Box(root, new Vector3(0, foundH + wallH * 0.52f, sz * (d / 2 + 0.03f)),
-                new Vector3(w + 0.06f, 0.16f, 0.10f), woodDark, 1.6f);
+                new Vector3(w + 0.04f, 0.11f, 0.07f), woodDark, 1.6f); // r6 A6
         }
         foreach (float sx in new[] { -1f, 1f })
         {
             Box(root, new Vector3(sx * (w / 2 + 0.04f), foundH + wallH - 0.12f, 0),
                 new Vector3(0.12f, 0.24f, d + 0.1f), woodDark, 1.6f);
             Box(root, new Vector3(sx * (w / 2 + 0.03f), foundH + wallH * 0.52f, 0),
-                new Vector3(0.10f, 0.16f, d + 0.06f), woodDark, 1.6f);
+                new Vector3(0.07f, 0.11f, d + 0.04f), woodDark, 1.6f); // r6 A6
         }
         // gable triangles front/back (prism mesh, wood)
         Gable(root, new Vector3(0, foundH + wallH, d / 2 - 0.09f), w, 1.62f, 0.18f);
@@ -1296,6 +1301,21 @@ public class ArtSample : MonoBehaviour
         side.localPosition = new Vector3(w / 2, foundH + 1.95f, 0.6f);
         side.localRotation = Quaternion.Euler(0, 90f, 0);
         Window(side, Vector3.zero, false);
+        // r6 A6: opposite side wall gets window/vent/downspout too,
+        // so no elevation is a plain slab with a decorative beam.
+        var side2 = new GameObject("SideWin2").transform;
+        side2.SetParent(root, false);
+        side2.localPosition = new Vector3(-w / 2, foundH + 1.95f, -0.7f);
+        side2.localRotation = Quaternion.Euler(0, -90f, 0);
+        Window(side2, Vector3.zero, false);
+        Box(root, new Vector3(-w / 2 - 0.06f, foundH + wallH - 0.55f, 1.5f),
+            new Vector3(0.10f, 0.42f, 0.52f), woodDark, 0.8f, default, "SideVent");
+        for (int i = 0; i < 4; i++)
+            Box(root, new Vector3(-w / 2 - 0.12f, foundH + wallH - 0.68f + i * 0.09f, 1.5f),
+                new Vector3(0.04f, 0.045f, 0.44f), trim, 0.8f,
+                new Vector3(0, 0, 24f), "SideVentSlat");
+        Cyl(root, new Vector3(-w / 2 - 0.22f, (foundH + wallH) / 2, -d / 2 + 0.35f),
+            0.055f, foundH + wallH - 0.3f, iron);
         // r4 A6/A9: rear elevation gets a real (unlit) window with
         // shutters, a vent and a downspout instead of a blank wall
         // with a sticker frame.
@@ -1502,7 +1522,7 @@ public class ArtSample : MonoBehaviour
             halo.AddComponent<MeshFilter>().sharedMesh = QuadMesh();
             var hmr = halo.AddComponent<MeshRenderer>();
             hmr.sharedMaterial = DecalMat(
-                new Color(1f, 0.62f, 0.30f, 0.14f), additive: true); // r5 A9
+                new Color(1f, 0.62f, 0.30f, 0.09f), additive: true); // r6 A7
             hmr.shadowCastingMode =
                 UnityEngine.Rendering.ShadowCastingMode.Off;
             var go = new GameObject("WindowGlow");
@@ -1520,7 +1540,7 @@ public class ArtSample : MonoBehaviour
             var spot = spotGo.AddComponent<Light>();
             spot.type = LightType.Spot;
             spot.color = new Color(1f, 0.68f, 0.38f);
-            spot.intensity = 5.2f; // r5 A9
+            spot.intensity = 4.2f; // r6 A7
             spot.range = 7f; // r5 A6/A9: 11m washed through house to back wall
             spot.spotAngle = 58f;
             spot.innerSpotAngle = 24f;
@@ -1528,7 +1548,7 @@ public class ArtSample : MonoBehaviour
             warmLights.Add(spot); warmBase.Add(spot.intensity);
             if (!small)
             {
-                var pool = DecalMat(new Color(1f, 0.62f, 0.30f, 0.11f), additive: true); // r5 A9
+                var pool = DecalMat(new Color(1f, 0.62f, 0.30f, 0.06f), additive: true); // r6 A7
                 Decal(root, new Vector3(0, -2.42f, 2.6f),
                     new Vector2(2.6f, 4.4f), pool, 0f, "WindowPool");
             }
@@ -1557,10 +1577,10 @@ public class ArtSample : MonoBehaviour
             var l = go.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = new Color(1f, 0.74f, 0.44f);
-            l.intensity = 2.4f; // r5 A7
+            l.intensity = 1.9f; // r6 A7
             l.range = 4.2f;
             warmLights.Add(l); warmBase.Add(l.intensity);
-            var pool = DecalMat(new Color(1f, 0.64f, 0.32f, 0.12f), additive: true);
+            var pool = DecalMat(new Color(1f, 0.64f, 0.32f, 0.07f), additive: true); // r6 A7
             Decal(root, new Vector3(0, -2.70f, 1.5f), new Vector2(3.0f, 3.6f),
                 pool, 0f, "LampPool");
         }
@@ -1596,7 +1616,7 @@ public class ArtSample : MonoBehaviour
         var l = go.AddComponent<Light>();
         l.type = LightType.Point;
         l.color = new Color(1f, 0.76f, 0.46f);
-        l.intensity = 2.8f; // r5 A7
+        l.intensity = 2.2f; // r6 A7
         l.range = 7f;
         warmLights.Add(l); warmBase.Add(l.intensity);
         var spotGo = new GameObject("StreetSpot");
@@ -1605,14 +1625,14 @@ public class ArtSample : MonoBehaviour
         var spot = spotGo.AddComponent<Light>();
         spot.type = LightType.Spot;
         spot.color = new Color(1f, 0.72f, 0.42f);
-        spot.intensity = 2.2f; // r5 A7
+        spot.intensity = 1.7f; // r6 A7
         spot.range = 13f;
         spot.spotAngle = 72f;
         spot.innerSpotAngle = 30f;
         spotGo.transform.localRotation = Quaternion.Euler(90f, 0, 0);
         warmLights.Add(spot); warmBase.Add(spot.intensity);
         LampShaft(root, new Vector3(toward * 0.85f, 3.62f, 0));
-        var pool = DecalMat(new Color(1f, 0.64f, 0.32f, 0.06f), additive: true); // r5 A7
+        var pool = DecalMat(new Color(1f, 0.64f, 0.32f, 0.035f), additive: true); // r6 A7
         Decal(root, new Vector3(toward * 0.85f, 0.44f, 0), new Vector2(5.2f, 5.2f),
             pool, 0f, "LampPool");
         var ao = DecalMat(new Color(0.04f, 0.06f, 0.12f, 0.33f), additive: false);
@@ -1621,16 +1641,19 @@ public class ArtSample : MonoBehaviour
 
     void Nature()
     {
+        // r6: placement rng separate from per-pine rng, so branch
+        // count changes cannot move trees into evidence cameras.
         var rng = new System.Random(42);
         for (int i = 0; i < 34; i++)
         {
             float side = i % 2 == 0 ? -1f : 1f;
             float x = side * (13f + (float)rng.NextDouble() * 22f);
             float z = -18f + (float)rng.NextDouble() * 62f;
-            Pine(new Vector3(x, 0, z), 0.85f + (float)rng.NextDouble() * 0.9f, rng);
+            Pine(new Vector3(x, 0, z), 0.85f + (float)rng.NextDouble() * 0.9f,
+                new System.Random(1000 + i));
         }
-        Pine(new Vector3(-6.2f, 0, -8.5f), 1.05f, rng);
-        Pine(new Vector3(6.4f, 0, 3f), 0.9f, rng);
+        Pine(new Vector3(-6.2f, 0, -8.5f), 1.05f, new System.Random(2001));
+        Pine(new Vector3(6.4f, 0, 3f), 0.9f, new System.Random(2002));
     }
 
     // Pine built from branch-spray cards (id 195: layered cones read as
@@ -1654,7 +1677,7 @@ public class ArtSample : MonoBehaviour
         var sVerts = new List<Vector3>(); var sUvs = new List<Vector2>();
         var sTris = new List<int>();
         float height = 6.4f * s;
-        int branches = 195;
+        int branches = 265; // r6 A12 denser sprays, narrower cards
         for (int i = 0; i < branches; i++)
         {
             float t = i / (float)branches;                 // 0 bottom, 1 top
@@ -1669,21 +1692,21 @@ public class ArtSample : MonoBehaviour
             Vector3 tip = baseP + dir * len * Mathf.Cos(droop)
                 + Vector3.down * len * Mathf.Sin(droop)
                 + Vector3.up * len * 0.10f;               // tips curl up
-            float wid = len * (0.44f + 0.12f * (float)rng.NextDouble());
+            float wid = len * (0.33f + 0.10f * (float)rng.NextDouble()); // r6 A12
             Vector3 side = Vector3.Cross(dir, Vector3.up).normalized;
             float roll = ((float)rng.NextDouble() - 0.5f) * 0.7f;
             Vector3 sideR = side * Mathf.Cos(roll) + Vector3.up * Mathf.Sin(roll);
             // r3 A12: r2 pines read as black silhouettes backlit;
             // lift tint range (foliage shader also adds wrap fill).
-            Color tint = Color.Lerp(new Color(0.52f, 0.62f, 0.58f),
-                new Color(0.82f, 0.90f, 0.84f), (float)rng.NextDouble());
+            Color tint = Color.Lerp(new Color(0.64f, 0.74f, 0.69f),
+                new Color(0.98f, 1.04f, 0.96f), (float)rng.NextDouble()); // r6 A12 lift
             if (t < 0.25f) tint *= 0.90f;                  // shaded skirt
             // two crossed cards per spray for volume at glancing angles
             for (int card = 0; card < 2; card++)
             {
                 Vector3 sd = card == 0 ? sideR
                     : Vector3.Cross(tip - baseP, sideR).normalized;
-                float w2 = card == 0 ? wid : wid * 0.62f;
+                float w2 = card == 0 ? wid : wid * 0.48f; // r6 A12
                 int b = verts.Count;
                 verts.Add(baseP - sd * w2 * 0.18f);
                 verts.Add(baseP + sd * w2 * 0.18f);
@@ -1698,7 +1721,7 @@ public class ArtSample : MonoBehaviour
             // r5 A12: snow cards were flat horizontal quads reading
             // as blue-white stripes. Smaller, rarer, tilted with the
             // branch droop and jittered so they sit IN the spray.
-            if (rng.NextDouble() < 0.34 && t > 0.10f)
+            if (rng.NextDouble() < 0.20 && t > 0.10f) // r6 A12 rarer snow cards
             {
                 float along = 0.38f + 0.34f * (float)rng.NextDouble();
                 Vector3 mid = Vector3.Lerp(baseP, tip, along)
@@ -1784,7 +1807,7 @@ public class ArtSample : MonoBehaviour
         mesh.triangles = tris.ToArray();
         var coreCols = new Color[verts.Count];
         for (int i = 0; i < coreCols.Length; i++)
-            coreCols[i] = new Color(0.30f, 0.42f, 0.38f); // r5 A12: core was black fill
+            coreCols[i] = new Color(0.46f, 0.58f, 0.52f); // r6 A12
         mesh.colors = coreCols;
         mesh.RecalculateNormals(); mesh.RecalculateBounds();
         var go = new GameObject("Core");
@@ -1881,11 +1904,11 @@ public class ArtSample : MonoBehaviour
         main.startSpeed = 0.4f;
         main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.09f);
         main.startColor = new Color(1f, 1f, 1f, 0.85f);
-        main.maxParticles = 2600;
+        main.maxParticles = 420; // r6 ambient budget
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.gravityModifier = 0.06f;
         var emission = ps.emission;
-        emission.rateOverTime = 340f;
+        emission.rateOverTime = 42f; // r6 ambient budget
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Box;
         shape.scale = new Vector3(46f, 1f, 56f);
@@ -1951,11 +1974,11 @@ public class ArtSample : MonoBehaviour
         // glowing white cone (id 383/386). Real thrown snow is
         // discrete lit chunks: mesh particles (irregular displaced
         // icosahedron, snow PBR, tumbling) + a sparse fine spray.
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 1.05f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(2.4f, 4.8f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.105f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.70f, 1.25f); // r6 A11
+        main.startSpeed = new ParticleSystem.MinMaxCurve(3.2f, 6.0f); // r6 A11
+        main.startSize = new ParticleSystem.MinMaxCurve(0.065f, 0.155f); // r6 A11 readable chunks
         main.startColor = new Color(0.92f, 0.94f, 1.0f, 1f);
-        main.maxParticles = 420;
+        main.maxParticles = 240; // r6 A11 audit cap
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.gravityModifier = 1.12f;
         main.startRotation3D = true;
@@ -1964,20 +1987,17 @@ public class ArtSample : MonoBehaviour
         main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, 6.28f);
         var emission = burst.emission;
         emission.rateOverTime = 0f;
-        emission.SetBursts(new[]
-        {
-            new ParticleSystem.Burst(0f, 110),
-            new ParticleSystem.Burst(0.9f, 90),
-        });
+        // r6 A11: one event = 78 chunks + 36 mist = 114 alive max (<=120)
+        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 78) });
         var shape = burst.shape;
         shape.shapeType = ParticleSystemShapeType.Cone;
-        shape.angle = 21f;
+        shape.angle = 27f; // r6 A11 wider throw fan
         shape.radius = 0.14f;
         go.transform.rotation = Quaternion.Euler(-38f, 24f, 0);
         var rend = burst.GetComponent<ParticleSystemRenderer>();
         rend.renderMode = ParticleSystemRenderMode.Mesh;
         rend.mesh = ChunkMesh();
-        rend.material = snowCap;
+        rend.material = Pbr("snow_02", new Color(0.50f, 0.56f, 0.72f), 0.6f, 0.4f, macro: 0.5f); // r6 A11 chunks not white crystals
         rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         burst.Play();
         // r4 A11: fine mist second layer + a shovel in frame doing
@@ -1989,14 +2009,14 @@ public class ArtSample : MonoBehaviour
         var mm = burstMist.main;
         mm.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
         mm.startSpeed = new ParticleSystem.MinMaxCurve(0.7f, 1.5f);
-        mm.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.09f);
-        mm.startColor = new Color(0.94f, 0.96f, 1f, 0.35f);
-        mm.maxParticles = 260;
+        mm.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.13f); // r6 A11
+        mm.startColor = new Color(0.94f, 0.96f, 1f, 0.26f); // r6 A11
+        mm.maxParticles = 160; // r6 A11 audit cap
         mm.simulationSpace = ParticleSystemSimulationSpace.World;
         mm.gravityModifier = 0.35f;
         var me = burstMist.emission;
         me.rateOverTime = 0f;
-        me.SetBursts(new[] { new ParticleSystem.Burst(0f, 130) }); // fine spray grains
+        me.SetBursts(new[] { new ParticleSystem.Burst(0f, 36) }); // r6 A11 fine spray grains
         var ms = burstMist.shape;
         ms.shapeType = ParticleSystemShapeType.Cone;
         ms.angle = 34f; ms.radius = 0.22f;
@@ -2032,6 +2052,7 @@ public class ArtSample : MonoBehaviour
 
     IEnumerator BurstLoop()
     {
+        if (particleAudit) yield break; // audit drives emission itself
         while (true)
         {
             // scoop (0.7s) -> throw + burst -> settle, 1.8s cycle
@@ -2108,10 +2129,10 @@ public class ArtSample : MonoBehaviour
         var root = new GameObject("SaltStates").transform;
         root.SetParent(transform, false);
         var rng = new System.Random(41);
-        var granule = DecalMat(new Color(0.88f, 0.87f, 0.82f, 0.80f), additive: false);
-        var wet = DecalMat(new Color(0.04f, 0.06f, 0.11f, 0.78f), additive: false);
-        var slush = DecalMat(new Color(0.55f, 0.62f, 0.80f, 0.50f), additive: false);
-        var crust = DecalMat(new Color(0.84f, 0.88f, 0.97f, 0.78f), additive: false);
+        var granule = DecalMat(new Color(0.80f, 0.79f, 0.74f, 0.62f), additive: false); // r6 A7 salt, not searchlight
+        var wet = DecalMat(new Color(0.05f, 0.07f, 0.12f, 0.60f), additive: false); // r6 A7
+        var slush = DecalMat(new Color(0.40f, 0.48f, 0.66f, 0.30f), additive: false); // r6 A7
+        var crust = DecalMat(new Color(0.58f, 0.64f, 0.80f, 0.40f), additive: false); // r6 A7
         float[] zs = { -6.4f, -4.55f, -2.7f };
         for (int sIdx = 0; sIdx < 3; sIdx++)
         {
@@ -2141,6 +2162,108 @@ public class ArtSample : MonoBehaviour
                     granule, (float)rng.NextDouble() * 90f, "SaltGranule");
             }
         }
+    }
+
+
+    // r6 A11 particle audit: fixed-timestep (1/60s) deterministic
+    // simulation of the shovel systems. Single event peak and
+    // 10s continuous-shoveling peak at the shortest gameplay
+    // cooldown (0.7s, slice shovel time) are counted as ALIVE
+    // particles summed over ShovelBurst+ShovelMist each step.
+    // Conservation: emitted chunk volume (sum of size^3 * unit
+    // chunk-mesh volume) vs the 0.03 m3 scoop volume per throw.
+    // Render fps on this llvmpipe VM is <50, so render-fps
+    // credibility stays pending with G7; the fixed-step counts
+    // themselves are exact for the configured emission.
+    IEnumerator ParticleAudit(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        yield return new WaitForSecondsRealtime(1.0f);
+        const float dt = 1f / 60f;
+        var sb = new System.Text.StringBuilder();
+        sb.Append("key,value\n");
+        void Row(string k, object v) => sb.Append(k).Append(',').Append(v).Append('\n');
+        Row("sampling_timestep_s", dt.ToString("F5"));
+        Row("sampling_steps_per_second", 60);
+        Row("included_systems", "ShovelBurst+ShovelMist");
+        Row("ambient_systems_listed_separately", "Snowfall+Smoke");
+        Row("burst_max_particles", burst.main.maxParticles);
+        Row("mist_max_particles", burstMist.main.maxParticles);
+        Row("burst_emission", "burst 78 at t=0, rateOverTime 0, no sub-emitters");
+        Row("mist_emission", "burst 36 at t=0, rateOverTime 0, no sub-emitters");
+        Row("shortest_cooldown_s", "0.7");
+        // unit chunk mesh volume (divergence theorem on triangles)
+        var mesh = ChunkMesh();
+        var verts = mesh.vertices; var tris = mesh.triangles;
+        double unitVol = 0;
+        for (int i = 0; i < tris.Length; i += 3)
+            unitVol += Vector3.Dot(verts[tris[i]],
+                Vector3.Cross(verts[tris[i + 1]], verts[tris[i + 2]])) / 6.0;
+        unitVol = Math.Abs(unitVol);
+        Row("chunk_mesh_unit_volume", unitVol.ToString("F5"));
+        // --- single event ---
+        burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        burstMist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        burst.Play(); burstMist.Play();
+        int singlePeak = 0; double chunkVol = 0; int chunkCount = 0;
+        var buf = new ParticleSystem.Particle[512];
+        for (int step = 0; step < 60 * 4; step++)
+        {
+            burst.Simulate(dt, true, false, false);
+            burstMist.Simulate(dt, true, false, false);
+            int alive = burst.particleCount + burstMist.particleCount;
+            if (alive > singlePeak) singlePeak = alive;
+            if (step == 0)
+            {
+                chunkCount = burst.GetParticles(buf);
+                for (int i = 0; i < chunkCount; i++)
+                {
+                    double sz = buf[i].GetCurrentSize(burst);
+                    chunkVol += sz * sz * sz * unitVol;
+                }
+            }
+            if (step > 30 && alive == 0) break;
+        }
+        Row("single_event_alive_peak", singlePeak);
+        Row("single_event_limit", 120);
+        Row("single_event_emitted_chunks", chunkCount);
+        Row("single_event_emitted_total", 78 + 36);
+        Row("emitted_chunk_volume_m3", chunkVol.ToString("F5"));
+        Row("scoop_volume_m3_per_throw", "0.03000");
+        Row("conservation_ratio_emitted_over_scoop",
+            (chunkVol / 0.03).ToString("F3"));
+        // --- continuous 10s, trigger every 0.7s ---
+        burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        burstMist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        burst.Play(); burstMist.Play();
+        int contPeak = 0; long emittedCum = 0; int events = 0;
+        var triggerTimes = new List<string>();
+        for (int step = 0; step < 60 * 10; step++)
+        {
+            float t = step * dt;
+            if (step % 42 == 0) // every 0.7s
+            {
+                burst.Emit(78); burstMist.Emit(36);
+                emittedCum += 114; events++;
+                triggerTimes.Add(t.ToString("F2"));
+            }
+            burst.Simulate(dt, true, false, false);
+            burstMist.Simulate(dt, true, false, false);
+            int alive = burst.particleCount + burstMist.particleCount;
+            if (alive > contPeak) contPeak = alive;
+        }
+        Row("continuous_window_s", 10);
+        Row("continuous_events", events);
+        Row("continuous_trigger_times_s", string.Join(";", triggerTimes));
+        Row("continuous_alive_peak", contPeak);
+        Row("continuous_limit", 600);
+        Row("continuous_emitted_cumulative", emittedCum);
+        Row("ambient_snowfall_steady_state_est", "42/s * 6s avg life ~= 252 alive (maxParticles 420)");
+        Row("ambient_smoke_steady_state_est", "7/s * 4.5s ~= 32 alive (maxParticles 90)");
+        Row("render_fps_note", "llvmpipe VM render fps <50; fixed-step counts exact, render credibility pending target device with G7");
+        File.WriteAllText(Path.Combine(dir, "particles.csv"), sb.ToString());
+        Debug.Log("SAMPLE_PARTICLES_OK single=" + singlePeak + " cont=" + contPeak);
+        Application.Quit();
     }
 
     // ---- evidence: screenshots -------------------------------------------
@@ -2201,7 +2324,7 @@ public class ArtSample : MonoBehaviour
                 {
                     burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                     burst.Play();
-                    burst.Emit(72); // r5: chunks, not sprite mass
+                    burst.Emit(78); // r6 A11 single-event count
                     burst.Simulate(sim, true, false, true);
                     burst.Pause(true);
                 }
@@ -2209,7 +2332,7 @@ public class ArtSample : MonoBehaviour
                 {
                     burstMist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                     burstMist.Play();
-                    burstMist.Emit(110);
+                    burstMist.Emit(36); // r6 A11 single-event count
                     burstMist.Simulate(sim, true, false, true);
                     burstMist.Pause(true);
                 }
@@ -2361,7 +2484,7 @@ public class AcesFx : MonoBehaviour
             var gs = Resources.Load<Shader>("ArtSample/Glow");
             if (gs != null) glowMat = new Material(gs);
         }
-        mat.SetFloat("_Exposure", 0.88f);
+        mat.SetFloat("_Exposure", 1.02f); // r6 relight
         if (glowMat == null) { Graphics.Blit(src, dst, mat); return; }
         int w = Mathf.Max(2, src.width / 4), h = Mathf.Max(2, src.height / 4);
         var bright = RenderTexture.GetTemporary(w, h, 0, src.format);
@@ -2377,7 +2500,7 @@ public class AcesFx : MonoBehaviour
             Graphics.Blit(blurA, blurB, glowMat, 1);
         }
         mat.SetTexture("_BloomTex", blurB);
-        mat.SetFloat("_BloomStrength", 0.66f);
+        mat.SetFloat("_BloomStrength", 0.52f); // r6 A7 pools less glow
         Graphics.Blit(src, dst, mat);
         RenderTexture.ReleaseTemporary(bright);
         RenderTexture.ReleaseTemporary(blurA);
