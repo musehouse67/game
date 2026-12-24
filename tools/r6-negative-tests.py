@@ -95,6 +95,25 @@ def main():
         rows.append(("even-sample median = mean of central two", r.returncode,
                      f"dRB_median={pair.get('dRB_median')} (expect 13)", ok))
         ok_all &= ok
+        # Case 3b (r7, id614/619): dRB mean=12 but median=0 must fail
+        # (ART-BIBLE:110 mean>=+8 AND median>0 conjunctive).
+        # uncleared R-B=-8 uniform; cleared 60% R-B=-8, 40% R-B=+22
+        # -> cleared mean R-B=+4 (dRB_mean=12), median R-B=-8 (dRB_median=0).
+        base_image(img, (32, 40, 40), (150, 160, 158))
+        im = Image.open(img)
+        for x in range(100, 180):
+            for y in range(100, 300):
+                im.putpixel((x, y), (62, 40, 40))
+        im.save(img)
+        r = run(cfg_for(img), d)
+        v = json.loads(r.stdout) if r.returncode == 0 else {}
+        pair = v.get("roi", {}).get("pairs", [{}])[0]
+        ok = (r.returncode == 0 and pair.get("pass") is False
+              and abs(pair.get("dRB_mean", 0) - 12) < 1e-9
+              and abs(pair.get("dRB_median", 99)) < 1e-9)
+        rows.append(("dRB mean=12, median=0 fails (id571)", r.returncode,
+                     f"dRB_mean={pair.get('dRB_mean')} dRB_median={pair.get('dRB_median')} pass={pair.get('pass')}", ok))
+        ok_all &= ok
         # Case 4: four-group violations rejected (side / swapped offsets).
         base_image(img, (40, 40, 40), (150, 160, 158))
         for label, mutate in [

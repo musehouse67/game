@@ -85,7 +85,7 @@ public class ArtSample : MonoBehaviour
         // Cleared path: same cobble, much darker + smoother (wet sheen) so
         // cleared vs uncleared reads by roughness/normal, not just albedo.
         // Smoothness capped: at 2.0 the sky reflection washed it pale.
-        cobbleWet = Pbr("cobblestone_05", new Color(0.070f, 0.080f, 0.100f), 0.8f, 0.92f, // r6 cleared darker+warmer
+        cobbleWet = Pbr("cobblestone_05", new Color(0.052f, 0.062f, 0.082f), 0.8f, 0.84f, // r7 cleared darker, less sky wash at bank foot
             macro: 0.40f, detailNormal: 0.4f);
         snow = Pbr("snow_02", new Color(0.54f, 0.60f, 0.76f), 1.15f, 0.5f, // r6 snow luminous
             macro: 0.85f, detailNormal: 0.65f);
@@ -94,7 +94,7 @@ public class ArtSample : MonoBehaviour
         // Drift/blanket sheets: low bump + detail normal. At snow's
         // 1.15/0.65 the feathered rim shaded as black seam outlines
         // (id 209 diag: persists with shadows off, geometry/normal edge).
-        snowDrift = Pbr("snow_02", new Color(0.60f, 0.66f, 0.82f), 0.38f, 0.46f,
+        snowDrift = Pbr("snow_02", new Color(0.65f, 0.71f, 0.87f), 0.38f, 0.46f, // r7 snow platform brighter
             macro: 0.55f, detailNormal: 0.28f);
         snowDrift.SetFloat("_VertexColor", 1f);
         snowDrift.SetFloat("_Sparkle", 1f);
@@ -528,8 +528,12 @@ public class ArtSample : MonoBehaviour
             RectDist(x, z, -0.7f, 2f, 1.15f, 15f),
             RectDist(x, z, -3.4f, 2f, 1.7f, 0.85f));
         // Wavy bank edge: the shovelled line is not ruler-straight.
-        dClear += (Fbm2(z * 0.55f, x * 0.3f, 77) - 0.5f) * 0.34f;
-        float h = Mathf.Lerp(-0.07f, blanket, SmoothStep(-0.12f, 0.80f, dClear));
+        dClear += (Fbm2(z * 0.55f, x * 0.3f, 77) - 0.5f) * 0.24f; // r7 less edge meander
+        // r7: bank transition 0.92m->0.40m wide. r6 Michelson lines only
+        // crossed shadowed ridge slope (platform ratio <=1.22 vs 1.857
+        // needed); a shovelled bank edge is steep, so sharpen it and
+        // let platform windows reach pure cobble / pure snow.
+        float h = Mathf.Lerp(-0.07f, blanket, SmoothStep(-0.06f, 0.34f, dClear));
         // Away from the street the blanket relaxes into field undulation.
         float field = 0.02f + 0.16f * Fbm2(x * 0.10f + 9f, z * 0.10f, 41)
                     + 0.05f * Fbm2(x * 0.45f, z * 0.45f, 42);
@@ -973,7 +977,7 @@ public class ArtSample : MonoBehaviour
         sun.color = new Color(1f, 0.72f, 0.50f);
         sun.intensity = 0.72f; // r6 relight
         sun.shadows = LightShadows.Soft;
-        sun.shadowStrength = 0.88f;
+        sun.shadowStrength = 0.74f; // r7 shadowed snow lifts (black-dot diag: shadow was main cause)
         sun.shadowBias = 0.03f;
         sun.shadowNormalBias = 0.55f;
         sun.transform.rotation = Quaternion.Euler(21f, -52f, 0f);
@@ -1068,13 +1072,13 @@ public class ArtSample : MonoBehaviour
         for (int i = 0; i < 15; i++)
         {
             ridgeZ += 1.85f + (float)rng.NextDouble() * 0.85f;
-            Drift(root, new Vector3(1.05f + (float)rng.NextDouble() * 0.55f, 0.045f, ridgeZ),
+            Drift(root, new Vector3(1.30f + (float)rng.NextDouble() * 0.55f, 0.045f, ridgeZ), // r7 ridge foot off path edge
                 new Vector2(1.1f + (float)rng.NextDouble() * 1.0f,
                             1.2f + (float)rng.NextDouble() * 0.8f),
                 0.18f + (float)rng.NextDouble() * 0.34f, 100 + i,
                 rotY: (float)rng.NextDouble() * 50f - 25f);
             if (rng.NextDouble() < 0.62)
-                Drift(root, new Vector3(-2.45f - (float)rng.NextDouble() * 0.4f, 0.045f,
+                Drift(root, new Vector3(-2.70f - (float)rng.NextDouble() * 0.4f, 0.045f, // r7
                         ridgeZ + (float)rng.NextDouble() * 1.2f),
                     new Vector2(1.2f + (float)rng.NextDouble() * 0.9f,
                                 1.2f + (float)rng.NextDouble() * 0.8f),
@@ -1976,7 +1980,7 @@ public class ArtSample : MonoBehaviour
         // icosahedron, snow PBR, tumbling) + a sparse fine spray.
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.70f, 1.25f); // r6 A11
         main.startSpeed = new ParticleSystem.MinMaxCurve(3.2f, 6.0f); // r6 A11
-        main.startSize = new ParticleSystem.MinMaxCurve(0.065f, 0.155f); // r6 A11 readable chunks
+        main.startSize = new ParticleSystem.MinMaxCurve(0.055f, 0.130f); // r7 A11 chunk volume vs 0.030m3 scoop: ratio ~1.26 fluffy expansion
         main.startColor = new Color(0.92f, 0.94f, 1.0f, 1f);
         main.maxParticles = 240; // r6 A11 audit cap
         main.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -2201,40 +2205,64 @@ public class ArtSample : MonoBehaviour
                 Vector3.Cross(verts[tris[i + 1]], verts[tris[i + 2]])) / 6.0;
         unitVol = Math.Abs(unitVol);
         Row("chunk_mesh_unit_volume", unitVol.ToString("F5"));
-        // --- single event ---
-        burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        burstMist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        burst.Play(); burstMist.Play();
-        int singlePeak = 0; double chunkVol = 0; int chunkCount = 0;
+        // --- single event x5, fixed seeds (r7: conservation method
+        // frozen -- seed/sampling/definition in evidence; r6 ratio
+        // swung 2.09 vs 1.79 between runs because sizes were unseeded)
+        Row("conservation_method",
+            "5 reps, burst.randomSeed=12345+rep, useRandomSeed=false; "
+            + "chunk volume = sum(size^3 * chunk_mesh_unit_volume) over "
+            + "78 emitted chunks at step 0; scoop 0.030 m3/throw; "
+            + "ratio = emitted/scoop (fluffy expansion >1 expected)");
+        int singlePeak = 0; int chunkCount = 0;
         var buf = new ParticleSystem.Particle[512];
-        for (int step = 0; step < 60 * 4; step++)
+        var ratios = new System.Collections.Generic.List<double>();
+        double chunkVol = 0;
+        for (int rep = 0; rep < 5; rep++)
         {
-            burst.Simulate(dt, true, false, false);
-            burstMist.Simulate(dt, true, false, false);
-            int alive = burst.particleCount + burstMist.particleCount;
-            if (alive > singlePeak) singlePeak = alive;
-            if (step == 0)
+            burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            burstMist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            burst.useRandomSeed = false; burst.randomSeed = (uint)(12345 + rep);
+            burstMist.useRandomSeed = false; burstMist.randomSeed = (uint)(54321 + rep);
+            burst.Play(); burstMist.Play();
+            double repVol = 0;
+            for (int step = 0; step < 60 * 4; step++)
             {
-                chunkCount = burst.GetParticles(buf);
-                for (int i = 0; i < chunkCount; i++)
+                burst.Simulate(dt, true, false, false);
+                burstMist.Simulate(dt, true, false, false);
+                int alive = burst.particleCount + burstMist.particleCount;
+                if (alive > singlePeak) singlePeak = alive;
+                if (step == 0)
                 {
-                    double sz = buf[i].GetCurrentSize(burst);
-                    chunkVol += sz * sz * sz * unitVol;
+                    chunkCount = burst.GetParticles(buf);
+                    for (int i = 0; i < chunkCount; i++)
+                    {
+                        double sz = buf[i].GetCurrentSize(burst);
+                        repVol += sz * sz * sz * unitVol;
+                    }
                 }
+                if (step > 30 && alive == 0) break;
             }
-            if (step > 30 && alive == 0) break;
+            ratios.Add(repVol / 0.03); chunkVol += repVol;
+            Row($"conservation_rep{rep + 1}_ratio", (repVol / 0.03).ToString("F3"));
+            Row($"conservation_rep{rep + 1}_emitted_chunk_volume_m3", repVol.ToString("F5"));
         }
+        chunkVol /= ratios.Count;
+        double ratioMean = 0; foreach (var r in ratios) ratioMean += r;
+        ratioMean /= ratios.Count;
+        double ratioVar = 0; foreach (var r in ratios) ratioVar += (r - ratioMean) * (r - ratioMean);
         Row("single_event_alive_peak", singlePeak);
         Row("single_event_limit", 120);
         Row("single_event_emitted_chunks", chunkCount);
         Row("single_event_emitted_total", 78 + 36);
-        Row("emitted_chunk_volume_m3", chunkVol.ToString("F5"));
+        Row("emitted_chunk_volume_m3_mean_of_5", chunkVol.ToString("F5"));
         Row("scoop_volume_m3_per_throw", "0.03000");
-        Row("conservation_ratio_emitted_over_scoop",
-            (chunkVol / 0.03).ToString("F3"));
+        Row("conservation_ratio_mean", ratioMean.ToString("F3"));
+        Row("conservation_ratio_sd", Math.Sqrt(ratioVar / ratios.Count).ToString("F3"));
         // --- continuous 10s, trigger every 0.7s ---
         burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         burstMist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        burst.useRandomSeed = false; burst.randomSeed = 999;
+        burstMist.useRandomSeed = false; burstMist.randomSeed = 888;
         burst.Play(); burstMist.Play();
         int contPeak = 0; long emittedCum = 0; int events = 0;
         var triggerTimes = new List<string>();
