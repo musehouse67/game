@@ -19,8 +19,8 @@ Tick 相位序（id 423/426）：(0) 鹽失效 sweep（`expires_at <= tick_start
 - 唯一觸發＝連通判定成立當刻；段 70% 不發獎。+8／補鹽 10／NPC 回報同交易原子結算。
 - `house_reward_claimed[house_id]` 為存檔持久旗標，首次連通原子發放時置 true；鹽因滿容量 `lost_to_cap` 時旗標照樣置 true、不補發。降雪斷開再連通只恢復連通，不重發、不補發，跨降雪週期與存讀檔不重置。
 - `house_reward_claimed`、`salt_credited`、鹽庫存、+8、NPC 回報同一個持久化交易寫入；崩潰時全有或全無。實作證據須指明機制（例如單檔原子替換＋checksum／version）。
-- 補鹽：`salt_credited = gross - lost_to_cap`；`bag_refill = max(0, 40 - inventory_at_bag)`，庫存 >40 時 refill=0、不扣鹽、不沒收超額。
-- 鹽供給不寫單一毛額：`total_available = starting + Σ(salt_credited) + bag_refill`。40–120 為 theoretical bound（最不利：鹽袋前開滿 6 戶且不用鹽，`lost_to_cap=60`、total=40；最佳：逐戶騰位＋鹽袋空倉補滿，total=120），進度順序證據未齊前不得寫成玩家實際浮動範圍。鹽稀缺以最不利 40 對需求約 120 立論。
+- 補鹽：每戶 `gross=10`；`lost_to_cap = max(0, inventory_before + gross - capacity_at_event)`（鹽袋前 capacity=20、鹽袋後 capacity=40），`salt_credited = gross - lost_to_cap`。`bag_refill = max(0, 40 - inventory_at_bag)`，`inventory_at_bag` 為購買鹽袋當刻、補滿前的庫存；庫存 >40 時 refill=0、不扣鹽、不沒收超額。
+- 鹽供給不寫單一毛額：`starting=20`，`total_available = starting + Σ(salt_credited) + bag_refill`。40–120 為 theoretical bound（最不利：鹽袋前開滿 6 戶且不用鹽，Σ`lost_to_cap=60`、Σ`salt_credited=0`、`inventory_at_bag=20`→`bag_refill=20`，total=20+0+20=40；最佳：逐戶騰位使 6 戶全額入帳且鹽袋購買當刻空倉，Σ`salt_credited=60`、`bag_refill=40`，total=20+60+40=120），進度順序證據未齊前不得寫成玩家實際浮動範圍。鹽稀缺以最不利 40 對需求約 120 立論。
 - 「無 soft-lock」不得只靠巡邏不 fail 宣稱：須另附低鹽／無鹽下仍能推進到商店與巡邏的路徑證據；證據未齊前文件明寫未證。本草案未附該路徑證據，故不宣稱不 soft-lock（待核 SPEC／地圖順序補證）。
 - slice NPC 回報禁折扣與直接柴火束（折扣不改 B1 上限 15，見 B8）。
 
@@ -29,8 +29,8 @@ Fixture：
 - B3-F2 滿容量開戶：發放事件次數各 =1，`salt_credited=0`、`lost_to_cap=10`，旗標 true 且不補發。
 - B3-F3 發放→存檔→重載→降雪斷開→重連：次數各 =1、`salt_credited` 不變。
 - B3-F4 故障注入：交易提交前／中／後強制中斷各一例，重載後只能全舊或全新（claimed、credited、庫存、+8、NPC 回報五者一致），混合態 fail。
-- B3-F5 最不利順序：鹽袋前開滿 6 戶且不用鹽，斷言 `lost_to_cap=60`、total=40、巡邏只吹雪不 fail（不斷言無 soft-lock）。
-- B3-F6 最佳順序：斷言 total=120（theoretical bound）。
+- B3-F5 最不利順序：`starting=20`、鹽袋前開滿 6 戶且不用鹽，斷言 Σ`lost_to_cap=60`、Σ`salt_credited=0`、`inventory_at_bag=20`、`bag_refill=20`、total=40、巡邏只吹雪不 fail（不斷言無 soft-lock）。
+- B3-F6 最佳順序：`starting=20`、Σ`salt_credited=60`、`inventory_at_bag=0`、`bag_refill=40`，斷言 total=120（theoretical bound）。
 
 ## 2. B4 巡邏與降雪時機
 
@@ -66,14 +66,14 @@ Fixture：
 ## 4. B7 鹽
 
 - 鹽稀缺明講為選擇性保路設計；斷鹽不 soft-lock 宣稱受 B3 路徑證據限制，巡邏斷鹽只吹雪、不判 fail。
-- 未清格撒鹽不耗不生效；重撒重置 180s；巡邏跳過鹽效剩 >30s 的格；降雪中鹽過期當場回積（依 tick 相位序，失效 sweep 先行，失效 tick 不再鹽融）。
+- 未清格撒鹽不耗不生效；有效撒鹽一次耗 1 單位，重撒同樣耗 1 單位並重置 180s（不得免費續期）；巡邏跳過鹽效剩 >30s 的格；降雪中鹽過期當場回積（依 tick 相位序，失效 sweep 先行，失效 tick 不再鹽融）。
 - 鹽三態畫在雪面上（參考取捨 1）：剛撒／將過期／已失效三態可辨，且不得只靠色相區分，須有形狀／質感差異。截圖驗收固定視角、時間點、build、曝光，每態附原圖＋灰階＋deuteranopia＋protanopia 共四版；模擬版仍可分才算過，只附原圖＝未驗。
 - 教學五提示依事件順序觸發，撒鹽提示不早於第一戶開通。
 - 鹽歸因不繼承（裁決 4，見 §0）。
 
 Fixture：
 - B7-F1 未清格撒鹽：鹽量不減、無鹽效。
-- B7-F2 重撒：`expires_at` 重置為施放後 180s。
+- B7-F2 重撒：鹽量再減 1，`expires_at` 重置為施放後 180s。
 - B7-F3 鹽於 tick T 失效（`expires_at <= T_start`）：T 不執行鹽融，連通可斷並觸發重判定不解鎖；既有 latch 不清除、已解鎖不重新上鎖。
 - B7-F4 失效前一 tick 鹽融跨門檻：歸因鹽相位，不置 latch、不計收入／bonus（裁決 4）；失效不追溯改歸因。
 - B7-F5 撒鹽後離開、鹽於後續 tick 跨門檻：當下連通可成立，latch=0、first-clear 收入=0、bonus 進度=0。
@@ -118,7 +118,7 @@ Fixture：
 - Predicate 輸入登記表版本化：逐項列輸入、變化事件、對應 fixture id；新增輸入必須升版登記表＋補 fixture。規範句與登記表衝突時以規範句為準並升版登記表。改 predicate 定義段落的規格 PR 二選一：升版登記表，或在 PR template 固定欄位填 `predicate_inputs_changed: no`（固定枚舉 yes/no；yes 時必須同時有登記表升版 diff，checker 交叉驗）。
 - Checker 驗：每登記項有 fixture id；fixture 結構化引用登記項 id，宣告 `varied_input_id`＋完整輸入物件＋預期輸出；checker diff 對照組兩案例輸入，斷言除 varied 欄位外其餘全等（預期輸出不計）且 varied 欄位確實不同。自由文字對照不算 fixture。Checker 擋空殼與漏引用，斷言語意覆蓋仍靠 review。
 - 判定 log 必記：固定方向起點→終點座標、`map_id`、`map_version`、`coordinate_convention_version`、候選數三個（全部最短路徑數／裸地 ≤50% 過濾後數／同最大比例並列數）、選中路徑整數座標序列與分子／分母／比例，以及裸地 mask、latch mask、當下 passable mask 三者完整 hash。任一欄缺失＝證據不全。
-- Mask hash 輸入為 JCS 結構化物件，欄位名寫死：`mask_schema_version`、`width`、`height`（1m 粗格數）、`min_ix`、`min_iz`、`map_id`、`map_version`、`coordinate_convention_version`、`row_major`、`bit_order`、`padding_rule`、mask 內容。欄位為權威（選項 i）：`mask_schema_version` 只管欄位集合與 canonical 編碼規則，不另藏語意定義；改語意改欄位值，新增欄位才升 version。
+- Mask hash 輸入為 JCS 結構化物件，欄位名寫死：`mask_schema_version`、`width`、`height`（1m 粗格數）、`min_ix`、`min_iz`、`map_id`、`map_version`、`coordinate_convention_version`、`row_major`、`bit_order`、`padding_rule`、`mask_hex`（mask 內容的唯一欄位名）。欄位為權威（選項 i）：`mask_schema_version` 只管欄位集合與 canonical 編碼規則，不另藏語意定義；改語意改欄位值，新增欄位才升 version。
 - 枚舉值集合與公式凍結（每個值標引入的 mask_schema_version；未知值 reject；既有值含義永不修改，改語意只能新增值）：
   - `row_major=iz_outer_ix_inner`：`index=(iz-min_iz)*width+(ix-min_ix)`
   - `row_major=ix_outer_iz_inner`：`index=(ix-min_ix)*height+(iz-min_iz)`
