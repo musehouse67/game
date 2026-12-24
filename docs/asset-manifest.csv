@@ -1,0 +1,24 @@
+asset,file,source_url,download_date,license_url,bytes,resolution
+ACES (self-made),ArtSample/ACES.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1019,"shader (self-made, no third-party license)"
+Foliage (self-made),ArtSample/Foliage.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1156,"shader (self-made, no third-party license)"
+PBR (self-made),ArtSample/PBR.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,3582,"shader (self-made, no third-party license)"
+SkyEquirect (self-made),ArtSample/SkyEquirect.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1490,"shader (self-made, no third-party license)"
+SoftParticle (self-made),ArtSample/SoftParticle.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1209,"shader (self-made, no third-party license)"
+cobblestone_05,ArtSample/cobblestone_05_diff.jpg,https://polyhaven.com/a/cobblestone_05,2026-12-24,https://polyhaven.com/license,214338,1024
+cobblestone_05,ArtSample/cobblestone_05_nor_gl.jpg,https://polyhaven.com/a/cobblestone_05,2026-12-24,https://polyhaven.com/license,61503,512
+cobblestone_05,ArtSample/cobblestone_05_rough.jpg,https://polyhaven.com/a/cobblestone_05,2026-12-24,https://polyhaven.com/license,49532,512
+grey_roof_tiles_02,ArtSample/grey_roof_tiles_02_diff.jpg,https://polyhaven.com/a/grey_roof_tiles_02,2026-12-24,https://polyhaven.com/license,168408,1024
+grey_roof_tiles_02,ArtSample/grey_roof_tiles_02_nor_gl.jpg,https://polyhaven.com/a/grey_roof_tiles_02,2026-12-24,https://polyhaven.com/license,54408,512
+grey_roof_tiles_02,ArtSample/grey_roof_tiles_02_rough.jpg,https://polyhaven.com/a/grey_roof_tiles_02,2026-12-24,https://polyhaven.com/license,46297,512
+rustic_stone_wall_02,ArtSample/rustic_stone_wall_02_diff.jpg,https://polyhaven.com/a/rustic_stone_wall_02,2026-12-24,https://polyhaven.com/license,217073,1024
+rustic_stone_wall_02,ArtSample/rustic_stone_wall_02_nor_gl.jpg,https://polyhaven.com/a/rustic_stone_wall_02,2026-12-24,https://polyhaven.com/license,110855,512
+rustic_stone_wall_02,ArtSample/rustic_stone_wall_02_rough.jpg,https://polyhaven.com/a/rustic_stone_wall_02,2026-12-24,https://polyhaven.com/license,37150,512
+snow_02,ArtSample/snow_02_diff.jpg,https://polyhaven.com/a/snow_02,2026-12-24,https://polyhaven.com/license,138534,1024
+snow_02,ArtSample/snow_02_nor_gl.jpg,https://polyhaven.com/a/snow_02,2026-12-24,https://polyhaven.com/license,80370,512
+snow_02,ArtSample/snow_02_rough.jpg,https://polyhaven.com/a/snow_02,2026-12-24,https://polyhaven.com/license,10622,512
+winter_lake_01,ArtSample/winter_lake_01.exr,https://polyhaven.com/a/winter_lake_01,2026-12-24,https://polyhaven.com/license,1013081,1k HDRI
+wood_plank_wall,ArtSample/wood_plank_wall_diff.jpg,https://polyhaven.com/a/wood_plank_wall,2026-12-24,https://polyhaven.com/license,90092,1024
+wood_plank_wall,ArtSample/wood_plank_wall_nor_gl.jpg,https://polyhaven.com/a/wood_plank_wall,2026-12-24,https://polyhaven.com/license,36918,512
+wood_plank_wall,ArtSample/wood_plank_wall_rough.jpg,https://polyhaven.com/a/wood_plank_wall,2026-12-24,https://polyhaven.com/license,15781,512
+"Noto Sans CJK TC Bold (subset, 678 glyphs)",SnowFont.ttf,https://github.com/notofonts/noto-cjk,2026-12-22,https://scripts.sil.org/OFL,121092,font subset
+SnowVertexColor (self-made),SnowVertexColor.shader,https://github.com/musehouse67/game,2026-12-22,https://github.com/musehouse67/game,701,"shader (self-made, no third-party license)"

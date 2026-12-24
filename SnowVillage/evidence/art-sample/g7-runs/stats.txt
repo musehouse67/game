@@ -1,0 +1,9 @@
+renderer_count=894
+light_count=14
+texture_count=46
+texture_memory_bytes=79966861
+screen=1280x720
+graphics_device=llvmpipe (LLVM 20.1.2, 256 bits)
+graphics_api=OpenGLCore
+os=Linux 7.0 Ubuntu 24.04 64bit
+unity=6000.7.1f1
