@@ -1,3 +1,109 @@
+# 寫實樣板證據 r6（PR #8，基準 main e7e5b26）
+
+build hash `42f6abf4cc73`（WebGL wasm sha256
+`42f6abf4cc733c05f65cb5ff13fd86ae58bad500a1b07e92edc72b10bfe953c6`，
+WebGL 總量 12,994,213 bytes ≤14MB；Linux build 成功
+105,846,442 bytes）。截圖 1920×1080 原始 PNG 23 張
+（01–20 含 17a–d）＋鹽三態灰階/deuteranopia/protanopia
+模擬＋diag-seam A/B 4 張＋ROI 標註 2 張，同 hash 前綴。
+checker PASS；manifest 24/24 雙向覆蓋、bytes 實查，
+無新增第三方素材（Foliage.shader 自製修改後 bytes 不變）。
+
+## 事前登記與腳本綁定
+
+- config commit `61f88984c17bab7b81420738d84396865b5d9185`
+  （`docs/measurement/r6-measurement-config.json`，
+  config_sha256 `91f91e21e6ac59bdafee83f55860321efe0280b0a3dfec88761a1ae51c59a3f4`）
+  於任何 r6 截圖/量測前推上 PR #8 branch。
+- script-schema config commit
+  `1aff74b3d1e503983cc5f3dbb4445b7b6dcc7eff`
+  （`docs/measurement/r6-measure-config.json`，座標與上相同，
+  config_sha256 `2cbfd1b2c4d721d8df32070ca65dc18f628433fd1272ab648bb5851fabc41267`）
+  同樣於截圖前推上。證據 commit 為兩者的 descendant
+  （merge 納入），兩份 config blob 未改。
+- 量測腳本：main e7e5b26 定版 `tools/r6-measure.py`
+  （PR #13 head 95bc7c2，兩簽 merge），完整 sha256
+  `9c0104bc556c5f07ca4924bc15d0125f2ececf3a7ac560168bd96fd2991ed417`。
+  未用 clip 洞版、未引用作廢的 id572 簽核。
+- 重跑：把證據 PNG 以 plain view 名 symlink 到一目錄，
+  `python3 tools/r6-measure.py docs/measurement/r6-measure-config.json`
+  （cwd 為該目錄）即得 `42f6abf4cc73_measurement.json`；
+  CSV 表 `measurement/r6-measurement.csv`，A/B
+  `measurement/ab-measurement.json`，負測
+  `measurement/negative-tests.md`（`tools/r6-negative-tests.py`，
+  8 案全 OK，含 clip 出界、Δ 邊界、偶數 median、四組違規，
+  附 exit code 分辨規則擋下 vs 崩掉）。
+
+## 量測數值表（凍結門檻，誠實判讀）
+
+ROI（最差對判）：**PASS**
+- pair-A：mean Y 差 88.83（≥51）、median 差 89.35（≥40）、
+  dRB_mean +10.19（≥+8）、dRB_median +9（>0，方向
+  median（已清 R−B）−median（未清 R−B），id578/579）。
+- pair-B：mean 66.53、median 69.52、dRB_mean +19.54、
+  dRB_median +21。
+
+Michelson（min C 判，offset 8 / width 64，區間 [8,72]）：**FAIL**
+- m1 C=0.090（平台均值 56.4/67.5）、m2 C=0.100（68.8/56.3）、
+  m3 C=0.018（58.0/60.1），門檻 ≥0.30。邊界雪堤＋陰影
+  過渡帶寬，平台兩側明度接近；與 ROI 明度差聯立判，
+  本項不過即量測不過，不以 ROI 抵銷。
+
+黑點（2 側×offset 16/32 四組各自判、禁 pool）：**FAIL/未量**
+- seam-1：side −1 frac 0.0323（>0.02）fail；side +1
+  平台帶出界 unmeasured（中心線終點 y=1065，+64px
+  平台帶超出 1080；登記幾何錯誤，照 id592 記未量不縮值）。
+- seam-2：side +1 frac 0.0112/0.0160 pass；side −1
+  平台帶出界 unmeasured。
+- seam-3：side +1 frac 0.210/0.337 fail（中心線穿
+  陰影/路面）；side −1 unmeasured。
+- A/B diag（seam-1 座標）：normal frac 0.0705、
+  noshadow 0.0、noblanket 0.0103/0.0、nodecal 0.0749；
+  side +1 同樣 unmeasured。黑線主要來自陰影，
+  de-black-line 版（noblanket）接近門檻但整體未過。
+
+結論：量測 overall **FAIL**（ROI pass、Michelson fail、
+黑點 fail/未量）。不宣稱通過；r7 須先修正登記幾何
+（線終點留平台帶空間）並處理邊界過渡帶對比，
+新 config 仍須截圖前登記。
+
+## A11 粒子（measurement/particles.csv）
+
+固定步長 1/60s 模擬計 alive（ShovelBurst+ShovelMist，
+無 sub-emitter，maxParticles 240/160）：
+單事件峰值 114 ≤120（78 雪塊＋36 細霧）；
+連續 10s、最短 cooldown 0.7s、15 事件，
+同屏峰值 301 ≤600，累計發射 1710。
+環境系統另列：Snowfall 穩態估 ~252（max 420）、
+Smoke ~32（max 90），不計入事件峰值。
+守恆：發射雪塊體積 0.0627 m³ vs 鏟取 0.030 m³，
+比 2.09（隨機尺寸，另一跑 1.79）——蓬鬆拋雪膨脹，
+非質量守恆證明，保留。17c 空中雪塊可讀。
+render fps：llvmpipe <50，固定步長計數 exact，
+render 可信度隨 G7 真機 pending。
+
+## 逐項自評（id550 必修）
+
+1. A11：17c 可讀、峰值數值過；守恆比偏高保留。
+2. A10：深色山形剪影改霧色補償樹線（18/01），
+   仍偏帶狀，partial。
+3. A7：鹽斑/光池 alpha 與 spot 全面下修，鹽讀作
+   鹽斑非探照燈（20/09）；鹽斑仍偏藍亮，partial。
+4. A6：側牆 macro/detailNormal 提升、雙側窗/通風/
+   落水管、橫樑變薄變亮去黑條（13）；不回歸空殼/
+   籠條/平台。側牆仍程式化，partial。
+5. A12：松枝 195→265、卡片變窄、針葉密度↑、
+   wrap fill↑（08）；仍讀得出卡片，partial。
+   A5 黑線同視角未回歸為虛線（量測見上，陰影主因）；
+   A8/A9 維持。
+6. 量測：全量數值表如上，overall FAIL 誠實保留。
+7. G7：真機 pending；llvmpipe route median avg
+   0.11 fps / p95 12200ms、worst 0.12 / 8516ms，
+   不算通過，門檻 avg≥50/p95≤25ms 不變。
+   Librarian 差距仍在（程式化模型/材質），不宣稱通過。
+
+---
+
 # 寫實樣板證據（spec §11.8，G3／G7；美術樣板迭代 r5）
 
 基準：main `61b5e1a`，branch `feat/fatmonkey-art-sample-r4`

@@ -1,0 +1,310 @@
+{
+ "config_sha256": "2cbfd1b2c4d721d8df32070ca65dc18f628433fd1272ab648bb5851fabc41267",
+ "roi": {
+  "pairs": [
+   {
+    "name": "pair-A-foreground-16",
+    "mean_Y_diff": 88.82534127777777,
+    "median_Y_diff": 89.34939999999999,
+    "dRB_mean": 10.186085858585859,
+    "dRB_median": 9.0,
+    "pass": true
+   },
+   {
+    "name": "pair-B-foreground-02",
+    "mean_Y_diff": 66.52488793298059,
+    "median_Y_diff": 69.515,
+    "dRB_mean": 19.53638447971781,
+    "dRB_median": 21.0,
+    "pass": true
+   }
+  ],
+  "pass": true,
+  "note": "worst pair judges; <2 pairs cannot pass"
+ },
+ "michelson": {
+  "lines": [
+   {
+    "name": "m1",
+    "platform_means": [
+     56.393315625,
+     67.5161875
+    ],
+    "C": 0.08976609214370943,
+    "pass": false
+   },
+   {
+    "name": "m2",
+    "platform_means": [
+     68.8116875,
+     56.296246875
+    ],
+    "C": 0.10003714542585343,
+    "pass": false
+   },
+   {
+    "name": "m3",
+    "platform_means": [
+     57.958153125,
+     60.111009375
+    ],
+    "C": 0.01823385721059891,
+    "pass": false
+   }
+  ],
+  "platform_widths": [
+   64
+  ],
+  "michelson_inner_edge_offsets": [
+   8
+  ],
+  "pass": false,
+  "note": "minimum C judges; <3 lines or width/offset drift cannot pass"
+ },
+ "seam": {
+  "lines": [
+   {
+    "name": "seam-1-right-edge-10",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "unmeasured": true,
+      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 61.772800000000004,
+      "runs": [
+       [
+        426,
+        22
+       ]
+      ],
+      "black_frac": 0.032305433186490456,
+      "spacing_CV": null,
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "unmeasured": true,
+      "reason": "sample_line out of bounds (unmeasured, id589): x [625,880] y [449,1080] not within 1920x1080",
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 61.419799999999995,
+      "runs": [
+       [
+        426,
+        22
+       ]
+      ],
+      "black_frac": 0.032305433186490456,
+      "spacing_CV": null,
+      "pass": false
+     }
+    ],
+    "pass": false
+   },
+   {
+    "name": "seam-2-left-edge-12",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 49.2902,
+      "runs": [
+       [
+        452,
+        3
+       ],
+       [
+        561,
+        4
+       ]
+      ],
+      "black_frac": 0.0112,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "unmeasured": true,
+      "reason": "sample_line out of bounds (unmeasured, id589): x [238,523] y [525,1080] not within 1920x1080",
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 50.369,
+      "runs": [
+       [
+        35,
+        3
+       ],
+       [
+        452,
+        3
+       ],
+       [
+        561,
+        4
+       ]
+      ],
+      "black_frac": 0.016,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "unmeasured": true,
+      "reason": "sample_line out of bounds (unmeasured, id589): x [238,523] y [525,1080] not within 1920x1080",
+      "pass": false
+     }
+    ],
+    "pass": false
+   },
+   {
+    "name": "seam-3-left-edge-14",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 44.067,
+      "runs": [
+       [
+        200,
+        3
+       ],
+       [
+        231,
+        13
+       ],
+       [
+        489,
+        26
+       ],
+       [
+        516,
+        7
+       ],
+       [
+        524,
+        22
+       ],
+       [
+        547,
+        3
+       ],
+       [
+        567,
+        3
+       ],
+       [
+        581,
+        57
+       ]
+      ],
+      "black_frac": 0.21003134796238246,
+      "spacing_CV": 1.5325477073105191,
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "unmeasured": true,
+      "reason": "sample_line out of bounds (unmeasured, id589): x [885,1170] y [510,1080] not within 1920x1080",
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 60.138999999999996,
+      "runs": [
+       [
+        107,
+        3
+       ],
+       [
+        120,
+        3
+       ],
+       [
+        129,
+        6
+       ],
+       [
+        200,
+        5
+       ],
+       [
+        212,
+        5
+       ],
+       [
+        224,
+        5
+       ],
+       [
+        230,
+        14
+       ],
+       [
+        260,
+        4
+       ],
+       [
+        279,
+        5
+       ],
+       [
+        311,
+        5
+       ],
+       [
+        317,
+        3
+       ],
+       [
+        364,
+        4
+       ],
+       [
+        485,
+        153
+       ]
+      ],
+      "black_frac": 0.33699059561128525,
+      "spacing_CV": 1.0400156984686455,
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "unmeasured": true,
+      "reason": "sample_line out of bounds (unmeasured, id589): x [885,1170] y [510,1080] not within 1920x1080",
+      "pass": false
+     }
+    ],
+    "pass": false
+   }
+  ],
+  "platform_widths": [
+   32
+  ],
+  "inner_edge_offsets_px": [
+   16,
+   32
+  ],
+  "pass": false,
+  "note": "worst line judges; primary 16 + sensitivity 32 both must pass (id556)"
+ },
+ "overall_pass": false
+}
