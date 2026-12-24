@@ -49,7 +49,7 @@
 - 松樹：枝條卡片（程序針葉貼圖＋vertex tint）＋不規則暗芯＋雪壓枝，
   禁分層錐（id 195）。雪堆 fbm 位移、收／投陰影；接觸 AO decal
   （牆基、柱腳、樹下、屋下）＋腳印 decal。
-- ACES tonemap＋暗角（自製 image effect，exposure 0.94）；
+- ACES tonemap＋暗角＋threshold bloom（自製 image effect，exposure 0.94；bloom threshold 0.72）；
   景深不用（遮操作）。陰影 Soft、distance 60m、2 cascades；AA 4x。
 - 燈光溫度：環境冷（霧／HDRI 藍灰）對人工光暖（2700K 感），
   這組冷暖對比是 Librarian 參照的核心氛圍，不可兩邊都中性。
@@ -66,7 +66,7 @@
 
 | 項目 | 預算 | 備註 |
 |---|---|---|
-| 樣板素材入庫 bytes（處理後） | ≤ 4.0 MB | manifest 實數 2,344,962（HDRI 定案後） |
+| 樣板素材入庫 bytes（處理後） | ≤ 4.0 MB | 第三方實數 2,344,962（HDRI 定案後）；manifest 總計含自製 2,478,026 |
 | 貼圖記憶體（樣板，壓縮後估） | ≤ 48 MB | 1K diffuse ×5＋512 法線/粗糙 ×10＋HDRI 1K ×2 |
 | Draw calls（樣板街道視角） | ≤ 350 | 細節件多但同材質；批量前須合併／instancing |
 | 目標 FPS（目標機型 WebGL） | avg ≥ 50fps、p95 frame ≤ 25ms | A2 門檻（圓桌 id 244/246/248 定案）：此為 PR #4 merge 門檻，量法照 §11.8 G7 協議；首測未達門檻即 G7 不通過、擋 merge，無豁免；門檻修訂只限事前定義的兩種觸發，事後改數字不算 |

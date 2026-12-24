@@ -91,8 +91,12 @@ public class ArtSample : MonoBehaviour
         // Drift/blanket sheets: low bump + detail normal. At snow's
         // 1.15/0.65 the feathered rim shaded as black seam outlines
         // (id 209 diag: persists with shadows off, geometry/normal edge).
-        snowDrift = Pbr("snow_02", new Color(0.46f, 0.52f, 0.66f), 0.10f, 0.42f,
-            macro: 0.55f, detailNormal: 0.08f);
+        snowDrift = Pbr("snow_02", new Color(0.46f, 0.52f, 0.66f), 0.38f, 0.46f,
+            macro: 0.55f, detailNormal: 0.28f);
+        snowDrift.SetFloat("_VertexColor", 1f);
+        snowDrift.SetFloat("_Sparkle", 1f);
+        snowCap.SetFloat("_Sparkle", 0.7f);
+        snow.SetFloat("_Sparkle", 0.8f);
         // Single-sided sheets intersecting each other showed black
         // backface holes at crossings (id 209 diag, shadows off too).
         snowDrift.SetFloat("_Cull", 0f);
@@ -237,7 +241,7 @@ public class ArtSample : MonoBehaviour
                 if (ix < 0 || iy < 0 || ix >= n || iy >= n) continue;
                 float fade = 1f - d / len;
                 px[iy * n + ix] = new Color(
-                    0.06f * shade, 0.17f * shade, 0.11f * shade,
+                    0.045f * shade, 0.125f * shade, 0.095f * shade,
                     Mathf.Max(px[iy * n + ix].a, 0.55f + 0.45f * fade));
             }
         }
@@ -328,86 +332,283 @@ public class ArtSample : MonoBehaviour
         return quadMesh;
     }
 
-    // Snow drift: fbm-displaced grid, edges feathered to ground.
-    // Receives and casts shadows (id 195: mounds floated, no contact).
-    GameObject Drift(Transform parent, Vector3 centre, Vector2 size, float height, int seed, string objName = "Drift", float rotY = 0f)
+    // ---- unified snowfield (roundtable id 303/304, A5 seam) -------------
+    // Previous rounds built snow from intersecting single-sided sheets
+    // (blanket + ridge piles + lumps), each with a perimeter skirt. The
+    // skirt faces and sheet intersection lines rendered as black seams
+    // no normal/shadow tweak could remove, because the seam was real
+    // geometry. Root fix: ONE heightfield mesh for all ground snow.
+    // Cleared path, uncleared blanket, thrown ridges, fence drifts,
+    // pine/lamp mounds and field lumps are terms of a single height
+    // function combined with smooth-max, so there is no intersection
+    // line and no skirt anywhere. Drift() now only registers a bump;
+    // the mesh is built once in BuildSnowField() after the scene.
+    struct SnowBump
     {
-        int nx = Mathf.Clamp(Mathf.RoundToInt(size.x * 10f), 18, 48);
-        int nz = Mathf.Clamp(Mathf.RoundToInt(size.y * 6f), 18, 120);
+        public Vector2 c;      // world centre (xz)
+        public Vector2 r;      // radii
+        public float peak;     // absolute peak height
+        public float rot;      // radians
+        public int seed;
+    }
+    readonly List<SnowBump> snowBumps = new List<SnowBump>();
+
+    GameObject Drift(Transform parent, Vector3 centre, Vector2 size,
+        float height, int seed, string objName = "Drift", float rotY = 0f)
+    {
+        Vector3 world = parent.TransformPoint(centre);
+        if (world.y > 0.5f)
+            return ElevatedDrift(parent, centre, size, height, seed, objName);
+        // Blankets are the heightfield's base profile now, not a bump.
+        if (objName == "SnowBlanket") return null;
+        float yaw = parent.rotation.eulerAngles.y + rotY;
+        snowBumps.Add(new SnowBump
+        {
+            c = new Vector2(world.x, world.z),
+            r = size * 0.5f,
+            peak = world.y + height + 0.13f,
+            rot = yaw * Mathf.Deg2Rad,
+            seed = seed,
+        });
+        return null;
+    }
+
+    // Snow resting on an elevated surface (woodpile): a few overlapping
+    // snow slabs with jittered yaw. (A feathered sheet mesh here
+    // rendered as a black rectangle in llvmpipe shots; slabs use the
+    // same Box path as every other snow cap in the scene.)
+    GameObject ElevatedDrift(Transform parent, Vector3 centre, Vector2 size,
+        float height, int seed, string objName)
+    {
+        var rng = new System.Random(seed);
+        GameObject last = null;
+        for (int i = 0; i < 5; i++)
+        {
+            float fx = (i / 4f - 0.5f) * size.x * 0.72f;
+            float wob = 0.85f + (float)rng.NextDouble() * 0.3f;
+            last = Box(parent,
+                centre + new Vector3(fx, height * 0.32f * wob,
+                    ((float)rng.NextDouble() - 0.5f) * size.y * 0.3f),
+                new Vector3(size.x * 0.34f * wob, height * 0.75f,
+                    size.y * 0.92f * wob),
+                snowCap, 1f,
+                new Vector3(((float)rng.NextDouble() - 0.5f) * 7f,
+                    ((float)rng.NextDouble() - 0.5f) * 22f,
+                    ((float)rng.NextDouble() - 0.5f) * 7f),
+                objName);
+        }
+        return last;
+    }
+
+    static float SmoothStep(float a, float b, float x)
+    {
+        float t = Mathf.Clamp01((x - a) / (b - a));
+        return t * t * (3f - 2f * t);
+    }
+    // Polynomial smooth-max: blends two height terms over width k so
+    // ridge meets blanket as a concave snow fillet, not a crease line.
+    static float SMax(float a, float b, float k)
+    {
+        float h = Mathf.Clamp01(0.5f + 0.5f * (a - b) / k);
+        return Mathf.Lerp(b, a, h) + k * h * (1f - h);
+    }
+    static float RectDist(float x, float z, float cx, float cz,
+        float hx, float hz)
+    {
+        float dx = Mathf.Abs(x - cx) - hx, dz = Mathf.Abs(z - cz) - hz;
+        float ox = Mathf.Max(dx, 0f), oz = Mathf.Max(dz, 0f);
+        return Mathf.Sqrt(ox * ox + oz * oz) + Mathf.Min(Mathf.Max(dx, dz), 0f);
+    }
+
+    float SnowHeight(float x, float z)
+    {
+        // Uncleared blanket depth varies along the street; the cleared
+        // path (main strip + door path) is carved by signed distance,
+        // so the snow bank edge is a smooth slope in the same mesh.
+        float blanket = 0.25f + 0.18f * Fbm2(x * 0.20f + 4f, z * 0.20f, 31)
+                      + 0.07f * Fbm2(x * 0.85f, z * 0.85f, 32);
+        float dClear = Mathf.Min(
+            RectDist(x, z, -0.7f, 2f, 1.15f, 15f),
+            RectDist(x, z, -3.4f, 2f, 1.7f, 0.85f));
+        // Wavy bank edge: the shovelled line is not ruler-straight.
+        dClear += (Fbm2(z * 0.55f, x * 0.3f, 77) - 0.5f) * 0.34f;
+        float h = Mathf.Lerp(-0.07f, blanket, SmoothStep(-0.12f, 0.80f, dClear));
+        // Away from the street the blanket relaxes into field undulation.
+        float field = 0.02f + 0.16f * Fbm2(x * 0.10f + 9f, z * 0.10f, 41)
+                    + 0.05f * Fbm2(x * 0.45f, z * 0.45f, 42);
+        float streetW = SmoothStep(8.5f, 5.2f, Mathf.Abs(x))
+                      * SmoothStep(31f, 25f, Mathf.Abs(z - 5f));
+        h = Mathf.Lerp(field, h, streetW);
+        // Registered bumps (ridges, lumps, pine/lamp/house-front mounds).
+        foreach (var b in snowBumps)
+        {
+            float dx = x - b.c.x, dz = z - b.c.y;
+            float maxR = Mathf.Max(b.r.x, b.r.y) * 2.2f;
+            if (dx * dx + dz * dz > maxR * maxR) continue;
+            float cs = Mathf.Cos(-b.rot), sn = Mathf.Sin(-b.rot);
+            float lx = (dx * cs - dz * sn) / b.r.x;
+            float lz = (dx * sn + dz * cs) / b.r.y;
+            float t2 = lx * lx + lz * lz;
+            if (t2 > 4.5f) continue;
+            float ang = Mathf.Atan2(lz, lx);
+            float wob = 0.78f + 0.45f * Fbm2(
+                Mathf.Cos(ang) * 1.7f + b.seed, Mathf.Sin(ang) * 1.7f, b.seed);
+            float prof = Mathf.Exp(-t2 * 2.15f / (wob * wob));
+            float grain = 0.82f + 0.36f * Fbm2(
+                x * 1.15f + b.seed, z * 1.15f - b.seed, b.seed + 3);
+            h = SMax(h, b.peak * prof * grain, 0.16f);
+        }
+        // Fine wind crust ripple so grazing light has something to catch.
+        h += 0.012f * Fbm2(x * 2.6f, z * 2.6f, 99) * SmoothStep(0.0f, 0.25f, h);
+        return h;
+    }
+
+    void BuildSnowField()
+    {
+        const float x0 = -27f, x1 = 27f, z0 = -21f, z1 = 35f, step = 0.16f;
+        int nx = Mathf.RoundToInt((x1 - x0) / step);
+        int nz = Mathf.RoundToInt((z1 - z0) / step);
         var verts = new Vector3[(nx + 1) * (nz + 1)];
         var uvs = new Vector2[verts.Length];
-        var tris = new List<int>();
+        var cols = new Color[verts.Length];
         for (int j = 0; j <= nz; j++)
         for (int i = 0; i <= nx; i++)
         {
-            float u = i / (float)nx, v = j / (float)nz;
-            float edge = Mathf.Sin(u * Mathf.PI) * Mathf.Sin(v * Mathf.PI);
-            float x = (u - 0.5f) * size.x, z = (v - 0.5f) * size.y;
-            float bump = 0.55f + 0.75f * Fbm2(x * 0.9f + seed, z * 0.9f - seed, seed);
-            float crest = 0.85f + 0.3f * Fbm2(x * 0.35f - seed, z * 0.35f + seed, seed + 3);
-            // Edge feathers to +0.004 above ground (diag id 209: the old
-            // -0.05 skirt rendered as black seam lines, not shadow acne).
-            verts[j * (nx + 1) + i] = new Vector3(x,
-                0.012f + height * Mathf.Pow(edge, 1.7f) * bump * crest, z);
-            uvs[j * (nx + 1) + i] = new Vector2(x / 2f, z / 2f);
+            float x = x0 + i * step, z = z0 + j * step;
+            float h = SnowHeight(x, z);
+            // Taper the sheet rim below the base plane at the borders.
+            float rim = SmoothStep(0f, 2.5f, Mathf.Min(
+                Mathf.Min(x - x0, x1 - x), Mathf.Min(z - z0, z1 - z)));
+            h = Mathf.Lerp(-0.16f, h, rim);
+            int idx = j * (nx + 1) + i;
+            verts[idx] = new Vector3(x, h, z);
+            uvs[idx] = new Vector2(x / 2f, z / 2f);
+            // Hollow tint: low snow reads colder/darker (sky-lit shade),
+            // crests stay bright; baked per-vertex, no decal needed.
+            float crest = Mathf.Clamp01(0.35f + h * 1.15f);
+            cols[idx] = Color.Lerp(new Color(0.62f, 0.70f, 0.92f),
+                Color.white, crest);
         }
+        var tris = new int[nx * nz * 6];
+        int ti = 0;
         for (int j = 0; j < nz; j++)
         for (int i = 0; i < nx; i++)
         {
             int a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
-            tris.Add(a); tris.Add(c); tris.Add(b);
-            tris.Add(b); tris.Add(c); tris.Add(d);
+            tris[ti++] = a; tris[ti++] = c; tris[ti++] = b;
+            tris[ti++] = b; tris[ti++] = c; tris[ti++] = d;
         }
-        // Perimeter skirt down below ground: without it the sheet edge
-        // showed a black gap band where it crossed lower surfaces
-        // (id 209 diag: not shadow acne, not decals, geometry seam).
-        var vlist = new List<Vector3>(verts);
-        var ulist = new List<Vector2>(uvs);
-        void Skirt(int a, int b)
-        {
-            int a2 = vlist.Count; vlist.Add(verts[a] + Vector3.down * 0.30f);
-            ulist.Add(uvs[a]);
-            int b2 = vlist.Count; vlist.Add(verts[b] + Vector3.down * 0.30f);
-            ulist.Add(uvs[b]);
-            tris.Add(a); tris.Add(b); tris.Add(a2);
-            tris.Add(b); tris.Add(b2); tris.Add(a2);
-        }
-        for (int i = 0; i < nx; i++) Skirt(i, i + 1);
-        for (int i = 0; i < nx; i++) Skirt(nz * (nx + 1) + i + 1, nz * (nx + 1) + i);
-        for (int j = 0; j < nz; j++) Skirt((j + 1) * (nx + 1), j * (nx + 1));
-        for (int j = 0; j < nz; j++) Skirt(j * (nx + 1) + nx, (j + 1) * (nx + 1) + nx);
-        var mesh = new Mesh { name = "Drift" };
-        mesh.vertices = vlist.ToArray(); mesh.uv = ulist.ToArray();
-        mesh.triangles = tris.ToArray();
-        mesh.RecalculateNormals();
-        // Blend edge normals toward up so feathered rim does not shade
-        // as a black seam line (id 209 diagnosis).
-        var nrms = mesh.normals;
-        for (int j = 0; j <= nz; j++)
-        for (int i = 0; i <= nx; i++)
-        {
-            float u = i / (float)nx, v = j / (float)nz;
-            float e = Mathf.Sin(u * Mathf.PI) * Mathf.Sin(v * Mathf.PI);
-            int idx = j * (nx + 1) + i;
-            nrms[idx] = Vector3.Slerp(Vector3.up, nrms[idx],
-                Mathf.Clamp01(e * 2.2f)).normalized;
-        }
-        for (int i = (nx + 1) * (nz + 1); i < nrms.Length; i++)
-            nrms[i] = Vector3.up;
-        mesh.normals = nrms;
-        mesh.RecalculateTangents(); mesh.RecalculateBounds();
-        var go = new GameObject(objName);
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = centre;
-        go.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+        var mesh = new Mesh { name = "SnowField" };
+        mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        mesh.vertices = verts; mesh.uv = uvs; mesh.colors = cols;
+        mesh.triangles = tris;
+        mesh.RecalculateNormals(); mesh.RecalculateTangents();
+        mesh.RecalculateBounds();
+        var go = new GameObject("SnowField");
+        go.transform.SetParent(transform, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var mr = go.AddComponent<MeshRenderer>();
         mr.sharedMaterial = snowDrift;
         mr.receiveShadows = true;
-        // No cast: low mounds self-shadowed as black seam patches under
-        // grazing sun; contact read comes from AO decals instead.
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        Debug.Log($"SNOWFIELD verts={verts.Length} bumps={snowBumps.Count}");
+    }
+
+    // Low mist sheets over the field/street ends: aerial depth cue the
+    // uniform Exp2 fog cannot give (id 303/304 realism gap). Procedural
+    // fbm alpha, self-made, generated at runtime like the needle spray.
+    void MistLayers()
+    {
+        const int n = 256;
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, true);
+        for (int y = 0; y < n; y++)
+        for (int x = 0; x < n; x++)
+        {
+            float u = x / (float)n, v = y / (float)n;
+            float edge = Mathf.Sin(u * Mathf.PI) * Mathf.Sin(v * Mathf.PI);
+            float a = Mathf.Pow(edge, 1.6f)
+                * (0.35f + 0.65f * Fbm2(u * 5f, v * 5f, 123));
+            tex.SetPixel(x, y, new Color(1, 1, 1, a));
+        }
+        tex.Apply(true);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        var layers = new[]
+        {
+            (new Vector3(0f, 0.55f, 24f), new Vector2(30f, 16f), 0.20f),
+            (new Vector3(-9f, 0.8f, 10f), new Vector2(24f, 18f), 0.15f),
+            (new Vector3(10f, 0.7f, -4f), new Vector2(22f, 16f), 0.14f),
+            (new Vector3(0f, 1.1f, 33f), new Vector2(40f, 14f), 0.26f),
+            (new Vector3(0f, 0.45f, -16f), new Vector2(26f, 10f), 0.12f),
+        };
+        foreach (var (pos, size, alpha) in layers)
+        {
+            var m = new Material(Resources.Load<Shader>("ArtSample/SoftParticle"));
+            m.mainTexture = tex;
+            m.SetColor("_Color", new Color(0.62f, 0.68f, 0.84f, alpha));
+            m.renderQueue = 3010;
+            var go = new GameObject("Mist");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, pos.x * 7f);
+            go.transform.localScale = new Vector3(size.x, size.y, 1f);
+            go.AddComponent<MeshFilter>().sharedMesh = QuadMesh();
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = m;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+        }
+    }
+
+    // Open cone with vertical alpha falloff: fake volumetric lamp shaft.
+    static Mesh ConeMesh(float rTop, float rBot, float hgt, float aTop)
+    {
+        const int seg = 24;
+        var verts = new List<Vector3>(); var cols = new List<Color>();
+        var uvs = new List<Vector2>(); var tris = new List<int>();
+        for (int ring = 0; ring <= 3; ring++)
+        {
+            float t = ring / 3f;
+            float r = Mathf.Lerp(rTop, rBot, t);
+            float a = aTop * (1f - t) * (1f - t);
+            for (int i = 0; i <= seg; i++)
+            {
+                float ang = i / (float)seg * Mathf.PI * 2f;
+                verts.Add(new Vector3(Mathf.Cos(ang) * r, -t * hgt,
+                    Mathf.Sin(ang) * r));
+                cols.Add(new Color(1, 1, 1, a));
+                uvs.Add(new Vector2(i / (float)seg, t));
+            }
+        }
+        for (int ring = 0; ring < 3; ring++)
+        for (int i = 0; i < seg; i++)
+        {
+            int a = ring * (seg + 1) + i, b = a + 1;
+            int c = a + seg + 1, d = c + 1;
+            tris.Add(a); tris.Add(b); tris.Add(c);
+            tris.Add(b); tris.Add(d); tris.Add(c);
+        }
+        var mesh = new Mesh { name = "ShaftCone" };
+        mesh.vertices = verts.ToArray(); mesh.colors = cols.ToArray();
+        mesh.uv = uvs.ToArray(); mesh.triangles = tris.ToArray();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    void LampShaft(Transform parent, Vector3 pos)
+    {
+        var m = new Material(Resources.Load<Shader>("ArtSample/SoftParticle"));
+        m.mainTexture = Texture2D.whiteTexture;
+        m.SetColor("_Color", new Color(1f, 0.72f, 0.42f, 1f));
+        m.renderQueue = 3040;
+        var go = new GameObject("LampShaft");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.AddComponent<MeshFilter>().sharedMesh =
+            ConeMesh(0.16f, 1.35f, 3.55f, 0.011f);
+        var mr = go.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = m;
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        return go;
+        mr.receiveShadows = false;
     }
 
     // Roof snow cap built directly in house space: grid along the ridge
@@ -484,6 +685,7 @@ public class ArtSample : MonoBehaviour
         QualitySettings.antiAliasing = 4;
         QualitySettings.shadowDistance = 60f;
         QualitySettings.shadowCascades = 2;
+        QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
         MakeMaterials();
         BuildSkyAndLight();
         BuildStreet();
@@ -494,6 +696,8 @@ public class ArtSample : MonoBehaviour
         LampPost(new Vector3(-4.0f, 0, 8f));
         LampPost(new Vector3(4.0f, 0, 20f));
         Nature();
+        BuildSnowField();
+        MistLayers();
         Snowfall();
         ShovelBurst(new Vector3(0.4f, 0.35f, -3.2f));
 
@@ -510,6 +714,11 @@ public class ArtSample : MonoBehaviour
         ApplyCam();
 
         var args = Environment.GetCommandLineArgs();
+        int hi = Array.IndexOf(args, "-sample-hide");
+        if (hi >= 0 && hi + 1 < args.Length)
+            foreach (var go in FindObjectsByType<GameObject>(
+                         FindObjectsSortMode.None))
+                if (go.name.Contains(args[hi + 1])) go.SetActive(false);
         int si = Array.IndexOf(args, "-sample-shotdir");
         int pi = Array.IndexOf(args, "-sample-perf");
         int di = Array.IndexOf(args, "-sample-diag");
@@ -551,6 +760,8 @@ public class ArtSample : MonoBehaviour
         sun.intensity = 0.52f;
         sun.shadows = LightShadows.Soft;
         sun.shadowStrength = 0.82f;
+        sun.shadowBias = 0.03f;
+        sun.shadowNormalBias = 0.55f;
         sun.transform.rotation = Quaternion.Euler(21f, -52f, 0f);
     }
 
@@ -651,7 +862,7 @@ public class ArtSample : MonoBehaviour
                 woodDark, 1.6f, new Vector3((float)rng.NextDouble() * 1.6f - 0.8f, 0, 0));
             Box(root, new Vector3(x, 0.88f - sag, z + 1.3f), new Vector3(0.11f, 0.045f, 2.55f),
                 snowCap, 1f);
-            Decal(root, new Vector3(x, 0.06f, z), new Vector2(0.85f, 0.85f), aoMat, 0f, "PostAO");
+            Decal(root, new Vector3(x, 0.40f, z), new Vector2(0.85f, 0.85f), aoMat, 0f, "PostAO");
         }
     }
 
@@ -681,9 +892,10 @@ public class ArtSample : MonoBehaviour
         float roofY = foundH + wallH + 0.95f;
         foreach (float s in new[] { -1f, 1f })
         {
+            float sag = (main ? 0.5f : -0.35f) * s;
             Box(root, new Vector3(s * w * 0.27f, roofY, 0),
                 new Vector3(w * 0.66f, 0.14f, d + 1.1f), roof, 1.5f,
-                new Vector3(0, 0, -s * 36f), "RoofSlab");
+                new Vector3(0, 0, -s * (36f + sag)), "RoofSlab");
             Box(root, new Vector3(s * (w / 2 + 0.42f), roofY - 1.28f, 0),
                 new Vector3(0.10f, 0.30f, d + 1.1f), woodDark, 1.6f, default, "Fascia");
             // wavy-edged snow cap on the upper slope only; shingles
@@ -705,7 +917,7 @@ public class ArtSample : MonoBehaviour
         WallShade(root, new Vector3(w / 2 + 0.145f, 0.55f, 0), d + 0.3f, 1.1f, 90f);
         WallShade(root, new Vector3(-w / 2 - 0.145f, 0.55f, 0), d + 0.3f, 1.1f, -90f);
         var houseAo = DecalMat(new Color(0.05f, 0.07f, 0.13f, 0.22f), additive: false);
-        Decal(root, new Vector3(0, 0.045f, 0.4f), new Vector2(w + 2.2f, d + 2.6f),
+        Decal(root, new Vector3(0, 0.24f, 0.4f), new Vector2(w + 2.2f, d + 2.6f),
             houseAo, 0f, "HouseAO");
         // chimney: stone stack, cap slab, snow on cap, smoke
         var chim = new GameObject("Chimney").transform;
@@ -774,6 +986,46 @@ public class ArtSample : MonoBehaviour
             Box(root, new Vector3(2.25f, 0.64f, front + 0.55f),
                 new Vector3(0.58f, 0.09f, 0.58f), snowCap, 1f, new Vector3(0, 14f, 0));
             Drift(root, new Vector3(0, 0.02f, front + 1.15f), new Vector2(w * 0.96f, 1.5f), 0.38f, 55);
+            // icicles under both eaves (irregular lengths, pale ice)
+            var ice = Flat(new Color(0.72f, 0.82f, 0.95f), 0.92f, 0.06f);
+            var iceRng = new System.Random(19);
+            foreach (float sx in new[] { -1f, 1f })
+            for (int i = 0; i < 26; i++)
+            {
+                if (iceRng.NextDouble() < 0.35) continue;
+                float iz = -d / 2 - 0.4f + i * (d + 0.8f) / 25f
+                    + ((float)iceRng.NextDouble() - 0.5f) * 0.12f;
+                float ilen = 0.14f + (float)iceRng.NextDouble() * 0.42f;
+                var ic = new GameObject("Icicle");
+                ic.transform.SetParent(root, false);
+                ic.transform.localPosition = new Vector3(
+                    sx * (w / 2 + 0.40f), roofY - 1.42f, iz);
+                ic.AddComponent<MeshFilter>().sharedMesh =
+                    ConeMesh(0.028f, 0.001f, ilen, 1f);
+                var imr = ic.AddComponent<MeshRenderer>();
+                imr.sharedMaterial = ice;
+                imr.shadowCastingMode =
+                    UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            // shovel leaning by the door + sled against the wall
+            var sh = new GameObject("Shovel").transform;
+            sh.SetParent(root, false);
+            sh.localPosition = new Vector3(0.85f, 0.42f, front + 0.42f);
+            sh.localRotation = Quaternion.Euler(-24f, 8f, 6f);
+            Cyl(sh, new Vector3(0, 0.55f, 0), 0.022f, 1.15f, trunk);
+            Box(sh, new Vector3(0, -0.12f, 0.02f), new Vector3(0.34f, 0.42f, 0.04f),
+                iron, 1f, new Vector3(14f, 0, 0));
+            Box(sh, new Vector3(0, -0.10f, 0.055f), new Vector3(0.30f, 0.34f, 0.05f),
+                snowCap, 1f, new Vector3(14f, 0, 0));
+            var sled = new GameObject("Sled").transform;
+            sled.SetParent(root, false);
+            sled.localPosition = new Vector3(-1.65f, 0.52f, front + 0.38f);
+            sled.localRotation = Quaternion.Euler(-68f, -6f, 0);
+            foreach (float rx in new[] { -0.24f, 0.24f })
+                Box(sled, new Vector3(rx, 0, 0), new Vector3(0.05f, 1.25f, 0.05f), woodDark, 1f);
+            for (int i = 0; i < 5; i++)
+                Box(sled, new Vector3(0, -0.5f + i * 0.25f, 0.045f),
+                    new Vector3(0.58f, 0.16f, 0.035f), woodWall, 0.8f);
         }
     }
 
@@ -830,8 +1082,10 @@ public class ArtSample : MonoBehaviour
         Box(root, new Vector3(0, 0, 0.08f), new Vector3(ww, wh, 0.06f),
             glassWarm, 1f);
         // curtain halves behind glass edges
-        Box(root, new Vector3(-ww * 0.38f, 0, 0.12f), new Vector3(ww * 0.20f, wh * 0.94f, 0.03f), curtain, 1f);
-        Box(root, new Vector3(ww * 0.38f, 0, 0.12f), new Vector3(ww * 0.20f, wh * 0.94f, 0.03f), curtain, 1f);
+        float curtL = 0.16f + 0.10f * Mathf.Abs(Mathf.Sin(pos.x * 12.9f));
+        float curtR = 0.16f + 0.10f * Mathf.Abs(Mathf.Cos(pos.x * 7.7f));
+        Box(root, new Vector3(-ww * (0.5f - curtL / 2), 0, 0.12f), new Vector3(ww * curtL, wh * 0.94f, 0.03f), curtain, 1f);
+        Box(root, new Vector3(ww * (0.5f - curtR / 2), 0, 0.12f), new Vector3(ww * curtR, wh * 0.94f, 0.03f), curtain, 1f);
         // mullions
         Box(root, new Vector3(0, 0, 0.14f), new Vector3(0.06f, wh, 0.05f), trim, 1f);
         Box(root, new Vector3(0, 0, 0.14f), new Vector3(ww, 0.06f, 0.05f), trim, 1f);
@@ -843,8 +1097,10 @@ public class ArtSample : MonoBehaviour
         {
             foreach (float s in new[] { -1f, 1f })
             {
-                Box(root, new Vector3(s * (ww / 2 + 0.34f), 0, 0.06f),
-                    new Vector3(0.44f, wh + 0.1f, 0.06f), woodDark, 0.8f, default, "Shutter");
+                float ajar = (s > 0 && pos.x > 0) ? 16f : 0f; // one shutter ajar
+                Box(root, new Vector3(s * (ww / 2 + 0.34f), 0, 0.06f + ajar * 0.004f),
+                    new Vector3(0.44f, wh + 0.1f, 0.06f), woodDark, 0.8f,
+                    new Vector3(0, ajar, ajar * 0.12f), "Shutter");
                 Box(root, new Vector3(s * (ww / 2 + 0.34f), wh / 2 + 0.10f, 0.06f),
                     new Vector3(0.44f, 0.07f, 0.10f), snowCap, 1f);
             }
@@ -855,6 +1111,16 @@ public class ArtSample : MonoBehaviour
             // falloff), a soft point for the wall wash, and an additive
             // ground decal so the pool edge reads even where the spot
             // cone misses (id 195: window light had no pool).
+            var halo = new GameObject("WindowHalo");
+            halo.transform.SetParent(root, false);
+            halo.transform.localPosition = new Vector3(0, 0, 0.30f);
+            halo.transform.localScale = new Vector3(ww * 2.1f, wh * 1.9f, 1f);
+            halo.AddComponent<MeshFilter>().sharedMesh = QuadMesh();
+            var hmr = halo.AddComponent<MeshRenderer>();
+            hmr.sharedMaterial = DecalMat(
+                new Color(1f, 0.62f, 0.30f, 0.16f), additive: true);
+            hmr.shadowCastingMode =
+                UnityEngine.Rendering.ShadowCastingMode.Off;
             var go = new GameObject("WindowGlow");
             go.transform.SetParent(root, false);
             go.transform.localPosition = new Vector3(0, 0, 0.35f);
@@ -879,7 +1145,7 @@ public class ArtSample : MonoBehaviour
             if (!small)
             {
                 var pool = DecalMat(new Color(1f, 0.62f, 0.30f, 0.13f), additive: true);
-                Decal(root, new Vector3(0, -2.71f, 2.6f),
+                Decal(root, new Vector3(0, -2.42f, 2.6f),
                     new Vector2(2.6f, 4.4f), pool, 0f, "WindowPool");
             }
         }
@@ -911,7 +1177,7 @@ public class ArtSample : MonoBehaviour
             l.range = 10f;
             warmLights.Add(l); warmBase.Add(l.intensity);
             var pool = DecalMat(new Color(1f, 0.64f, 0.32f, 0.12f), additive: true);
-            Decal(root, new Vector3(0, -3.02f, 1.5f), new Vector2(3.0f, 3.6f),
+            Decal(root, new Vector3(0, -2.70f, 1.5f), new Vector2(3.0f, 3.6f),
                 pool, 0f, "LampPool");
         }
     }
@@ -961,11 +1227,12 @@ public class ArtSample : MonoBehaviour
         spot.innerSpotAngle = 30f;
         spotGo.transform.localRotation = Quaternion.Euler(90f, 0, 0);
         warmLights.Add(spot); warmBase.Add(spot.intensity);
+        LampShaft(root, new Vector3(toward * 0.85f, 3.62f, 0));
         var pool = DecalMat(new Color(1f, 0.64f, 0.32f, 0.10f), additive: true);
-        Decal(root, new Vector3(toward * 0.85f, 0.10f, 0), new Vector2(5.2f, 5.2f),
+        Decal(root, new Vector3(toward * 0.85f, 0.44f, 0), new Vector2(5.2f, 5.2f),
             pool, 0f, "LampPool");
         var ao = DecalMat(new Color(0.05f, 0.07f, 0.13f, 0.24f), additive: false);
-        Decal(root, new Vector3(0, 0.055f, 0), new Vector2(1.5f, 1.5f), ao, 0f, "LampAO");
+        Decal(root, new Vector3(0, 0.36f, 0), new Vector2(1.5f, 1.5f), ao, 0f, "LampAO");
     }
 
     void Nature()
@@ -1022,8 +1289,8 @@ public class ArtSample : MonoBehaviour
             Vector3 side = Vector3.Cross(dir, Vector3.up).normalized;
             float roll = ((float)rng.NextDouble() - 0.5f) * 0.7f;
             Vector3 sideR = side * Mathf.Cos(roll) + Vector3.up * Mathf.Sin(roll);
-            Color tint = Color.Lerp(new Color(0.42f, 0.58f, 0.50f),
-                new Color(0.85f, 0.95f, 0.80f), (float)rng.NextDouble());
+            Color tint = Color.Lerp(new Color(0.30f, 0.42f, 0.38f),
+                new Color(0.58f, 0.68f, 0.58f), (float)rng.NextDouble());
             if (t < 0.25f) tint *= 0.72f;                  // shaded skirt
             // two crossed cards per spray for volume at glancing angles
             for (int card = 0; card < 2; card++)
@@ -1087,7 +1354,7 @@ public class ArtSample : MonoBehaviour
         PineCore(root, s, rng);
         Drift(root, new Vector3(0, 0.02f, 0), new Vector2(2.6f * s, 2.6f * s), 0.32f, (int)(pos.x * 7 + pos.z));
         var ao = DecalMat(new Color(0.05f, 0.07f, 0.13f, 0.22f), additive: false);
-        Decal(root, new Vector3(0, 0.06f, 0), new Vector2(3.4f * s, 3.4f * s), ao, 0f, "PineAO");
+        Decal(root, new Vector3(0, 0.20f, 0), new Vector2(3.4f * s, 3.4f * s), ao, 0f, "PineAO");
         _ = height;
     }
 
@@ -1124,7 +1391,7 @@ public class ArtSample : MonoBehaviour
         mesh.triangles = tris.ToArray();
         var coreCols = new Color[verts.Count];
         for (int i = 0; i < coreCols.Length; i++)
-            coreCols[i] = new Color(0.30f, 0.42f, 0.36f);
+            coreCols[i] = new Color(0.20f, 0.30f, 0.26f);
         mesh.colors = coreCols;
         mesh.RecalculateNormals(); mesh.RecalculateBounds();
         var go = new GameObject("Core");
@@ -1337,16 +1604,23 @@ public class ArtSample : MonoBehaviour
             ("07-window-close", new Vector3(-0.6f, 2.2f, -3.6f), new Vector3(-4.9f, 2.8f, 0.6f)),
             ("08-pine-close", new Vector3(-2.6f, 1.9f, -12.6f), new Vector3(-6.2f, 3.4f, -8.5f)),
             ("09-light-pool", new Vector3(2.8f, 1.6f, -3.4f), new Vector3(-3.4f, 0.5f, 2.4f)),
+            ("10-seam-close", new Vector3(0.2f, 1.35f, -5.2f), new Vector3(2.4f, 0.15f, 0.5f)),
+            ("11-seam-close-low", new Vector3(1.9f, 0.55f, -4.6f), new Vector3(1.2f, 0.28f, 1.5f)),
+            ("12-seam-close-left", new Vector3(-0.4f, 0.8f, 6.5f), new Vector3(-2.8f, 0.25f, 0.5f)),
         };
         // warm up particles / GI
-        yield return new WaitForSeconds(2.5f);
+        yield return new WaitForSecondsRealtime(2.5f);
+        var args = Environment.GetCommandLineArgs();
+        int oi = Array.IndexOf(args, "-sample-only");
+        string only = oi >= 0 && oi + 1 < args.Length ? args[oi + 1] : null;
         foreach (var v in views)
         {
+            if (only != null && v.name != only) continue;
             SetView(v.pos, v.look);
-            yield return new WaitForSeconds(0.55f);
+            yield return new WaitForSecondsRealtime(0.55f);
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"{v.name}.png"));
-            yield return new WaitForSeconds(0.35f);
+            yield return new WaitForSecondsRealtime(0.35f);
         }
         Debug.Log("SAMPLE_SHOTS_OK");
         Application.Quit();
@@ -1358,33 +1632,33 @@ public class ArtSample : MonoBehaviour
     IEnumerator DiagTour(string dir)
     {
         Directory.CreateDirectory(dir);
-        yield return new WaitForSeconds(2.5f);
+        yield return new WaitForSecondsRealtime(2.5f);
         SetView(new Vector3(0.2f, 1.35f, -5.2f), new Vector3(2.4f, 0.15f, 0.5f));
-        yield return new WaitForSeconds(0.55f);
+        yield return new WaitForSecondsRealtime(0.55f);
         yield return new WaitForEndOfFrame();
         ScreenCapture.CaptureScreenshot(Path.Combine(dir, "diag-seam-normal.png"));
-        yield return new WaitForSeconds(0.35f);
+        yield return new WaitForSecondsRealtime(0.35f);
         sun.shadows = LightShadows.None;
-        yield return new WaitForSeconds(0.55f);
+        yield return new WaitForSecondsRealtime(0.55f);
         yield return new WaitForEndOfFrame();
         ScreenCapture.CaptureScreenshot(Path.Combine(dir, "diag-seam-noshadow.png"));
-        yield return new WaitForSeconds(0.35f);
+        yield return new WaitForSecondsRealtime(0.35f);
         sun.shadows = LightShadows.Soft;
         foreach (var go in GameObject.FindObjectsByType<GameObject>(FindObjectsSortMode.None))
-            if (go.name == "SnowBlanket") go.SetActive(false);
-        yield return new WaitForSeconds(0.55f);
+            if (go.name == "SnowField") go.SetActive(false);
+        yield return new WaitForSecondsRealtime(0.55f);
         yield return new WaitForEndOfFrame();
         ScreenCapture.CaptureScreenshot(Path.Combine(dir, "diag-seam-noblanket.png"));
-        yield return new WaitForSeconds(0.35f);
+        yield return new WaitForSecondsRealtime(0.35f);
         foreach (var go in GameObject.FindObjectsByType<GameObject>(FindObjectsSortMode.None))
-            if (go.name == "SnowBlanket") go.SetActive(true);
+            if (go.name == "SnowField") go.SetActive(true);
         foreach (var mr in GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             if (mr.sharedMaterial != null && mr.sharedMaterial.shader.name.Contains("SoftParticle"))
                 mr.enabled = false;
-        yield return new WaitForSeconds(0.55f);
+        yield return new WaitForSecondsRealtime(0.55f);
         yield return new WaitForEndOfFrame();
         ScreenCapture.CaptureScreenshot(Path.Combine(dir, "diag-seam-nodecal.png"));
-        yield return new WaitForSeconds(0.35f);
+        yield return new WaitForSecondsRealtime(0.35f);
         Debug.Log("SAMPLE_DIAG_OK");
         Application.Quit();
     }
@@ -1472,16 +1746,44 @@ public class ArtSample : MonoBehaviour
     }
 }
 
-// ACES tonemap + vignette image effect (built-in RP has no post stack here).
+// ACES tonemap + vignette + threshold bloom (built-in RP, no post
+// stack). Bloom is what makes window/lamp warm pools glow against the
+// cold scene instead of reading as flat emissive rectangles; two
+// downsampled blur iterations, cheap enough for the sample budget.
 public class AcesFx : MonoBehaviour
 {
     public Shader Shader;
     Material mat;
+    Material glowMat;
     void OnRenderImage(RenderTexture src, RenderTexture dst)
     {
         if (Shader == null) { Graphics.Blit(src, dst); return; }
         if (mat == null) mat = new Material(Shader);
+        if (glowMat == null)
+        {
+            var gs = Resources.Load<Shader>("ArtSample/Glow");
+            if (gs != null) glowMat = new Material(gs);
+        }
         mat.SetFloat("_Exposure", 0.90f);
+        if (glowMat == null) { Graphics.Blit(src, dst, mat); return; }
+        int w = Mathf.Max(2, src.width / 4), h = Mathf.Max(2, src.height / 4);
+        var bright = RenderTexture.GetTemporary(w, h, 0, src.format);
+        var blurA = RenderTexture.GetTemporary(w, h, 0, src.format);
+        var blurB = RenderTexture.GetTemporary(w, h, 0, src.format);
+        glowMat.SetFloat("_Threshold", 0.72f);
+        Graphics.Blit(src, bright, glowMat, 0);          // bright pass
+        for (int i = 0; i < 3; i++)
+        {
+            glowMat.SetVector("_Dir", new Vector4(1f / w, 0, 0, 0));
+            Graphics.Blit(i == 0 ? bright : blurB, blurA, glowMat, 1);
+            glowMat.SetVector("_Dir", new Vector4(0, 1f / h, 0, 0));
+            Graphics.Blit(blurA, blurB, glowMat, 1);
+        }
+        mat.SetTexture("_BloomTex", blurB);
+        mat.SetFloat("_BloomStrength", 0.55f);
         Graphics.Blit(src, dst, mat);
+        RenderTexture.ReleaseTemporary(bright);
+        RenderTexture.ReleaseTemporary(blurA);
+        RenderTexture.ReleaseTemporary(blurB);
     }
 }

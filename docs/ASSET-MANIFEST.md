@@ -14,7 +14,7 @@ translucent／displacement 不用、未下載入庫（無孤兒檔）。
 HDRI 定案 B winter_lake_01，未選案 A winter_river 已自 repo 移除；
 SnowFont.ttf 已追溯（見下）；機器可查版 `docs/asset-manifest.csv`
 （checker `--manifest` 用，覆蓋範圍＝
-`SnowVillage/Assets/_Snow/Resources/` 全部非 .meta 檔，23 列）。
+`SnowVillage/Assets/_Snow/Resources/` 全部非 .meta 檔，24 列）。
 
 ## 第三方素材（Poly Haven CC0）
 
@@ -58,6 +58,7 @@ SnowFont.ttf 已追溯（見下）；機器可查版 `docs/asset-manifest.csv`
 | Assets/_Snow/Editor/ArtSampleBuild.cs | 樣板 build＋全螢幕頁面＋G7 rAF harness 生成 | 自製 |
 | Assets/_Snow/Resources/ArtSample/PBR.shader | albedo＋normal＋roughness→smoothness＋世界座標 macro 變化／細節法線 | 自製 |
 | Assets/_Snow/Resources/ArtSample/ACES.shader | ACES tonemap＋暗角 image effect | 自製 |
+| Assets/_Snow/Resources/ArtSample/Glow.shader | threshold bloom（bright pass＋separable blur，2026-12-24 迭代新增） | 自製 |
 | Assets/_Snow/Resources/ArtSample/SkyEquirect.shader／SoftParticle.shader | HDRI skybox／柔邊粒子與 decal | 自製 |
 | Assets/_Snow/Resources/ArtSample/Foliage.shader | 松樹枝條卡片 alpha-test＋vertex tint | 自製 |
 | （runtime 生成）SoftDot／NeedleSpray／Radial／Gradient | 粒子圓點、針葉枝條、光池／AO decal 貼圖，程式生成不入庫 | 自製 |
@@ -68,9 +69,9 @@ SnowFont.ttf 已追溯（見下）；機器可查版 `docs/asset-manifest.csv`
 
 - 第三方檔現況：16（5 組貼圖 ×3 通道＋1 HDRI）＋SnowFont.ttf
   （Noto Sans CJK TC Bold 子集，OFL 1.1，已追溯登記）＝17，上表全登記。
-- 自製檔：ArtSample.cs、ArtSampleBuild.cs、5 支 shader、ArtSample.unity
+- 自製檔：ArtSample.cs、ArtSampleBuild.cs、6 支 shader、ArtSample.unity
   （場景），上表登記；runtime 生成貼圖不入庫、同列登記。
-- 機器核對：`docs/asset-manifest.csv` 23 列覆蓋
+- 機器核對：`docs/asset-manifest.csv` 24 列覆蓋
   `SnowVillage/Assets/_Snow/Resources/` 全部非 .meta 檔，
   checker `--assets-dir` 雙向核（存在／bytes／孤兒），結果見證據文件。
   自製 shader 列的 source/license URL 指向本 repo（無第三方授權，

@@ -14,6 +14,8 @@ Shader "SnowVillage/PBR"
         _MacroStrength ("Macro Variation", Range(0,1)) = 0.35
         _DetailNormal ("Detail Normal", Range(0,1)) = 0.35
         _Cull ("Cull", Float) = 2
+        _VertexColor ("Vertex Colour", Float) = 0
+        _Sparkle ("Snow Sparkle", Float) = 0
     }
     SubShader
     {
@@ -21,13 +23,19 @@ Shader "SnowVillage/PBR"
         LOD 300
         Cull [_Cull]
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows
+        #pragma surface surf Standard fullforwardshadows vertex:vert
         #pragma target 3.0
         sampler2D _MainTex, _BumpMap, _RoughTex, _EmissionTex;
         fixed4 _Color, _EmissionColor;
         float _BumpScale, _SmoothScale, _Metallic;
         float _MacroStrength, _DetailNormal;
-        struct Input { float2 uv_MainTex; float3 worldPos; };
+        float _VertexColor, _Sparkle;
+        struct Input { float2 uv_MainTex; float3 worldPos; float3 viewDir; fixed4 color; };
+        void vert(inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+            o.color = v.color;
+        }
 
         // Value noise in world space: breaks texture tiling and the flat
         // "one albedo everywhere" read on snow / walls / cobble without
@@ -64,6 +72,7 @@ Shader "SnowVillage/PBR"
             c.rgb *= m;
             c.rgb = lerp(c.rgb, c.rgb * float3(0.92, 0.97, 1.10),
                          (1.0 - macro) * _MacroStrength * 0.7);
+            c.rgb *= lerp(float3(1,1,1), IN.color.rgb, _VertexColor);
             o.Albedo = c.rgb;
             o.Alpha = c.a;
             // Base normal + a second, finer sample of the same map at an
@@ -78,6 +87,17 @@ Shader "SnowVillage/PBR"
             o.Smoothness = saturate((1.0 - rough) * _SmoothScale);
             o.Metallic = _Metallic;
             o.Emission = tex2D(_EmissionTex, IN.uv_MainTex).rgb * _EmissionColor.rgb;
+            // Snow glints: sparse world-space crystal facets that flare
+            // at grazing view angles (no extra texture asset).
+            if (_Sparkle > 0.0)
+            {
+                float2 cell = floor(IN.worldPos.xz * 95.0 + IN.worldPos.y * 53.0);
+                float g = Hash21(cell);
+                float3 vdir = normalize(IN.viewDir);
+                float graze = pow(1.0 - saturate(vdir.y), 2.0);
+                float glint = step(0.9986, g) * (0.10 + graze * 0.55);
+                o.Emission += glint * _Sparkle * float3(0.85, 0.90, 1.0);
+            }
         }
         ENDCG
     }

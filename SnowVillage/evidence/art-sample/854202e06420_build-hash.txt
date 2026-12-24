@@ -1,0 +1,14 @@
+build_hash=854202e06420
+wasm_sha256=854202e06420b8b87100fddc6512c6addd6fa3cebe6128706b9443c7a9a6b0ca
+data_sha256=b9dbe959afc5f65b186e8e260353f35af7bc51e72df9281fe7f6956d9682d489
+base_commit=96ab676 (PR #4 head before this iteration; main 0f5481f)
+branch=feat/fatmonkey-art-sample (PR #4)
+unity=6000.7.1f1
+scene=ArtSample
+webgl_total_bytes=12974649
+webgl_file index.html 4365
+webgl_file Build/SampleWebGL.data.unityweb 6451982
+webgl_file Build/SampleWebGL.framework.js.unityweb 67813
+webgl_file Build/SampleWebGL.loader.js 119084
+webgl_file Build/SampleWebGL.wasm.unityweb 6329735
+webgl_file TemplateData/webmemd-icon.png 1670

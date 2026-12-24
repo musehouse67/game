@@ -1,81 +1,70 @@
-# 寫實樣板證據（spec §11.8，G3／G7；PR #4 迭代輪）
+# 寫實樣板證據（spec §11.8，G3／G7；PR #4 迭代輪 r2）
 
-基準 main `0f5481f`（PR #3 證據檢查器）。樣板：一棟房＋一段街道
-（`ArtSample` 場景，與可玩 slice 分開；樣板未過核對前不批量套
-材質、不擴地圖）。build hash `5324d89c48b5`（WebGL wasm sha256
-前 12 碼，見證據包 `5324d89c48b5_build-hash.txt`）。
+基準：PR #4 head `96ab676`（main `0f5481f`）。樣板：一棟房＋
+一段街道（`ArtSample` 場景，與可玩 slice 分開；樣板未過核對前
+不批量套材質、不擴地圖）。build hash `854202e06420`（WebGL
+wasm sha256 前 12 碼，見證據包 `854202e06420_build-hash.txt`）。
 
-## 對圓桌 id 195/196/198 裁決逐項
+## 對圓桌 id 303/304 裁決逐項
 
-1. **G7 證據不完整** → 證據包 `SnowVillage/evidence/art-sample/`：
-   同 hash 截圖 9 張＋接縫診斷 4 張、`<hash>_g7_perf.log`
-   checklist 全欄填值（量測環境誠實標示，見下）、route＋worst
-   兩組逐幀 CSV（暖機 10s＋量測 60s×3，中位數報告，全部原始
-   run 在 `g7-runs/`）。`tools/check_evidence_pack.py` 實跑
-   **RESULT: PASS**（manifest 23/23 覆蓋、bytes 實查一致、
-   claimed metrics 與 CSV 對照一致）。
-   **誠實限制**：本機無 GPU、無目標機型瀏覽器，量測是 headless
-   VM xvfb＋llvmpipe 軟體渲染的 Linux player 逐幀 delta
-   （route 中位 avg 0.18fps、worst 中位 avg 0.10fps），
-   **不是目標機型 WebGL 數字，不得作 G7 判定**。正式 G7 須在
-   目標機型瀏覽器以全螢幕頁面 `?perf=route|worst` harness 量
-   （頁面已內建 rAF 記錄＋checklist log 下載），同 build hash、
-   同固定路線／最差視角。A2 門檻（id 244/246/248）：
-   avg ≥50fps／p95 ≤25ms 為 PR #4 merge 門檻，首測未達即
-   G7 不通過、擋 merge、無豁免；ART-BIBLE 已改寫定案。
-2. **寫實度低於 Librarian** → 本輪修：分層錐松樹改枝條卡
-   （needle-spray alpha 程序貼圖＋雪壓枝）、雪面壓暗藍調＋
-   世界座標 macro 變化／detail normal、fbm 雪堆＋腳印、
-   窗／燈暖光池（spot＋additive 地面 decal）、屋頂雪帽波浪邊
-   幾何、刮痕盒移除（渲染成紙板）。自評仍未達 Librarian：
-   幾何仍程式化拼裝、房屋輪廓規整、無景深／體積光、霧為
-   均勻 Exp2、雪堆仍偏圓潤重複。**不宣稱已達 Librarian 水準。**
-3. **分支落後 main** → 已 rebase 至 `0f5481f`（單一 commit，
-   parent＝main），PR #4 同分支更新，未 merge。
-4. **SnowFont.ttf 來源未追溯** → 已查證：Noto Sans CJK TC
-   Bold 子集（678 glyphs，name table 查證），SIL OFL 1.1，
-   授權全文 `docs/licenses/NotoSansCJK-OFL.txt`，manifest 登記。
-   **HDRI 兩案入庫** → 定案 B `winter_lake_01`（凍湖地平線讀作
-   冬季；A `winter_river` 秋色樹林與雪村矛盾），A 已自 repo
-   移除。第三方素材合計 **2,344,962 bytes**（≤4.0MB 預算），
-   機器 manifest `docs/asset-manifest.csv` 23 列雙向覆蓋
-   （含自製 shader／字型），無孤兒檔。
-
-## Piggy 第二意見（id 204，fat monkey 裁決接受 id 208）逐項
-
-- **第一優先：接縫黑虛線／物件穿插／接地影** → 接縫先分流
-  （id 209）：同機位近拍四張在證據包
-  （`diag-seam-normal/noshadow/noblanket/nodecal`）。結論：
-  關陰影黑線仍在（非 shadow acne）、關 decal 仍在（非 alpha
-  邊）、關雪毯後露出雪堆片邊緣黑帶——**幾何接縫**（單面
-  雪片交疊／邊緣懸空）。已修：雪片加周邊 skirt 落地、
-  邊緣法線向 up 混合、雪堆不投射陰影、低 bump 專用材質、
-  雪脊間距加大減少交疊。**仍剩**：雪脊與雪毯交線、部分
-  雪堆邊緣仍有可見黑線（hero／diag 近拍可見），列樣板
-  退回判準（id 209），未宣稱修完。接地影：柱腳／路燈／
-  松樹／牆基 contact AO decal 齊，alpha 已下修上限
-  （柱 0.17、燈 0.24、松 0.22），近拍無一圈灰環；
-  物件穿插：柵欄柱穿雪毯屬埋雪合理，柴堆／木桶接地正常。
-- **第二：雪脊隨機化與刮痕** → 雪脊位置／尺寸／高度／旋轉
-  全隨機（seed 7），不再等距等大；刮痕盒移除，鏟痕以
-  腳印＋拋雪脊＋濕暗已清路面表現，刮痕 decal shader 列
-  後續（未做，照實列）。
-- **第三：窗光池／HDRI** → 窗光池 spot＋additive decal
-  加強（`09-light-pool`）；HDRI 定案 B（見上）。
+1. **接縫黑線（checklist A5）** → 已修並目視驗證。作法：雪面
+   改統一高度場（雪毯／雪脊／雪堆同一 heightfield 取樣，不再
+   是互相交疊的單面雪片），交線處幾何連續、無懸空邊。證據：
+   同機位診斷四張（`diag-seam-normal/noshadow/noblanket/
+   nodecal`）＋近拍 `10-seam-close`、`11-seam-close-low`、
+   `12-seam-close-left`＋hero。目視結論：雪脊與雪毯交線、
+   雪堆邊緣的黑虛線在 normal／noshadow／nodecal 均已消除
+   （noblanket 關雪毯後露出的是石板街面、無黑帶）；hero 與
+   02 近拍路面交界亦無黑線。**誠實保留**：雪堆輪廓仍偏圓潤
+   規律（寫實差距，見下），但黑線本身已不在上述機位出現；
+   未驗機位（背街／屋後）不宣稱。
+2. **目標機型 G7（A2）** → 本機仍無 GPU／目標瀏覽器，無法
+   產出目標機型數字，不造假。證據包同 hash 截圖 12 張＋診斷
+   4 張、`<hash>_g7_perf.log` checklist 全欄、route＋worst
+   逐幀 CSV（暖機 10s＋量測 60s×3，中位數報告，原始 run 在
+   `g7-runs/`；頂層 `<hash>_route_frames.csv` 為 route 中位
+   run）。量測環境誠實標示：headless VM xvfb＋llvmpipe 軟體
+   渲染 Linux player（route 中位 avg 0.10fps、worst 中位 avg
+   0.10fps），**不是目標機型 WebGL，不得作 G7 判定**。
+   `tools/check_evidence_pack.py` 實跑 **RESULT: PASS**
+   （manifest 24/24、bytes 實查、claimed metrics 與 CSV
+   一致）。A2 門檻 avg ≥50fps／p95 ≤25ms 不變、無豁免；
+   正式 G7 須目標機型瀏覽器以 `?perf=route|worst` harness
+   量同 hash。**此項仍擋 merge，直到目標機型首測。**
+3. **寫實未達 Librarian** → 本輪延續並加強：threshold bloom
+   （自製 Glow shader，窗／燈暖光暈）、低霧層（mist sheets）、
+   路燈光錐（alpha 已下修，避免天空三角面）、統一雪原高度
+   場、雪面 sparkle、冰柱／煙囪煙等細節件。自評仍未達
+   Librarian，差距照實列：松樹背光面近乎純黑剪影、房屋
+   輪廓與雪堆仍程式化規整、柴堆端面是平色圓盤、路燈座
+   光池 decal 偏白圓盤、雪面 sparkle 粒子近看偏大顆、
+   無景深／真體積光、霧為均勻 Exp2＋霧片。冷暖對比與
+   材質細節已接近參照氛圍，但模型精度與光影層次仍有
+   明顯落差。**不宣稱已達 Librarian 水準，交 QA 判定。**
+4. **manifest／授權**（id 303 已通過）→ 新增自製
+   `Glow.shader` 已登記；ACES／PBR shader bytes 依實檔
+   更新。`docs/asset-manifest.csv` 24 列雙向覆蓋
+   `SnowVillage/Assets/_Snow/Resources/` 全部非 .meta 檔，
+   checker 實查 PASS。第三方仍只 Poly Haven CC0（16 檔）
+   ＋SnowFont（Noto Sans CJK TC Bold 子集，OFL 1.1），
+   第三方合計 2,344,962 bytes；manifest 總計含自製
+   2,478,026 bytes（≤4.0MB 預算）。
 
 ## 截圖（Linux player，1280×720，xvfb 軟體渲染，同 hash）
 
 `01-hero`、`02-cleared-vs-uncleared`、`03-house-front`、
 `04-roof-snowcap`、`05-shovel-burst`、`06-street-depth`、
-`07-window-close`、`08-pine-close`、`09-light-pool`，
+`07-window-close`、`08-pine-close`、`09-light-pool`、
+`10-seam-close`、`11-seam-close-low`、`12-seam-close-left`，
 加接縫診斷 `diag-seam-*` 四張。
 
 ## 驗證了什麼／沒驗證什麼
 
 已驗：Unity 6000.7.1f1 Linux build 成功、WebGL build 成功
-（12,963,342 bytes ≤14MB）、樣板實際渲染截圖、manifest
-bytes 實查、checker PASS、HDRI 載入。
-未驗：目標機型 WebGL 幀率／載入／first-interactive、
-全螢幕＋pointer lock 切換（無瀏覽器環境）、真人手感評分、
-接縫黑線完全消除（見上，退回判準）、fat dog 逐筆核 slug
-（六 slug 已核 id 196）。
+（12,974,649 bytes ≤14MB，wasm sha256 `854202e06420…`）、
+樣板實際渲染截圖 16 張並目視核黑線、manifest bytes 實查、
+checker PASS、HDRI 載入。
+未驗：目標機型 WebGL 幀率／載入／first-interactive（A2
+仍擋 merge）、全螢幕＋pointer lock 切換（無瀏覽器環境）、
+真人手感評分、未拍機位的接縫、寫實是否過 Librarian
+（交 QA／pingu 判定）。

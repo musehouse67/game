@@ -1,7 +1,7 @@
-renderer_count=894
+renderer_count=850
 light_count=14
-texture_count=46
-texture_memory_bytes=79966861
+texture_count=50
+texture_memory_bytes=81698785
 screen=1280x720
 graphics_device=llvmpipe (LLVM 20.1.2, 256 bits)
 graphics_api=OpenGLCore
