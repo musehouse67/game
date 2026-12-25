@@ -55,6 +55,8 @@ public static class ArtSampleBuild
         PlayerSettings.productName = "SnowVillage";
         PlayerSettings.defaultScreenWidth = 1600;
         PlayerSettings.defaultScreenHeight = 900;
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        PlayerSettings.resizableWindow = true;
         PlayerSettings.runInBackground = true;
         var opts = new BuildPlayerOptions
         {
@@ -74,6 +76,20 @@ public static class ArtSampleBuild
 
     public static void BuildSampleLinux() =>
         BuildSample(BuildTarget.StandaloneLinux64, "Builds/SampleLinux/SnowVillageSample.x86_64");
+
+    public static void BuildSampleWindows()
+    {
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone,
+            ScriptingImplementation.Mono2x);
+        BuildSample(BuildTarget.StandaloneWindows64,
+            "Builds/SampleWindows/SnowVillage.exe");
+    }
+
+    public static void BuildSampleBoth()
+    {
+        BuildSampleLinux();
+        BuildSampleWindows();
+    }
 
     public static void BuildSampleWebGL()
     {

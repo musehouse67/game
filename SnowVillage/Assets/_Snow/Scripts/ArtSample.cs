@@ -25,9 +25,18 @@ public class ArtSample : MonoBehaviour
     ParticleSystem burst;
     ParticleSystem burstMist;
     Transform shovelProp;
+    // r9 first-person held shovel (viewmodel)
+    Transform viewShovel; float shovelT=-1f; float bobT; Vector3 camBasePos;
+    ParticleSystem throwSnow; bool shotShovel;
     readonly List<Light> warmLights = new List<Light>();
     bool particleAudit;
     readonly List<float> warmBase = new List<float>();
+    // r8 exe delivery controls
+    bool showFps = true;
+    int qualityLevel = 2; // 0 low 1 medium 2 high
+    float fpsSmooth = 60f;
+    int resIndex = 1;
+    static readonly int[,] Resolutions = { { 1280, 720 }, { 1600, 900 }, { 1920, 1080 }, { 2560, 1440 } };
 
     // ---- materials -------------------------------------------------------
     static Texture2D Tex(string name) => Resources.Load<Texture2D>("ArtSample/" + name);
@@ -119,7 +128,7 @@ public class ArtSample : MonoBehaviour
             macro: 0.45f, detailNormal: 0.6f);
         foliage = new Material(Resources.Load<Shader>("ArtSample/Foliage"));
         foliage.mainTexture = NeedleSpray();
-        foliage.SetFloat("_Cutoff", 0.38f); // r6 A12 less solid card
+        foliage.SetFloat("_Cutoff", 0.44f); // r9 fuller needle clusters
         pineSnow = DecalMat(new Color(0.62f, 0.70f, 0.86f, 0.30f), additive: false); // r6 A12
         glassDark = Flat(new Color(0.10f, 0.14f, 0.22f), 0.92f, 0.03f);
         // r8 authored-model materials (Blender MAT_* names map here).
@@ -295,12 +304,12 @@ public class ArtSample : MonoBehaviour
     static Texture2D NeedleSpray()
     {
         if (needleTex != null) return needleTex;
-        const int n = 256;
+        const int n = 512;
         needleTex = new Texture2D(n, n, TextureFormat.RGBA32, true);
         var px = new Color[n * n];
         var rng = new System.Random(1234);
         // Branch spray: central stem left->right, needles angled forward.
-        for (int s = 0; s < 15000; s++) // r6 A12 denser needles
+        for (int s = 0; s < 42000; s++) // r9 denser needle clusters
         {
             float t = (float)rng.NextDouble();            // along stem
             float side = rng.NextDouble() < 0.5 ? -1f : 1f;
@@ -318,8 +327,12 @@ public class ArtSample : MonoBehaviour
                 // r5 A12: albedo was ~0.05/0.14/0.11 x tint ~0.5,
                 // i.e. near-black cards = silhouette pines. Lifted
                 // ~3x with blue-green spread so needles read in shade.
+                // r9: snow dusting on upper needles + pale tips
+                float snowMix = (side > 0 ? 0.35f : 0.05f) * (1f - fade) * shade;
                 px[iy * n + ix] = new Color(
-                    0.075f * shade, 0.165f * shade, 0.150f * shade, // r5c: desaturated blue-green
+                    Mathf.Lerp(0.045f * shade, 0.55f, snowMix),
+                    Mathf.Lerp(0.115f * shade, 0.62f, snowMix),
+                    Mathf.Lerp(0.085f * shade, 0.80f, snowMix),
                     Mathf.Max(px[iy * n + ix].a, 0.55f + 0.45f * fade));
             }
         }
@@ -888,6 +901,7 @@ public class ArtSample : MonoBehaviour
         Snowfall();
         ShovelBurst(new Vector3(0.4f, 0.35f, -3.2f));
         BuildSaltStates();
+        MergeStatic(); // r8-supplement draw-call reduction
 
         var camGo = new GameObject("Camera");
         cam = camGo.AddComponent<Camera>();
@@ -900,6 +914,7 @@ public class ArtSample : MonoBehaviour
         var fx = camGo.AddComponent<AcesFx>();
         fx.Shader = Resources.Load<Shader>("ArtSample/ACES");
         ApplyCam();
+        BuildViewShovel();
 
         var args = Environment.GetCommandLineArgs();
         int hi = Array.IndexOf(args, "-sample-hide");
@@ -1316,6 +1331,25 @@ public class ArtSample : MonoBehaviour
                 Decal(root, new Vector3(wx, 0.13f, front + 2.6f),
                     new Vector2(2.6f, 4.4f), pool, 0f, "WindowPool");
             }
+            // r9 side window: FBX side glass was dark + buried (boarded
+            // look). Overlay recessed warm pane + mullions on +x wall.
+            {
+                var sw = new GameObject("SideWindowWarm").transform;
+                sw.SetParent(root, false);
+                sw.localPosition = new Vector3(w / 2 + 0.22f, 2.55f, 0.62f);
+                sw.localRotation = Quaternion.Euler(0, 90f, 0);
+                Box(sw, new Vector3(0, 0, -0.06f), new Vector3(1.15f, 1.35f, 0.05f), glassWarm, 1f);
+                Box(sw, new Vector3(0, 0, -0.02f), new Vector3(0.06f, 1.35f, 0.04f), trim, 1f);
+                Box(sw, new Vector3(0, 0, -0.02f), new Vector3(1.15f, 0.06f, 0.04f), trim, 1f);
+                Box(sw, new Vector3(-0.34f, 0, -0.03f), new Vector3(0.34f, 1.35f, 0.03f), curtain, 1f);
+                var sgo = new GameObject("SideWindowGlow");
+                sgo.transform.SetParent(root, false);
+                sgo.transform.localPosition = new Vector3(w / 2 + 0.45f, 2.55f, 0.62f);
+                var sl = sgo.AddComponent<Light>();
+                sl.type = LightType.Point; sl.color = new Color(1f, 0.72f, 0.42f);
+                sl.intensity = 0.9f; sl.range = 2.6f;
+                warmLights.Add(sl); warmBase.Add(sl.intensity);
+            }
             // porch lamp light
             var lampGo = new GameObject("LampGlow");
             lampGo.transform.SetParent(root, false);
@@ -1587,19 +1621,74 @@ public class ArtSample : MonoBehaviour
             far: false, variant: 2);
     }
 
-    // r8-model pine: Blender bent trunk + drooping branch tubes +
-    // volumetric displaced foliage blobs with snow resting on top.
-    // No cones, no alpha cards. Far tier = pine_low (same language,
-    // fewer blobs) so the whole-scene triangle budget holds.
+    // r9 pine (pingu verdict): NO foliage blobs. Back to r7 layered
+    // branch language, improved: bent trunk, drooping branch tubes,
+    // multi-angle crossed needle-cluster cards (dense procedural
+    // needle texture w/ snow dusting), thin snow strips resting on
+    // top of branches, depth-layered tiers. 3 variants via seed.
     void Pine(Vector3 pos, float s, System.Random rng, bool far, int variant)
     {
         var root = new GameObject("Pine").transform;
         root.SetParent(transform, false);
         root.localPosition = pos;
-        string model = far ? "pine_low" : "pine_" + "abc"[variant % 3];
-        Model(model, root, new Vector3(0, -0.05f, 0),
-            rotY: (float)rng.NextDouble() * 360f,
-            scale: new Vector3(s, s * (0.94f + (float)rng.NextDouble() * 0.12f), s));
+        float lean = (variant - 1) * 0.028f + ((float)rng.NextDouble() - 0.5f) * 0.035f;
+        float H = (far ? 6.4f : 7.2f) * s;
+        // bent trunk: stacked tapered segments drifting sideways
+        Vector3 tp = Vector3.zero;
+        int segs = 5;
+        for (int i = 0; i < segs; i++)
+        {
+            float t0 = i / (float)segs, t1 = (i + 1) / (float)segs;
+            Vector3 a = new Vector3(Mathf.Sin(t0 * 2.2f + variant) * lean * H * t0, t0 * H, 0);
+            Vector3 b = new Vector3(Mathf.Sin(t1 * 2.2f + variant) * lean * H * t1, t1 * H, 0);
+            Tube(root, a, b, Mathf.Lerp(0.16f, 0.045f, t0) * s, bark);
+            tp = b;
+        }
+        int tiers = far ? 8 : 10;
+        for (int tier = 0; tier < tiers; tier++)
+        {
+            float tt = tier / (float)(tiers - 1);          // 0 bottom .. 1 top
+            float y = H * Mathf.Lerp(0.22f, 0.97f, tt);
+            float reach = Mathf.Lerp(far ? 1.65f : 2.05f, 0.42f, Mathf.Pow(tt, 0.8f)) * s
+                          * (0.92f + 0.16f * (float)rng.NextDouble());
+            Vector3 centre = new Vector3(
+                Mathf.Sin((y / H) * 2.2f + variant) * lean * H * (y / H), y, 0);
+            int branches = far ? 5 : 7;
+            for (int br = 0; br < branches; br++)
+            {
+                float ang = (br / (float)branches) * Mathf.PI * 2f
+                            + tier * 0.55f + variant * 1.3f
+                            + ((float)rng.NextDouble() - 0.5f) * 0.35f;
+                Vector3 dir = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang));
+                float droop = Mathf.Lerp(0.34f, 0.10f, tt); // snow-loaded lower boughs
+                Vector3 tip = centre + dir * reach + Vector3.down * reach * droop;
+                Vector3 mid = centre + dir * reach * 0.55f
+                              + Vector3.down * reach * droop * 0.35f;
+                Tube(root, centre, mid, 0.045f * s * (1f - tt * 0.5f), bark);
+                Tube(root, mid, tip, 0.026f * s * (1f - tt * 0.5f), bark);
+                // needle cluster cards along outer half of branch,
+                // crossed at multiple angles so no single flat read
+                int cards = far ? 4 : 5;
+                for (int c = 0; c < cards; c++)
+                {
+                    float ct = 0.35f + 0.65f * c / (float)(cards - 1);
+                    Vector3 cp = Vector3.Lerp(centre, tip, ct)
+                                 + Vector3.down * 0.06f * s;
+                    float cw = reach * (far ? 0.78f : 0.66f);
+                    float ch = cw * 0.52f;
+                    float yawC = -ang * Mathf.Rad2Deg + ((float)rng.NextDouble() - 0.5f) * 24f;
+                    NeedleCard(root, cp, cw, ch, yawC, -18f - droop * 40f, rng);
+                    NeedleCard(root, cp + Vector3.up * 0.05f * s, cw * 0.88f, ch * 0.9f,
+                               yawC + 55f, -8f, rng);
+                    if (!far && c % 2 == 0)
+                        NeedleCard(root, cp, cw * 0.8f, ch * 0.85f,
+                                   yawC - 48f, -30f, rng);
+                }
+            }
+        }
+        // leader tip spray
+        NeedleCard(root, tp + Vector3.up * 0.25f * s, 0.85f * s, 0.9f * s, variant * 40f, -55f, rng);
+        NeedleCard(root, tp + Vector3.up * 0.25f * s, 0.85f * s, 0.9f * s, variant * 40f + 70f, -55f, rng);
         Drift(root, new Vector3(0, 0.02f, 0), new Vector2(2.6f * s, 2.6f * s),
             0.32f, (int)(pos.x * 7 + pos.z));
         Model("drift_" + "abc"[variant % 3], root, new Vector3(0, -0.06f, 0),
@@ -1607,6 +1696,69 @@ public class ArtSample : MonoBehaviour
             scale: new Vector3(1.25f * s, 0.34f * s, 1.25f * s));
         var ao = DecalMat(new Color(0.04f, 0.06f, 0.12f, 0.30f), additive: false);
         Decal(root, new Vector3(0, 0.20f, 0), new Vector2(3.4f * s, 3.4f * s), ao, 0f, "PineAO");
+    }
+
+    // Tapered tube between two points (trunk/branch segments).
+    void Tube(Transform parent, Vector3 a, Vector3 b, float r, Material mat)
+    {
+        Vector3 d = b - a;
+        float len = d.magnitude;
+        if (len < 0.01f) return;
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Destroy(go.GetComponent<Collider>());
+        go.name = "Tube";
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = (a + b) / 2f;
+        go.transform.localRotation =
+            Quaternion.FromToRotation(Vector3.up, d.normalized);
+        go.transform.localScale = new Vector3(r * 2f, len / 2f, r * 2f);
+        var mr = go.GetComponent<MeshRenderer>();
+        mr.sharedMaterial = mat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        mr.receiveShadows = true;
+    }
+
+    // Bent needle-cluster card: 3x2 grid bowed downward at the tip so
+    // it has volume from the side, vertex-colour tint variation.
+    void NeedleCard(Transform parent, Vector3 pos, float w, float h,
+        float yaw, float pitch, System.Random rng)
+    {
+        const int segX = 3, segY = 2;
+        var verts = new List<Vector3>(); var uvs = new List<Vector2>();
+        var cols = new List<Color>(); var tris = new List<int>();
+        float tint = 0.82f + 0.36f * (float)rng.NextDouble();
+        for (int j = 0; j <= segY; j++)
+        for (int i = 0; i <= segX; i++)
+        {
+            float u = i / (float)segX, v = j / (float)segY;
+            float bow = -Mathf.Pow(u, 2f) * h * 0.38f;      // drooping tip
+            float cup = Mathf.Sin(v * Mathf.PI) * w * 0.06f; // slight cup
+            verts.Add(new Vector3((u - 0.28f) * w, (v - 0.5f) * h + bow, cup));
+            uvs.Add(new Vector2(u, v));
+            float shade = tint * (0.72f + 0.28f * v);
+            cols.Add(new Color(shade, shade, shade, 1f));
+        }
+        for (int j = 0; j < segY; j++)
+        for (int i = 0; i < segX; i++)
+        {
+            int a = j * (segX + 1) + i, b = a + 1;
+            int c = a + segX + 1, d = c + 1;
+            tris.Add(a); tris.Add(b); tris.Add(c);
+            tris.Add(b); tris.Add(d); tris.Add(c);
+        }
+        var mesh = new Mesh { name = "NeedleCard" };
+        mesh.vertices = verts.ToArray(); mesh.uv = uvs.ToArray();
+        mesh.colors = cols.ToArray(); mesh.triangles = tris.ToArray();
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        var go = new GameObject("NeedleCard");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localRotation = Quaternion.Euler(pitch, yaw, 0);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var mr = go.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = foliage;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        mr.receiveShadows = true;
     }
 
     void Smoke(Transform parent, Vector3 pos)
@@ -1824,7 +1976,7 @@ public class ArtSample : MonoBehaviour
             iron, 1f, new Vector3(16f, 0, 0), "BurstBlade");
         Box(sh, new Vector3(0, -0.08f, 0.075f), new Vector3(0.33f, 0.36f, 0.07f),
             snowCap, 1f, new Vector3(16f, 0, 0), "BladeSnow");
-        SetBurstPhase(0.55f);
+        sh.gameObject.SetActive(false); // r9: no self-animated scene shovel (pingu)
         StartCoroutine(BurstLoop());
     }
 
@@ -1842,7 +1994,8 @@ public class ArtSample : MonoBehaviour
 
     IEnumerator BurstLoop()
     {
-        if (particleAudit) yield break; // audit drives emission itself
+        if (particleAudit) yield break;
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-sample-shotdir") < 0) yield break; // r9 interactive: snow flies only when player shovels
         while (true)
         {
             // scoop (0.7s) -> throw + burst -> settle, 1.8s cycle
@@ -1865,6 +2018,195 @@ public class ArtSample : MonoBehaviour
         }
     }
 
+
+    // ---- r9 first-person held shovel ------------------------------------
+    // Viewmodel: gloved hands + arms + shovel parented to camera.
+    // Left click / E: dig (0.22s) -> scoop lift (0.28s, snow load on
+    // blade) -> throw (0.20s, chunk burst synced) -> recover (0.25s).
+    // Camera dip/roll sells the effort; a snow mound grows where the
+    // throw lands so the verb visibly changes the scene.
+    Transform bladeSnowLoad;
+    readonly List<Transform> throwMounds = new List<Transform>();
+    void BuildViewShovel()
+    {
+        var glove = Flat(new Color(0.42f, 0.16f, 0.10f), 0.25f);
+        var sleeve = Flat(new Color(0.16f, 0.22f, 0.30f), 0.15f);
+        var bladeMat = Flat(new Color(0.34f, 0.10f, 0.08f), 0.5f, 0f, 0.3f);
+        viewShovel = new GameObject("ViewShovel").transform;
+        viewShovel.SetParent(cam.transform, false);
+        viewShovel.localScale = Vector3.one * 0.55f;
+        // shaft angled across lower-right of frame
+        var shaft = new GameObject("Shaft").transform;
+        shaft.SetParent(viewShovel, false);
+        Tube(shaft, new Vector3(0.34f, -0.42f, 0.55f),
+             new Vector3(0.10f, -0.16f, 1.05f), 0.021f, trunk);
+        // D-handle at grip end
+        Box(shaft, new Vector3(0.37f, -0.45f, 0.50f),
+            new Vector3(0.05f, 0.16f, 0.05f), woodDark, 1f,
+            new Vector3(0, 0, 28f), "DHandle");
+        // blade at far end, scooped (two angled plates + side lips)
+        var blade = new GameObject("Blade").transform;
+        blade.SetParent(shaft, false);
+        blade.localPosition = new Vector3(0.08f, -0.20f, 1.12f);
+        blade.localRotation = Quaternion.Euler(38f, -6f, 0);
+        Box(blade, new Vector3(0, 0, 0.10f), new Vector3(0.34f, 0.035f, 0.30f),
+            bladeMat, 1f, default, "BladePlate");
+        Box(blade, new Vector3(0, 0.055f, -0.04f), new Vector3(0.34f, 0.13f, 0.035f),
+            bladeMat, 1f, new Vector3(-24f, 0, 0), "BladeBack");
+        Box(blade, new Vector3(-0.165f, 0.035f, 0.08f), new Vector3(0.03f, 0.09f, 0.28f),
+            bladeMat, 1f, default, "BladeLipL");
+        Box(blade, new Vector3(0.165f, 0.035f, 0.08f), new Vector3(0.03f, 0.09f, 0.28f),
+            bladeMat, 1f, default, "BladeLipR");
+        bladeSnowLoad = Box(blade, new Vector3(0, 0.055f, 0.09f),
+            new Vector3(0.29f, 0.09f, 0.24f), snowCap, 1f, default,
+            "BladeSnowLoad").transform;
+        bladeSnowLoad.gameObject.SetActive(false);
+        // arms + gloves: right hand on D-handle, left hand mid-shaft
+        Tube(viewShovel, new Vector3(0.52f, -0.62f, 0.18f),
+             new Vector3(0.36f, -0.44f, 0.50f), 0.042f, sleeve);
+        Ball(viewShovel, new Vector3(0.35f, -0.43f, 0.52f),
+             new Vector3(0.11f, 0.13f, 0.13f), glove);
+        Tube(viewShovel, new Vector3(-0.30f, -0.66f, 0.22f),
+             new Vector3(0.20f, -0.30f, 0.82f), 0.040f, sleeve);
+        Ball(viewShovel, new Vector3(0.21f, -0.29f, 0.84f),
+             new Vector3(0.11f, 0.12f, 0.13f), glove);
+        foreach (var mr in viewShovel.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            mr.shadowCastingMode =
+                UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+        }
+        // thrown-snow burst (world space, fired at throw moment)
+        var tgo = new GameObject("ThrowSnow");
+        throwSnow = tgo.AddComponent<ParticleSystem>();
+        var m = throwSnow.main;
+        m.startLifetime = new ParticleSystem.MinMaxCurve(0.65f, 1.15f);
+        m.startSpeed = new ParticleSystem.MinMaxCurve(3.4f, 6.2f);
+        m.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.125f);
+        m.startColor = new Color(0.92f, 0.94f, 1f, 1f);
+        m.maxParticles = 240;
+        m.simulationSpace = ParticleSystemSimulationSpace.World;
+        m.gravityModifier = 1.15f;
+        m.startRotation3D = true;
+        m.startRotationX = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+        m.startRotationY = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+        m.startRotationZ = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+        var em = throwSnow.emission;
+        em.rateOverTime = 0f;
+        em.SetBursts(new[] { new ParticleSystem.Burst(0f, 70) });
+        var sh = throwSnow.shape;
+        sh.shapeType = ParticleSystemShapeType.Cone;
+        sh.angle = 24f; sh.radius = 0.12f;
+        var rend = throwSnow.GetComponent<ParticleSystemRenderer>();
+        rend.renderMode = ParticleSystemRenderMode.Mesh;
+        rend.mesh = ChunkMesh();
+        rend.material = Pbr("snow_02", new Color(0.55f, 0.62f, 0.80f),
+            0.6f, 0.4f, macro: 0.5f);
+        rend.shadowCastingMode =
+            UnityEngine.Rendering.ShadowCastingMode.Off;
+        throwSnow.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        PoseViewShovel(0f);
+    }
+
+    void StartShovel()
+    {
+        if (shovelT >= 0f) return;
+        shovelT = 0f;
+    }
+
+    // phase 0..1 across whole swing; rest pose at phase<=0
+    void PoseViewShovel(float phase)
+    {
+        if (viewShovel == null) return;
+        float dig = SmoothStep(0f, 0.24f, phase);
+        float lift = SmoothStep(0.24f, 0.55f, phase);
+        float thr = SmoothStep(0.55f, 0.76f, phase);
+        float rec = SmoothStep(0.76f, 1f, phase);
+        Vector3 pos = new Vector3(0.18f, -0.26f, 0.12f);
+        pos += new Vector3(0.03f, -0.17f, 0.16f) * dig;
+        pos += new Vector3(-0.02f, 0.13f, -0.05f) * lift;
+        pos += new Vector3(-0.16f, 0.16f, 0.10f) * thr;
+        pos *= (1f - rec * 0.92f);
+        float sway = Mathf.Sin(Time.time * 1.6f) * 0.006f;
+        float bob = Mathf.Sin(bobT * 9f) * 0.012f;
+        viewShovel.localPosition = pos + new Vector3(sway, bob + sway, 0);
+        Vector3 rot = new Vector3(
+            14f * dig - 20f * lift - 34f * thr,
+            -6f * dig + 10f * thr,
+            4f * dig - 14f * thr) * (1f - rec * 0.92f);
+        viewShovel.localRotation = Quaternion.Euler(rot);
+        if (bladeSnowLoad != null)
+            bladeSnowLoad.gameObject.SetActive(
+                phase > 0.30f && phase < 0.72f);
+    }
+
+    void UpdateViewShovel()
+    {
+        bool moving = Cursor.lockState == CursorLockMode.Locked &&
+            (Mathf.Abs(Input.GetAxis("Vertical")) > 0.1f ||
+             Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f);
+        if (moving) bobT += Time.deltaTime;
+        if (shovelT < 0f) { PoseViewShovel(0f); return; }
+        shovelT += Time.deltaTime / 0.95f; // full swing ~0.95s
+        float phase = Mathf.Clamp01(shovelT);
+        PoseViewShovel(phase);
+        // camera effort dip + roll during dig/throw
+        float effort = Mathf.Sin(phase * Mathf.PI);
+        cam.transform.position = camPos +
+            Vector3.down * 0.045f * effort;
+        cam.transform.rotation = Quaternion.Euler(
+            pitch + 2.2f * effort, yaw, 1.6f * Mathf.Sin(phase * Mathf.PI * 2f));
+        if (phase >= 0.70f && !shotShovel)
+        {
+            shotShovel = true;
+            FireThrow();
+        }
+        if (shovelT >= 1f)
+        {
+            shovelT = -1f; shotShovel = false;
+            ApplyCam(); PoseViewShovel(0f);
+        }
+    }
+
+    void FireThrow()
+    {
+        Vector3 fwd = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+        Vector3 right = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+        Vector3 origin = camPos + fwd * 1.1f + right * 0.15f
+                         + Vector3.down * 0.25f;
+        throwSnow.transform.position = origin;
+        throwSnow.transform.rotation = Quaternion.LookRotation(
+            (fwd + right * -0.55f + Vector3.up * 0.75f).normalized);
+        throwSnow.Play();
+        if (burstMist != null)
+        {
+            burstMist.transform.position = origin;
+            burstMist.Play();
+        }
+        // snow lands left-forward: mound grows with each throw
+        Vector3 land = camPos + fwd * 2.6f + right * -1.7f;
+        land.y = 0f;
+        Transform mound = null;
+        foreach (var t in throwMounds)
+            if (Vector3.Distance(t.position, land) < 1.2f) mound = t;
+        if (mound == null)
+        {
+            mound = Model("drift_b", transform,
+                new Vector3(land.x, -0.10f, land.z),
+                rotY: UnityEngine.Random.Range(0f, 360f),
+                scale: new Vector3(0.55f, 0.16f, 0.55f)).transform;
+            throwMounds.Add(mound);
+        }
+        else
+        {
+            var sc = mound.localScale;
+            mound.localScale = new Vector3(
+                Mathf.Min(sc.x + 0.10f, 1.5f),
+                Mathf.Min(sc.y + 0.07f, 0.65f),
+                Mathf.Min(sc.z + 0.10f, 1.5f));
+        }
+    }
+
     // ---- camera / interaction --------------------------------------------
     void ApplyCam()
     {
@@ -1882,10 +2224,80 @@ public class ArtSample : MonoBehaviour
         if (pitch > 180f) pitch -= 360f;
     }
 
+    void ApplyQuality(int level)
+    {
+        qualityLevel = Mathf.Clamp(level, 0, 2);
+        if (qualityLevel == 0)
+        {
+            QualitySettings.antiAliasing = 0;
+            QualitySettings.shadowDistance = 35f;
+            QualitySettings.shadowCascades = 1;
+            QualitySettings.shadowResolution = ShadowResolution.Medium;
+            QualitySettings.pixelLightCount = 2;
+        }
+        else if (qualityLevel == 1)
+        {
+            QualitySettings.antiAliasing = 2;
+            QualitySettings.shadowDistance = 50f;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowResolution = ShadowResolution.High;
+            QualitySettings.pixelLightCount = 4;
+        }
+        else
+        {
+            QualitySettings.antiAliasing = 4;
+            QualitySettings.shadowDistance = 60f;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+            QualitySettings.pixelLightCount = 8;
+        }
+    }
+
+    void OnGUI()
+    {
+        if (Application.isBatchMode) return;
+        var style = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 16,
+            normal = { textColor = Color.white },
+        };
+        string q = qualityLevel == 0 ? "低" : qualityLevel == 1 ? "中" : "高";
+        string help = "點畫面鎖定滑鼠 · WASD 移動 · 左鍵/E 鏟雪 · Shift 加速 · F11 全螢幕 · F2 FPS · F3 解析度 · 1/2/3 畫質 · Esc 釋放/退出";
+        GUI.Label(new Rect(12, Screen.height - 30, Screen.width - 24, 24), help, style);
+        if (showFps)
+            GUI.Label(new Rect(12, 10, 420, 24),
+                $"FPS {fpsSmooth:F0} · {Screen.width}x{Screen.height} · 畫質 {q}", style);
+    }
+
     void Update()
     {
+        if (Time.unscaledDeltaTime > 0f)
+            fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / Time.unscaledDeltaTime, 0.05f);
+        if (Input.GetKeyDown(KeyCode.F11) ||
+            (Input.GetKey(KeyCode.LeftAlt) && Input.GetKeyDown(KeyCode.Return)))
+            Screen.fullScreen = !Screen.fullScreen;
+        if (Input.GetKeyDown(KeyCode.F2)) showFps = !showFps;
+        if (Input.GetKeyDown(KeyCode.F3))
+        {
+            resIndex = (resIndex + 1) % Resolutions.GetLength(0);
+            Screen.SetResolution(Resolutions[resIndex, 0], Resolutions[resIndex, 1],
+                Screen.fullScreen);
+        }
+        if (Input.GetKeyDown(KeyCode.Alpha1)) ApplyQuality(0);
+        if (Input.GetKeyDown(KeyCode.Alpha2)) ApplyQuality(1);
+        if (Input.GetKeyDown(KeyCode.Alpha3)) ApplyQuality(2);
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (Cursor.lockState == CursorLockMode.Locked)
+                Cursor.lockState = CursorLockMode.None;
+            else
+                Application.Quit();
+        }
         if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
             Cursor.lockState = CursorLockMode.Locked;
+        else if ((Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.E))
+                 && Cursor.lockState == CursorLockMode.Locked)
+            StartShovel();
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             yaw += Input.GetAxis("Mouse X") * 2.2f;
@@ -1898,6 +2310,7 @@ public class ArtSample : MonoBehaviour
             camPos.y = Mathf.Clamp(camPos.y, 0.6f, 9f);
             ApplyCam();
         }
+        UpdateViewShovel();
         // gentle lamp flicker around stored base intensities
         float t = Time.time;
         for (int i = 0; i < warmLights.Count && i < warmBase.Count; i++)
@@ -2082,10 +2495,48 @@ public class ArtSample : MonoBehaviour
     }
 
     // ---- evidence: screenshots -------------------------------------------
+
+    // Registered evidence cameras (01-25) + worst/route in StatsOnly.
+    static readonly (string name, Vector3 pos, Vector3 look)[] Views =
+    {
+        ("01-hero", new Vector3(3.1f, 2.05f, -10.8f), new Vector3(-4.5f, 2.6f, 3f)),
+        ("02-cleared-vs-uncleared", new Vector3(1.8f, 1.7f, -7.5f), new Vector3(-1.2f, 0.25f, 3f)),
+        ("03-house-front", new Vector3(-0.5f, 1.8f, -4.2f), new Vector3(-6.2f, 2.8f, 2.2f)),
+        ("04-roof-snowcap", new Vector3(2.5f, 4.6f, -6.5f), new Vector3(-7.0f, 6.2f, 2.5f)),
+        ("05-shovel-burst", new Vector3(2.6f, 1.55f, -6.2f), new Vector3(0.2f, 0.45f, -2.8f)),
+        ("06-street-depth", new Vector3(0.4f, 2.0f, -13f), new Vector3(-0.6f, 2.2f, 18f)),
+        ("07-window-close", new Vector3(-0.6f, 2.2f, -3.6f), new Vector3(-4.9f, 2.8f, 0.6f)),
+        ("08-pine-close", new Vector3(-2.6f, 1.9f, -12.6f), new Vector3(-6.2f, 3.4f, -8.5f)),
+        ("09-light-pool", new Vector3(2.8f, 1.6f, -3.4f), new Vector3(-3.4f, 0.5f, 2.4f)),
+        ("10-seam-close", new Vector3(0.2f, 1.35f, -5.2f), new Vector3(2.4f, 0.15f, 0.5f)),
+        ("11-seam-close-low", new Vector3(1.9f, 0.55f, -4.6f), new Vector3(1.2f, 0.28f, 1.5f)),
+        ("12-seam-close-left", new Vector3(-0.4f, 0.8f, 6.5f), new Vector3(-2.8f, 0.25f, 0.5f)),
+        ("13-behind-house", new Vector3(-14.2f, 2.7f, 9.8f), new Vector3(-6.9f, 0.7f, 1.4f)),
+        ("14-back-street", new Vector3(-0.6f, 1.7f, 17.5f), new Vector3(2.2f, 0.3f, 6.0f)),
+        ("15-woodpile-close", new Vector3(-1.4f, 1.35f, 7.9f), new Vector3(-3.7f, 0.65f, 4.9f)),
+        ("16-scrape-close", new Vector3(1.5f, 1.15f, -8.6f), new Vector3(-0.8f, 0.1f, -4.2f)),
+        ("17a-burst-dig", new Vector3(2.7f, 1.5f, -6.4f), new Vector3(0.35f, 0.55f, -3.1f)),
+        ("17b-burst-throw", new Vector3(2.7f, 1.5f, -6.4f), new Vector3(0.35f, 0.55f, -3.1f)),
+        ("17c-burst-air", new Vector3(2.7f, 1.5f, -6.4f), new Vector3(0.35f, 0.55f, -3.1f)),
+        ("17d-burst-land", new Vector3(2.7f, 1.5f, -6.4f), new Vector3(0.35f, 0.55f, -3.1f)),
+        ("18-horizon-close", new Vector3(0.5f, 1.9f, -6f), new Vector3(6f, 1.6f, 40f)),
+        ("19-porch-close", new Vector3(1.6f, 2.3f, -3.4f), new Vector3(-4.6f, 3.3f, 2.1f)),
+        ("20-salt-states", new Vector3(1.9f, 2.1f, -8.6f), new Vector3(-0.85f, 0.05f, -4.4f)),
+        ("21-house-model-close", new Vector3(-1.6f, 2.0f, -3.4f), new Vector3(-5.6f, 2.9f, 1.6f)),
+        ("22-pine-model-close", new Vector3(-3.4f, 2.2f, -12.2f), new Vector3(-6.2f, 3.2f, -8.5f)),
+        ("23-props-close", new Vector3(-2.2f, 1.5f, -1.2f), new Vector3(-4.9f, 0.7f, 3.6f)),
+        ("24-fence-drift-close", new Vector3(2.2f, 1.1f, -7.8f), new Vector3(4.4f, 0.55f, -4.6f)),
+        ("25-shovel-before", new Vector3(2.7f, 1.5f, -6.4f), new Vector3(0.35f, 0.55f, -3.1f)),
+        ("26-viewmodel-shovel", new Vector3(0.6f, 1.65f, -6.0f), new Vector3(-0.8f, 0.9f, 2f)),
+        ("27-viewmodel-throw", new Vector3(0.6f, 1.65f, -6.0f), new Vector3(-0.8f, 0.9f, 2f)),
+        ("28-side-window", new Vector3(-0.8f, 2.1f, -4.6f), new Vector3(-5.4f, 2.6f, 1.2f)),
+    };
+
     IEnumerator ShotTour(string dir)
     {
         Directory.CreateDirectory(dir);
-        var views = new (string name, Vector3 pos, Vector3 look)[]
+        var views = Views;
+        if (false) { var unused = new (string name, Vector3 pos, Vector3 look)[]
         {
             ("01-hero", new Vector3(3.1f, 2.05f, -10.8f), new Vector3(-4.5f, 2.6f, 3f)),
             ("02-cleared-vs-uncleared", new Vector3(1.8f, 1.7f, -7.5f), new Vector3(-1.2f, 0.25f, 3f)),
@@ -2120,7 +2571,10 @@ public class ArtSample : MonoBehaviour
             ("23-props-close", new Vector3(-2.2f, 1.5f, -1.2f), new Vector3(-4.9f, 0.7f, 3.6f)),
             ("24-fence-drift-close", new Vector3(2.2f, 1.1f, -7.8f), new Vector3(4.4f, 0.55f, -4.6f)),
             ("25-shovel-before", new Vector3(2.7f, 1.5f, -6.4f), new Vector3(0.35f, 0.55f, -3.1f)),
-        };
+            ("26-viewmodel-shovel", new Vector3(0.6f, 1.65f, -6.0f), new Vector3(-0.8f, 0.9f, 2f)),
+            ("27-viewmodel-throw", new Vector3(0.6f, 1.65f, -6.0f), new Vector3(-0.8f, 0.9f, 2f)),
+            ("28-side-window", new Vector3(-0.8f, 2.1f, -4.6f), new Vector3(-5.4f, 2.6f, 1.2f)),
+        }; }
         // warm up particles / GI
         yield return new WaitForSecondsRealtime(2.5f);
         var args = Environment.GetCommandLineArgs();
@@ -2165,9 +2619,23 @@ public class ArtSample : MonoBehaviour
                     burstMist.Pause(true);
                 }
             }
+            if (v.name == "26-viewmodel-shovel") PoseViewShovel(0.45f);
+            if (v.name == "27-viewmodel-throw")
+            {
+                PoseViewShovel(0.74f);
+                camPos = v.pos; yaw = cam.transform.eulerAngles.y;
+                FireThrow();
+                if (throwSnow != null)
+                {
+                    throwSnow.Simulate(0.30f, true, false, true);
+                    throwSnow.Pause(true);
+                }
+            }
             yield return new WaitForSecondsRealtime(0.55f);
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"{v.name}.png"));
+            if (v.name.StartsWith("2") && viewShovel != null)
+                PoseViewShovel(0f);
             yield return new WaitForSecondsRealtime(0.35f);
         }
         Debug.Log("SAMPLE_SHOTS_OK");
@@ -2211,6 +2679,105 @@ public class ArtSample : MonoBehaviour
         Application.Quit();
     }
 
+
+    // ---- r8-supplement: static merge (draw-call reduction) ---------------
+    // The sample set is fully static except particles, the shovel prop
+    // and light flicker. 949 renderers (incl. ~300 salt-granule/AO decal
+    // quads) with 11 point/spot lights in built-in forward gave SetPass
+    // 735/869 vs the frozen <=350. Merge every static MeshRenderer by
+    // (material, shadow casting, receive shadows, vertex-colour/tangent
+    // attribute presence) into one mesh per group, world transforms
+    // baked. Excluded: shovel prop subtree (animated), SnowField (diag
+    // toggle). Transparent decals merge too (SoftParticle ZWrite Off;
+    // granules/AO barely overlap, order change is not visible).
+    // Geometry accounting (b)/(c) is captured BEFORE merging so the
+    // frozen tris method does not change with batching.
+    readonly List<(Bounds bounds, long tris)> preMergeGeom =
+        new List<(Bounds, long)>();
+    int preMergeRenderers, postMergeRenderers, mergedGroups;
+    readonly Dictionary<string, int> preMergeByShader =
+        new Dictionary<string, int>();
+    int preMergeShadowCasters, preMergeTransparent;
+
+    void MergeStatic()
+    {
+        var groups = new Dictionary<string,
+            (Material mat, UnityEngine.Rendering.ShadowCastingMode cast,
+             bool recv, List<CombineInstance> parts)>();
+        var merged = new List<MeshRenderer>();
+        foreach (var mr in FindObjectsByType<MeshRenderer>(
+                     FindObjectsSortMode.None))
+        {
+            var mf = mr.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) continue;
+            long tris = 0;
+            for (int sm = 0; sm < mf.sharedMesh.subMeshCount; sm++)
+                tris += (long)mf.sharedMesh.GetIndexCount(sm) / 3;
+            preMergeGeom.Add((mr.bounds, tris));
+            preMergeRenderers++;
+            string shader = mr.sharedMaterial != null
+                ? mr.sharedMaterial.shader.name : "(null)";
+            preMergeByShader[shader] =
+                preMergeByShader.TryGetValue(shader, out var n) ? n + 1 : 1;
+            if (mr.shadowCastingMode !=
+                UnityEngine.Rendering.ShadowCastingMode.Off)
+                preMergeShadowCasters++;
+            if (mr.sharedMaterial != null &&
+                mr.sharedMaterial.renderQueue >= 3000)
+                preMergeTransparent++;
+            if (shovelProp != null &&
+                mr.transform.IsChildOf(shovelProp)) continue;
+            if (mr.gameObject.name == "SnowField") continue;
+            if (!mf.sharedMesh.isReadable) continue; // cannot combine
+            var mesh = mf.sharedMesh;
+            bool hasColor = mesh.colors != null && mesh.colors.Length > 0;
+            bool hasTangent = mesh.tangents != null &&
+                              mesh.tangents.Length > 0;
+            var mats = mr.sharedMaterials;
+            for (int sm = 0; sm < mesh.subMeshCount && sm < mats.Length; sm++)
+            {
+                if (mats[sm] == null) continue;
+                string key = mats[sm].GetEntityId() + "|" +
+                    (int)mr.shadowCastingMode + "|" + mr.receiveShadows +
+                    "|" + hasColor + "|" + hasTangent;
+                if (!groups.TryGetValue(key, out var g))
+                {
+                    g = (mats[sm], mr.shadowCastingMode, mr.receiveShadows,
+                         new List<CombineInstance>());
+                    groups[key] = g;
+                }
+                g.parts.Add(new CombineInstance
+                {
+                    mesh = mesh, subMeshIndex = sm,
+                    transform = mr.transform.localToWorldMatrix,
+                });
+            }
+            merged.Add(mr);
+        }
+        var root = new GameObject("MergedStatic").transform;
+        root.SetParent(transform, false);
+        foreach (var g in groups.Values)
+        {
+            var mesh = new Mesh { name = "Merged_" + g.mat.name };
+            mesh.indexFormat =
+                UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.CombineMeshes(g.parts.ToArray(), true, true);
+            var go = new GameObject("Merged_" + g.mat.name);
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = g.mat;
+            mr.shadowCastingMode = g.cast;
+            mr.receiveShadows = g.recv;
+            mergedGroups++;
+        }
+        foreach (var mr in merged) mr.enabled = false;
+        postMergeRenderers = FindObjectsByType<MeshRenderer>(
+            FindObjectsSortMode.None).Length - merged.Count;
+        Debug.Log($"MERGE_STATIC pre={preMergeRenderers} " +
+                  $"groups={mergedGroups} post_active={postMergeRenderers}");
+    }
+
     // ---- evidence: frame times -------------------------------------------
     // Linux-player frame deltas for relative cost only. Formal G7 numbers
     // must come from the WebGL rAF harness (spec 11.8); this run proves the
@@ -2233,9 +2800,36 @@ public class ArtSample : MonoBehaviour
     IEnumerator StatsOnly(string dir)
     {
         Directory.CreateDirectory(dir);
-        SetView(new Vector3(5.6f, 2.0f, -8.5f), new Vector3(-5.5f, 2.8f, 5f));
-        yield return new WaitForSecondsRealtime(1f);
-        yield return new WaitForEndOfFrame();
+        yield return new WaitForSecondsRealtime(1.5f);
+        var sb = new System.Text.StringBuilder(
+            "view,drawcalls,setpass,visible_tris_premerge_bounds\n");
+        var all = new List<(string, Vector3, Vector3)>(Views);
+        all.Add(("worst-view", new Vector3(5.6f, 2.0f, -8.5f),
+                 new Vector3(-5.5f, 2.8f, 5f)));
+        all.Add(("route-start", new Vector3(0.6f, 1.8f, -13f),
+                 new Vector3(-2.5f, 2.0f, -1f)));
+        all.Add(("route-mid", new Vector3(0.6f, 1.8f, 4.5f),
+                 new Vector3(-2.5f, 2.0f, 16.5f)));
+        all.Add(("route-end", new Vector3(0.6f, 1.8f, 22f),
+                 new Vector3(-2.5f, 2.0f, 34f)));
+        foreach (var v in all)
+        {
+            SetView(v.Item2, v.Item3);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForEndOfFrame();
+            var planes = GeometryUtility.CalculateFrustumPlanes(cam);
+            long vis = 0;
+            foreach (var g in preMergeGeom)
+                if (GeometryUtility.TestPlanesAABB(planes, g.bounds))
+                    vis += g.tris;
+            sb.Append(v.Item1).Append(',')
+              .Append(batchRec.Valid ? batchRec.LastValue : -1).Append(',')
+              .Append(setPassRec.Valid ? setPassRec.LastValue : -1)
+              .Append(',').Append(vis).Append('\n');
+        }
+        File.WriteAllText(Path.Combine(dir, "per-view-stats.csv"),
+            sb.ToString());
         WriteStats(dir);
         Debug.Log("SAMPLE_STATS_OK");
         Application.Quit();
@@ -2246,36 +2840,41 @@ public class ArtSample : MonoBehaviour
     {
         long batches = batchRec.Valid ? batchRec.LastValue : -1;
         long setPass = setPassRec.Valid ? setPassRec.LastValue : -1;
-        int renderers = FindObjectsByType<MeshRenderer>(
-            FindObjectsSortMode.None).Length;
         int lights = FindObjectsByType<Light>(FindObjectsSortMode.None).Length;
         long texBytes = 0; int texCount = 0;
+        var texSb = new System.Text.StringBuilder(
+            "name,width,height,format,runtime_bytes\n");
         foreach (var t in Resources.FindObjectsOfTypeAll<Texture>())
         {
-            texBytes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t);
-            texCount++;
+            long b = UnityEngine.Profiling.Profiler
+                .GetRuntimeMemorySizeLong(t);
+            texBytes += b; texCount++;
+            texSb.Append(t.name).Append(',').Append(t.width).Append(',')
+                 .Append(t.height).Append(',')
+                 .Append(t is Texture2D t2 ? t2.format.ToString() : t.GetType().Name)
+                 .Append(',').Append(b).Append('\n');
         }
+        File.WriteAllText(Path.Combine(dir, "textures.csv"), texSb.ToString());
+        // (b)/(c) from pre-merge geometry (frozen method, batching-proof)
         long totalTris = 0;
-        foreach (var mf in FindObjectsByType<MeshFilter>(
-                     FindObjectsSortMode.None))
-            if (mf.sharedMesh != null)
-                for (int sm = 0; sm < mf.sharedMesh.subMeshCount; sm++)
-                    totalTris += (long)mf.sharedMesh.GetIndexCount(sm) / 3;
-        // visible tris at the frozen worst view (frustum test on bounds)
+        foreach (var g in preMergeGeom) totalTris += g.tris;
         SetView(new Vector3(5.6f, 2.0f, -8.5f), new Vector3(-5.5f, 2.8f, 5f));
         var planes = GeometryUtility.CalculateFrustumPlanes(cam);
         long visibleTris = 0;
-        foreach (var mr in FindObjectsByType<MeshRenderer>(
-                     FindObjectsSortMode.None))
-        {
-            if (!GeometryUtility.TestPlanesAABB(planes, mr.bounds)) continue;
-            var mf = mr.GetComponent<MeshFilter>();
-            if (mf != null && mf.sharedMesh != null)
-                for (int sm = 0; sm < mf.sharedMesh.subMeshCount; sm++)
-                    visibleTris += (long)mf.sharedMesh.GetIndexCount(sm) / 3;
-        }
+        foreach (var g in preMergeGeom)
+            if (GeometryUtility.TestPlanesAABB(planes, g.bounds))
+                visibleTris += g.tris;
+        var shaderSb = new System.Text.StringBuilder();
+        foreach (var kv in preMergeByShader)
+            shaderSb.Append($"premerge_renderers_by_shader[{kv.Key}]={kv.Value}\n");
         File.WriteAllText(Path.Combine(dir, "stats.txt"),
-            $"renderer_count={renderers}\nlight_count={lights}\n" +
+            $"renderer_count_premerge={preMergeRenderers}\n" +
+            $"renderer_count_postmerge_active={postMergeRenderers}\n" +
+            $"merged_groups={mergedGroups}\n" +
+            $"premerge_shadow_casters={preMergeShadowCasters}\n" +
+            $"premerge_transparent_renderers={preMergeTransparent}\n" +
+            shaderSb.ToString() +
+            $"light_count={lights}\n" +
             $"scene_tris_per_instance_sum={totalTris}\n" +
             $"visible_tris_worst_view_frustum={visibleTris}\n" +
             $"drawcalls_last_frame={batches}\nsetpass_last_frame={setPass}\n" +
