@@ -1,0 +1,13 @@
+r8-model per-view stats (supplement, roundtable id741)
+build_hash_prefix=77d2d23056f2
+source_commit=9bb8b78e6b9cb527b18227c8bd1ffa8fb2078cb5
+device=llvmpipe (LLVM 20.1.2, 256 bits) software rendering, OpenGLCore, 1920x1080, Unity 6000.7.1f1, no browser
+
+measured points (only these two exist; do not extrapolate):
+perf_end_frame drawcalls=1812 setpass=735 renderer_count=949 light_count=12 scene_tris_per_instance_sum=247312 visible_tris_worst_view_frustum=163012 texture_count=51 texture_memory_bytes=161937549 source=77d2d23056f2_stats.txt
+worst_view pos=(5.6,2.0,-8.5) look=(-5.5,2.8,5.0) drawcalls=1945 setpass=869 source=77d2d23056f2_g7_perf.log draw_calls line only; raw stats.txt for this run NOT in repo (gap)
+
+per screenshot view 01-25 drawcalls/setpass/visible_tris: NOT MEASURED (gap, all views unjudged)
+reason: WriteStats runs only at perf end and StatsOnly(worst); ShotTour records no per-view stats
+fix: rerun Unity Linux player, record ProfilerRecorder draw/setpass + frustum visible tris after WaitForEndOfFrame at each ShotTour view, write CSV; include worst stats raw file
+threshold: SetPass <=350 (ART-BIBLE sample street view); 735 and 869 both FAIL

@@ -48,3 +48,8 @@ f5bfea837b397fdeeb57fd77a28f24fceaca8757c46a0eb95c7ada612cb57192  77d2d23056f2_c
 1ed66c8999d0907b2b9a073f9873ca566464e828c7c1df7917504aeb17c2e74d  77d2d23056f2_sidebyside-03-house-front.png
 2f1b611e10d36db12c1a8356e8dbdaa33198b019c53c579cf855605fc83a61fb  77d2d23056f2_sidebyside-08-pine-close.png
 df5e86aa216f5d7097779847acc784b985c1e4d315d0831fa80783aadd2103ea  77d2d23056f2_sidebyside-15-woodpile-close.png
+commit_source=9bb8b78e6b9cb527b18227c8bd1ffa8fb2078cb5
+commit_parent=ae9cc0963eee0c183468375d61a62eb23db4b055
+commit_tree=615180b575f5a62803aaa42d3b0fa3048a802840
+commit_local_build=c9b52befc42b6f3633d77e3839a77771afdc5b53 (same tree as commit_source, diff empty)
+commit_note=evidence above first entered repo at commit_source; supplement commit is a descendant of commit_source adding docs only, build still corresponds to commit_source tree (see docs/R8-SUPPLEMENT.md section 1)
