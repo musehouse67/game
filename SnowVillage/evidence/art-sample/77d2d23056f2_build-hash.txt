@@ -1,0 +1,4 @@
+wasm sha256: 77d2d23056f2e6e5ff5611b298dde07d014eacf6bbea3a0d02ef3b3f95c6eab2
+build hash prefix: 77d2d23056f2
+webgl total bytes: 12417379
+iteration: r8-model

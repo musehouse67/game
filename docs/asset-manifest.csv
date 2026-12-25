@@ -2,7 +2,7 @@ asset,file,source_url,download_date,license_url,bytes,resolution
 ACES (self-made),ArtSample/ACES.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1358,"shader (self-made, no third-party license)"
 Foliage (self-made),ArtSample/Foliage.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1370,"shader (self-made, no third-party license)"
 Glow (self-made),ArtSample/Glow.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1498,"shader (self-made, no third-party license)"
-PBR (self-made),ArtSample/PBR.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,4560,"shader (self-made, no third-party license)"
+PBR (self-made),ArtSample/PBR.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,4601,"shader (self-made, no third-party license)"
 SkyEquirect (self-made),ArtSample/SkyEquirect.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1490,"shader (self-made, no third-party license)"
 SoftParticle (self-made),ArtSample/SoftParticle.shader,https://github.com/musehouse67/game,2026-12-24,https://github.com/musehouse67/game,1209,"shader (self-made, no third-party license)"
 cobblestone_05,ArtSample/cobblestone_05_diff.jpg,https://polyhaven.com/a/cobblestone_05,2026-12-24,https://polyhaven.com/license,214338,1024
@@ -23,3 +23,19 @@ wood_plank_wall,ArtSample/wood_plank_wall_nor_gl.jpg,https://polyhaven.com/a/woo
 wood_plank_wall,ArtSample/wood_plank_wall_rough.jpg,https://polyhaven.com/a/wood_plank_wall,2026-12-24,https://polyhaven.com/license,15781,512
 "Noto Sans CJK TC Bold (subset, 678 glyphs)",SnowFont.ttf,https://github.com/notofonts/noto-cjk,2026-12-22,https://scripts.sil.org/OFL,121092,font subset
 SnowVertexColor (self-made),SnowVertexColor.shader,https://github.com/musehouse67/game,2026-12-22,https://github.com/musehouse67/game,701,"shader (self-made, no third-party license)"
+barrel (self-made Blender mesh),ArtSample/Models/barrel.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,49244,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+crate (self-made Blender mesh),ArtSample/Models/crate.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,30844,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+drift_a (self-made Blender mesh),ArtSample/Models/drift_a.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,27388,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+drift_b (self-made Blender mesh),ArtSample/Models/drift_b.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,27484,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+drift_c (self-made Blender mesh),ArtSample/Models/drift_c.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,27500,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+fence_bay (self-made Blender mesh),ArtSample/Models/fence_bay.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,47196,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+house (self-made Blender mesh),ArtSample/Models/house.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,421468,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+lamppost (self-made Blender mesh),ArtSample/Models/lamppost.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,36300,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+pine_a (self-made Blender mesh),ArtSample/Models/pine_a.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,247452,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+pine_b (self-made Blender mesh),ArtSample/Models/pine_b.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,232972,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+pine_c (self-made Blender mesh),ArtSample/Models/pine_c.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,243052,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+pine_low (self-made Blender mesh),ArtSample/Models/pine_low.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,116188,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+rock_a (self-made Blender mesh),ArtSample/Models/rock_a.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,22444,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+rock_b (self-made Blender mesh),ArtSample/Models/rock_b.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,22476,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+sled (self-made Blender mesh),ArtSample/Models/sled.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,35004,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"
+woodpile (self-made Blender mesh),ArtSample/Models/woodpile.fbx,https://github.com/musehouse67/game,2026-12-25,https://github.com/musehouse67/game,70140,"FBX authored mesh (self-made, tools/blender/build_r8_models.py)"

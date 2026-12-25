@@ -81,6 +81,10 @@ public static class ArtSampleBuild
         PlayerSettings.WebGL.decompressionFallback = true;
         PlayerSettings.WebGL.initialMemorySize = 256;
         PlayerSettings.WebGL.template = "APPLICATION:Minimal";
+        // r8: authored models pushed WebGL to 14.44MB; high managed
+        // stripping to stay under the frozen 14MB budget.
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.WebGL,
+            ManagedStrippingLevel.High);
         BuildSample(BuildTarget.WebGL, "Builds/SampleWebGL");
         WriteFullscreenPage("Builds/SampleWebGL/index.html");
         Debug.Log("SAMPLE_WEBGL_PAGE_OK");
