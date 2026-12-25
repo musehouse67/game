@@ -1,0 +1,19 @@
+hidden props: 1H_Sword_Offhand,Badge_Shield,Rectangle_Shield,Round_Shield,Spike_Shield,1H_Sword,2H_Sword
+avatar=NULL
+walk clip=Walking_A len=1.066667
+dig clip=Dig len=4.666667
+walk humanMotion=False hasRootCurves=False
+dig humanMotion=False hasRootCurves=False
+dig binding paths sample: Rig_Medium | Rig_Medium/root | Rig_Medium/root/hips | Rig_Medium/root/hips/spine | Rig_Medium/root/hips/spine/chest | Rig_Medium/root/hips/spine/chest/upperarm.l | Rig_Medium/root/hips/spine/chest/upperarm.l/lowerarm.l | Rig_Medium/root/hips/spine/chest/upperarm.l/lowerarm.l/wrist.l
+knight hierarchy sample: Knight(Clone) | Knight(Clone)/Knight_ArmLeft | Knight(Clone)/Knight_ArmRight | Knight(Clone)/Knight_Body | Knight(Clone)/Knight_Head | Knight(Clone)/Knight_LegLeft | Knight(Clone)/Knight_LegRight | Knight(Clone)/Rig | Knight(Clone)/Rig/root | Knight(Clone)/Rig/root/control-toe-roll.l | Knight(Clone)/Rig/root/control-toe-roll.l/control-heel-roll.l | Knight(Clone)/Rig/root/control-toe-roll.l/control-heel-roll.l/control-foot-roll.l
+rig child renamed to Rig_Medium=True
+3585189_rig2_walk_t00.png state=Walk clip=Walking_A t=0.000s frac=0 hipsWorld=(0.000, 0.223, 0.000) rootWorld=(0.000, 0.000, 0.000) knightPos=(0.000, 0.000, 0.000)
+3585189_rig2_walk_t25.png state=Walk clip=Walking_A t=0.267s frac=0.25 hipsWorld=(0.000, 0.236, 0.000) rootWorld=(0.000, 0.000, 0.000) knightPos=(0.000, 0.000, 0.000)
+3585189_rig2_walk_t50.png state=Walk clip=Walking_A t=0.533s frac=0.5 hipsWorld=(0.000, 0.223, 0.000) rootWorld=(0.000, 0.000, 0.000) knightPos=(0.000, 0.000, 0.000)
+3585189_rig2_walk_t75.png state=Walk clip=Walking_A t=0.800s frac=0.75 hipsWorld=(0.000, 0.236, 0.000) rootWorld=(0.000, 0.000, 0.000) knightPos=(0.000, 0.000, 0.000)
+rootMotion walk (sampled hips/root world, scale 0.62): hipsDelta=(0.000, 0.000, 0.000) rootDelta=(0.000, 0.000, 0.000) over 1.067s
+3585189_rig2_dig_1_windup.png state=Dig clip=Dig t=0.467s frac=0.1 hipsWorld=(0.015, 0.216, 0.000) rootWorld=(0.000, 0.000, 0.000) knightPos=(0.000, 0.000, 0.000)
+3585189_rig2_dig_2_digin.png state=Dig clip=Dig t=1.633s frac=0.35 hipsWorld=(0.000, 0.234, 0.000) rootWorld=(0.000, 0.000, 0.000) knightPos=(0.000, 0.000, 0.000)
+3585189_rig2_dig_3_lift.png state=Dig clip=Dig t=2.800s frac=0.6 hipsWorld=(0.005, 0.225, 0.000) rootWorld=(0.000, 0.000, 0.000) knightPos=(0.000, 0.000, 0.000)
+3585189_rig2_dig_4_dump.png state=Dig clip=Dig t=3.967s frac=0.85 hipsWorld=(0.021, 0.202, 0.000) rootWorld=(0.000, 0.000, 0.000) knightPos=(0.000, 0.000, 0.000)
+rootMotion dig (sampled hips/root world, scale 0.62): hipsDelta=(0.000, 0.000, 0.000) rootDelta=(0.000, 0.000, 0.000) over 4.667s
