@@ -1,0 +1,12 @@
+A house bounds center=(-1.00, 2.21, 4.00) size=(4.00, 4.52, 4.00)
+A tree bounds center=(3.18, 3.42, 3.29) size=(4.94, 7.32, 4.54)
+tools clips: Work_B,Sawing,Work_A,Hammering,Holding_B,Dig,Working_B,Fishing_Tug,Fishing_Catch,Working_A,Fishing_Bite,Work_C,Fishing_Idle,Fishing_Cast,Holding_C,Chopping,Lockpick,Digging,Fishing_Struggling,Working_C,Fishing_Reeling,Pickaxe,Saw,Lockpicking,Chop,Pickaxing,Holding_A,T-Pose,Hammer
+A pose clip=Dig t=1.633333
+B house bounds center=(-1.00, 2.33, 3.79) size=(3.96, 4.65, 4.27)
+B tree bounds center=(3.54, 1.96, 3.29) size=(2.60, 4.67, 2.00)
+tools clips: Work_B,Sawing,Work_A,Hammering,Holding_B,Dig,Working_B,Fishing_Tug,Fishing_Catch,Working_A,Fishing_Bite,Work_C,Fishing_Idle,Fishing_Cast,Holding_C,Chopping,Lockpick,Digging,Fishing_Struggling,Working_C,Fishing_Reeling,Pickaxe,Saw,Lockpicking,Chop,Pickaxing,Holding_A,T-Pose,Hammer
+B pose clip=Dig t=1.633333
+knight bones: Knight(Clone),Knight_ArmLeft,Knight_ArmRight,Knight_Body,Knight_Head,Knight_LegLeft,Knight_LegRight,Rig,root,control-toe-roll.l,control-heel-roll.l,control-foot-roll.l,heelIK.l,IK-foot.l,IK-toe.l,control-toe-roll.r,control-heel-roll.r,control-foot-roll.r,heelIK.r,IK-foot.r,IK-toe.r,elbowIK.l,elbowIK.r,handIK.l,handIK.r,hips,spine,chest,head,Knight_Helmet,Knight_Cape,upperarm.l,lowerarm.l,wrist.l,hand.l,handslot.l,1H_Sword_Offhand,Badge_Shield,Rectangle_Shield,Round_Shield,Spike_Shield,upperarm.r,lowerarm.r,wrist.r,hand.r,handslot.r,1H_Sword,2H_Sword,upperleg.l,lowerleg.l,foot.l,toes.l,upperleg.r,lowerleg.r,foot.r,toes.r,kneeIK.l,kneeIK.r
+knight bounds size=(1.67, 1.63, 1.60) center=(-0.03, 0.71, 0.44)
+movement clips: Running_A,Walking_C,Walking_A,Jump_Idle,Walking_B,Running_B,Jump_Full_Long,Jump_Start,T-Pose,Jump_Land,Jump_Full_Short
+dig clip=Dig length=4.666667
