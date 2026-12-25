@@ -1,0 +1,13 @@
+renderer_count=949
+light_count=12
+scene_tris_per_instance_sum=247312
+visible_tris_worst_view_frustum=163012
+drawcalls_last_frame=1812
+setpass_last_frame=735
+texture_count=51
+texture_memory_bytes=161937549
+screen=1920x1080
+graphics_device=llvmpipe (LLVM 20.1.2, 256 bits)
+graphics_api=OpenGLCore
+os=Linux 7.0 Ubuntu 24.04 64bit
+unity=6000.7.1f1

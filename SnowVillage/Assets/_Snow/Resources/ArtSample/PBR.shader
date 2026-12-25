@@ -24,6 +24,7 @@ Shader "SnowVillage/PBR"
         Cull [_Cull]
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows vertex:vert
+        #pragma multi_compile_instancing
         #pragma target 3.0
         sampler2D _MainTex, _BumpMap, _RoughTex, _EmissionTex;
         fixed4 _Color, _EmissionColor;

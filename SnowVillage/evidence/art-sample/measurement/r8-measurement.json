@@ -1,0 +1,204 @@
+{
+ "config_sha256": "3b4ecc3fcf1d6ff17f47c92285e953e3c2abd88069c9bd26e2442680b6340911",
+ "roi": {
+  "pairs": [
+   {
+    "name": "pair-A-foreground-16",
+    "mean_Y_diff": 93.11243378282826,
+    "median_Y_diff": 93.3734,
+    "dRB_mean": 23.4775,
+    "dRB_median": 22.0,
+    "pass": true
+   },
+   {
+    "name": "pair-B-foreground-02",
+    "mean_Y_diff": 64.39487603174604,
+    "median_Y_diff": 68.2582,
+    "dRB_mean": 45.797442680776015,
+    "dRB_median": 47.0,
+    "pass": true
+   }
+  ],
+  "pass": true,
+  "note": "worst pair judges; <2 pairs cannot pass"
+ },
+ "michelson": {
+  "lines": [
+   {
+    "name": "m-far-02-y700",
+    "platform_means": [
+     47.4163375,
+     102.2089125
+    ],
+    "C": 0.36619871980163776,
+    "pass": true
+   },
+   {
+    "name": "m-mid-02-y800",
+    "platform_means": [
+     24.645865625,
+     79.4591125
+    ],
+    "C": 0.5265189798050304,
+    "pass": true
+   },
+   {
+    "name": "m-near-02-y900",
+    "platform_means": [
+     30.734740625,
+     89.584090625
+    ],
+    "C": 0.48911171583542123,
+    "pass": true
+   }
+  ],
+  "platform_widths": [
+   64
+  ],
+  "michelson_inner_edge_offsets": [
+   8
+  ],
+  "pass": true,
+  "note": "minimum C judges; <3 lines or width/offset drift cannot pass"
+ },
+ "seam": {
+  "lines": [
+   {
+    "name": "seam-1-right-bank-10",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 56.226,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 58.72859999999999,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 55.2982,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 61.724599999999995,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   },
+   {
+    "name": "seam-2-left-bank-12",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 47.1352,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 45.3478,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 46.2074,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 45.4862,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   },
+   {
+    "name": "seam-3-right-bank-16",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 58.3664,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 92.05239999999999,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 28.080199999999998,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 96.1206,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   }
+  ],
+  "platform_widths": [
+   32
+  ],
+  "inner_edge_offsets_px": [
+   16,
+   32
+  ],
+  "pass": true,
+  "note": "worst line judges; primary 16 + sensitivity 32 both must pass (id556)"
+ },
+ "overall_pass": true
+}

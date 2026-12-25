@@ -1,0 +1,137 @@
+{
+ "note": "r7 measurement config (roundtable id619+620 frozen list), registered and pushed BEFORE any r7 screenshot. Script: main e7e5b26 tools/r6-measure.py sha256 9c0104bc556c5f07ca4924bc15d0125f2ececf3a7ac560168bd96fd2991ed417. Image names are plain view names; rerun from a directory containing symlinks/copies of the evidence PNGs under these names.",
+ "registration_rationale": "Michelson lines cross the right bank of the cleared path in view 02 (the cleared-vs-uncleared verdict view; the boundary the player walks along and crosses to reach the snow) at three evenly spaced depths y=700/800/900. boundary_at sits at the bank foot (where the cleared strip ends and snow begins rising), located from the r6 image row profiles, not from brightness extrema. Seam lines follow path bank edges: seam-1 view10 right bank (A5 seam view, kept from r6, end shortened y1065->1020 so all four black-dot groups fit), seam-2 view12 left bank (kept, end shortened), seam-3 re-registered from view14 to view16 right bank because the r6 view14 centreline ran through shadow/road (frac 0.210/0.337); shadow strength also reduced in scene. All line endpoints y<=1020; geometry checked at registration: every black-dot group (2 sides x offsets 16/32, width 32) and both Michelson platform windows (offset 8 width 64) fit inside 1920x1080, verified by running the signed script on the r6 PNGs (no unmeasured groups).",
+ "precheck_on_r6_pngs_actual_windows": "Signed script run on r6 PNGs (42f6abf4cc73) with this exact config, full output in evidence measurement/r7-config-precheck-on-r6.json: Michelson m-far means 33.37/82.27 C=0.423 ratio2.47; m-mid 32.68/60.97 C=0.302 ratio1.87; m-near 16.76/88.06 C=0.680 ratio5.25. Seam-1 frac 0.033-0.038 FAIL on r6 (single 21-24px shadow run), seam-2 pass (0.005-0.017), seam-3 pass (0.0). ROI pass same as r6. Scene fixes applied before r7 shots per id620 disposition order (fix boundary lighting/shadow first, do not move lines): bank transition narrowed 0.92m->0.40m, ridge foot pushed off path edge, shadowStrength 0.88->0.74, cleared cobble darker/less sky wash, snow drift brighter, chunk size reduced for conservation. Lines will not be moved after seeing r7 results; failures reported as failures.",
+ "superseded_r6_lines": "r6 michelson m1/m2/m3 (view10 diagonal, C=0.090/0.100/0.018) and seam-3 view14 retained in r6 evidence pack (42f6abf4cc73) marked superseded here: m1-m3 crossed only shadowed ridge slope, never reaching cleared/uncleared platform contrast (id614); seam-3 centreline through shadow/road. New lines do not retroactively change the r6 overall FAIL / no-merge verdict.",
+ "roi_pairs": [
+  {
+   "name": "pair-A-foreground-16",
+   "image": "16-scrape-close.png",
+   "cleared": [
+    90,
+    810,
+    330,
+    240
+   ],
+   "uncleared": [
+    1290,
+    810,
+    330,
+    240
+   ]
+  },
+  {
+   "name": "pair-B-foreground-02",
+   "image": "02-cleared-vs-uncleared.png",
+   "cleared": [
+    270,
+    840,
+    270,
+    210
+   ],
+   "uncleared": [
+    1275,
+    810,
+    270,
+    210
+   ]
+  }
+ ],
+ "michelson_lines": [
+  {
+   "name": "m-far-02-y700",
+   "image": "02-cleared-vs-uncleared.png",
+   "start": [
+    850,
+    700
+   ],
+   "end": [
+    1200,
+    700
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "m-mid-02-y800",
+   "image": "02-cleared-vs-uncleared.png",
+   "start": [
+    710,
+    800
+   ],
+   "end": [
+    1060,
+    800
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "m-near-02-y900",
+   "image": "02-cleared-vs-uncleared.png",
+   "start": [
+    640,
+    900
+   ],
+   "end": [
+    990,
+    900
+   ],
+   "boundary_at": 175,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  }
+ ],
+ "seam_lines": [
+  {
+   "name": "seam-1-right-bank-10",
+   "image": "10-seam-close.png",
+   "start": [
+    660,
+    435
+   ],
+   "end": [
+    900,
+    1020
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  },
+  {
+   "name": "seam-2-left-bank-12",
+   "image": "12-seam-close-left.png",
+   "start": [
+    495,
+    510
+   ],
+   "end": [
+    225,
+    1020
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  },
+  {
+   "name": "seam-3-right-bank-16",
+   "image": "16-scrape-close.png",
+   "start": [
+    1250,
+    550
+   ],
+   "end": [
+    770,
+    1020
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  }
+ ]
+}

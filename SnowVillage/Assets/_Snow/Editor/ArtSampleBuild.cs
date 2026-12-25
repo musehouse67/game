@@ -55,6 +55,8 @@ public static class ArtSampleBuild
         PlayerSettings.productName = "SnowVillage";
         PlayerSettings.defaultScreenWidth = 1600;
         PlayerSettings.defaultScreenHeight = 900;
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        PlayerSettings.resizableWindow = true;
         PlayerSettings.runInBackground = true;
         var opts = new BuildPlayerOptions
         {
@@ -75,12 +77,30 @@ public static class ArtSampleBuild
     public static void BuildSampleLinux() =>
         BuildSample(BuildTarget.StandaloneLinux64, "Builds/SampleLinux/SnowVillageSample.x86_64");
 
+    public static void BuildSampleWindows()
+    {
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone,
+            ScriptingImplementation.Mono2x);
+        BuildSample(BuildTarget.StandaloneWindows64,
+            "Builds/SampleWindows/SnowVillage.exe");
+    }
+
+    public static void BuildSampleBoth()
+    {
+        BuildSampleLinux();
+        BuildSampleWindows();
+    }
+
     public static void BuildSampleWebGL()
     {
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
         PlayerSettings.WebGL.decompressionFallback = true;
         PlayerSettings.WebGL.initialMemorySize = 256;
         PlayerSettings.WebGL.template = "APPLICATION:Minimal";
+        // r8: authored models pushed WebGL to 14.44MB; high managed
+        // stripping to stay under the frozen 14MB budget.
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.WebGL,
+            ManagedStrippingLevel.High);
         BuildSample(BuildTarget.WebGL, "Builds/SampleWebGL");
         WriteFullscreenPage("Builds/SampleWebGL/index.html");
         Debug.Log("SAMPLE_WEBGL_PAGE_OK");

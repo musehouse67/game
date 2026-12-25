@@ -37,7 +37,7 @@ SnowFont.ttf 已追溯（見下）；機器可查版 `docs/asset-manifest.csv`
 | wood_plank_wall_nor_gl.jpg | wood_plank_wall | https://polyhaven.com/a/wood_plank_wall | 2026-12-24 | CC0 https://polyhaven.com/license | 683,480 | 36,918 | 512 | 1.0m | 512 px/m |
 | wood_plank_wall_rough.jpg | wood_plank_wall | https://polyhaven.com/a/wood_plank_wall | 2026-12-24 | CC0 https://polyhaven.com/license | 384,348 | 15,781 | 512 | 1.0m | 512 px/m |
 
-合計入庫 bytes（第三方）：2,344,962（移除 winter_river 1,207,322 後重算；預算 ≤4,000,000，見 ART-BIBLE.md）
+合計入庫 bytes（Poly Haven 16 檔）：2,344,962；第三方含 SnowFont 121,092 合計 2,466,054（r4 標籤修正，圓桌 id 324；預算 ≤4,000,000，見 ART-BIBLE.md）
 
 ## HDRI 用途與強度
 

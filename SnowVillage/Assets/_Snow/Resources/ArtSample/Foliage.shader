@@ -31,7 +31,7 @@ Shader "SnowVillage/Foliage"
             o.Alpha = c.a;
             // r3 A12 wrap fill: sky bounce so backlit needles keep
             // blue-green detail instead of a black silhouette.
-            o.Emission = c.rgb * fixed3(0.17, 0.23, 0.30);
+            o.Emission = c.rgb * fixed3(0.44, 0.54, 0.60); // r6 A12 wrap fill up
         }
         ENDCG
     }

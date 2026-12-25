@@ -1,0 +1,44 @@
+G7 perf log (spec 11.8 checklist, all fields filled with measured/stated values)
+measurement_environment=headless VM, xvfb software rendering (llvmpipe, no GPU), Linux player frame deltas on realtime clock; this is NOT target-device WebGL measurement and must not be read as G7 pass/fail on target hardware; G7 target-device verdict PENDING
+build_commit=77d2d23056f2 (wasm sha256 77d2d23056f2e6e5ff5611b298dde07d014eacf6bbea3a0d02ef3b3f95c6eab2; base main e7e5b26, branch feat/fatmonkey-art-sample-r4, start head 92ec6fa2, config commit 0440066, iteration r8-model)
+unity_version=6000.7.1f1
+target_device=headless Linux VM (1.5 shared vCPU, 6GiB RAM), no GPU; formal G7 still requires target device browser run avg>=50fps p95<=25ms
+os_browser=Linux VM + xvfb; no browser in this run (WebGL page harness ?perf=route|worst built and ready for target device)
+graphics_backend=OpenGL via llvmpipe software rasterizer (Linux player); WebGL2 on target device pending
+gpu=llvmpipe (software, no physical GPU)
+power=VM mains power, no battery
+device_hot=no (VM, no thermal sensor; runs back-to-back route then worst)
+resolution=1920x1080 CSS=backing store, DPR=1 (xvfb screen 1920x1080)
+fullscreen=no, pointer_lock=no (headless Linux player; fullscreen page check pending target device)
+refresh_rate=xvfb virtual display, no physical refresh; vsync forced off in perf mode
+vsync=off (QualitySettings.vSyncCount=0, targetFrameRate=-1 in perf run)
+quality_preset=sample default (built-in RP, no preset switch)
+shadows_aa=soft shadows distance 60m 2 cascades, MSAA 4x
+particles_post=snowfall+smoke+shovel burst+mist on; ACES tonemap+vignette+threshold bloom on; fog Exp2 0.0115; lamp light shafts on
+scene=ArtSample r8-model authored Blender meshes, r7 layout unchanged, not expanded map; scene_tris_per_instance_sum=247312 visible_tris_worst_view=163012 snowfield_tris=18630
+snow_cells=0 SnowGrid cells (static sample set, no SnowGrid simulation)
+cleared_ratio=fixed set dressing (cleared path vs uncleared snow static contrast)
+npc_state=no NPCs, no automation in sample scene
+npc_seed=seed 42 placement, per-pine seeds 1000+i (deterministic set)
+state_freeze=static scene; only particles/flicker animate, no state drift during measurement
+route=ArtSample.MoveRoute route z -13->22 look (-2.5,2,z+12); worst static (5.6,2,-8.5)->(-5.5,2.8,5); warmup 10s + measure 60s x3 each, median reported, all runs in g7-runs/
+cold_cache_bytes=12417379 (WebGL build total bytes on disk, brotli .unityweb; transfer bytes on target device pending)
+decompressed_bytes=12417379 (same on-disk total; decompressed wasm+data measured on target device pending)
+first_interactive_s=not measured headless (no browser); pending target device cold-cache run
+cold_cache_method=not applicable headless; target device run must state cache clear method
+texture_memory=161937549 bytes snapshot at end of perf run, source Profiler.GetRuntimeMemorySizeLong over 51 textures (peak not sampled headless)
+draw_calls=1812 ProfilerRecorder Render Draw Calls Count last frame at perf end (setpass=735, includes shadow pass; worst-view stats run drawcalls=1945 setpass=869; renderer_count=949 vs r7 1487)
+fullscreen_check=not run headless (no browser); pending target device after measurement groups per spec 11.8
+route_median_run=1 route_spread_pct=0
+worst_median_run=1 worst_spread_pct=0
+claimed_metrics_route_median: avg_fps=0.08 p95_frame_ms=15781.36 one_pct_low_fps=0.06 hitch_gt50ms=5 hitch_gt100ms=5 frames=5
+avg_fps=0.08
+p95_frame_ms=15781.36
+one_pct_low_fps=0.06
+hitch_gt50ms=5
+hitch_gt100ms=5
+worst_avg_fps=0.08
+worst_p95_frame_ms=15781.36
+worst_one_pct_low_fps=0.06
+worst_hitch_gt50ms=5
+worst_hitch_gt100ms=5

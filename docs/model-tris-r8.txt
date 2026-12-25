@@ -1,0 +1,16 @@
+house 14230
+pine_a 5834
+pine_b 5454
+pine_c 5734
+drift_a 450
+drift_b 450
+drift_c 450
+fence_bay 920
+barrel 1352
+crate 364
+lamppost 406
+woodpile 1944
+rock_a 100
+rock_b 100
+sled 440
+pine_low 2540

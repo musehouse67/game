@@ -1,0 +1,134 @@
+{
+ "note": "r6 measurement config in tools/r6-measure.py schema (main e7e5b26, script head 95bc7c2). Coordinates identical to docs/measurement/r6-measurement-config.json registered in config commit 61f8898 before any r6 screenshot; this file only converts format. Image names are plain view names; rerun from a directory containing symlinks/copies of the evidence PNGs under these names.",
+ "roi_pairs": [
+  {
+   "name": "pair-A-foreground-16",
+   "image": "16-scrape-close.png",
+   "cleared": [
+    90,
+    810,
+    330,
+    240
+   ],
+   "uncleared": [
+    1290,
+    810,
+    330,
+    240
+   ]
+  },
+  {
+   "name": "pair-B-foreground-02",
+   "image": "02-cleared-vs-uncleared.png",
+   "cleared": [
+    270,
+    840,
+    270,
+    210
+   ],
+   "uncleared": [
+    1275,
+    810,
+    270,
+    210
+   ]
+  }
+ ],
+ "michelson_lines": [
+  {
+   "name": "m1",
+   "image": "10-seam-close.png",
+   "start": [
+    568,
+    608
+   ],
+   "end": [
+    832,
+    512
+   ],
+   "boundary_at": 140,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "m2",
+   "image": "10-seam-close.png",
+   "start": [
+    658,
+    788
+   ],
+   "end": [
+    922,
+    692
+   ],
+   "boundary_at": 140,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  },
+  {
+   "name": "m3",
+   "image": "10-seam-close.png",
+   "start": [
+    748,
+    968
+   ],
+   "end": [
+    1012,
+    872
+   ],
+   "boundary_at": 140,
+   "michelson_platform_width_px": 64,
+   "michelson_inner_edge_offset_px": 8
+  }
+ ],
+ "seam_lines": [
+  {
+   "name": "seam-1-right-edge-10",
+   "image": "10-seam-close.png",
+   "start": [
+    660,
+    435
+   ],
+   "end": [
+    915,
+    1065
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  },
+  {
+   "name": "seam-2-left-edge-12",
+   "image": "12-seam-close-left.png",
+   "start": [
+    495,
+    510
+   ],
+   "end": [
+    210,
+    1065
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  },
+  {
+   "name": "seam-3-left-edge-14",
+   "image": "14-back-street.png",
+   "start": [
+    1140,
+    495
+   ],
+   "end": [
+    855,
+    1065
+   ],
+   "blackdot_platform_width_px": 32,
+   "blackdot_inner_edge_offset_px": 16,
+   "blackdot_sensitivity_inner_edge_offset_px": 32,
+   "sampling_side": "both"
+  }
+ ]
+}

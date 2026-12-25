@@ -1,0 +1,256 @@
+{
+ "config_sha256": "3b4ecc3fcf1d6ff17f47c92285e953e3c2abd88069c9bd26e2442680b6340911",
+ "roi": {
+  "pairs": [
+   {
+    "name": "pair-A-foreground-16",
+    "mean_Y_diff": 88.82534127777777,
+    "median_Y_diff": 89.34939999999999,
+    "dRB_mean": 10.186085858585859,
+    "dRB_median": 9.0,
+    "pass": true
+   },
+   {
+    "name": "pair-B-foreground-02",
+    "mean_Y_diff": 66.52488793298059,
+    "median_Y_diff": 69.515,
+    "dRB_mean": 19.53638447971781,
+    "dRB_median": 21.0,
+    "pass": true
+   }
+  ],
+  "pass": true,
+  "note": "worst pair judges; <2 pairs cannot pass"
+ },
+ "michelson": {
+  "lines": [
+   {
+    "name": "m-far-02-y700",
+    "platform_means": [
+     33.37045625,
+     82.265771875
+    ],
+    "C": 0.4228373444708464,
+    "pass": true
+   },
+   {
+    "name": "m-mid-02-y800",
+    "platform_means": [
+     32.682643750000004,
+     60.965159375
+    ],
+    "C": 0.30200938709954384,
+    "pass": true
+   },
+   {
+    "name": "m-near-02-y900",
+    "platform_means": [
+     16.758834375,
+     88.05605312499999
+    ],
+    "C": 0.6802203432217583,
+    "pass": true
+   }
+  ],
+  "platform_widths": [
+   64
+  ],
+  "michelson_inner_edge_offsets": [
+   8
+  ],
+  "pass": true,
+  "note": "minimum C judges; <3 lines or width/offset drift cannot pass"
+ },
+ "seam": {
+  "lines": [
+   {
+    "name": "seam-1-right-bank-10",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 62.981399999999994,
+      "runs": [
+       [
+        423,
+        24
+       ]
+      ],
+      "black_frac": 0.037914691943127965,
+      "spacing_CV": null,
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 62.62839999999999,
+      "runs": [
+       [
+        426,
+        21
+       ]
+      ],
+      "black_frac": 0.03317535545023697,
+      "spacing_CV": null,
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 63.053599999999996,
+      "runs": [
+       [
+        423,
+        24
+       ]
+      ],
+      "black_frac": 0.037914691943127965,
+      "spacing_CV": null,
+      "pass": false
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 62.840999999999994,
+      "runs": [
+       [
+        423,
+        24
+       ]
+      ],
+      "black_frac": 0.037914691943127965,
+      "spacing_CV": null,
+      "pass": false
+     }
+    ],
+    "pass": false
+   },
+   {
+    "name": "seam-2-left-bank-12",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 49.998799999999996,
+      "runs": [
+       [
+        408,
+        3
+       ],
+       [
+        567,
+        4
+       ]
+      ],
+      "black_frac": 0.012110726643598616,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 47.1372,
+      "runs": [
+       [
+        568,
+        3
+       ]
+      ],
+      "black_frac": 0.005190311418685121,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 51.2114,
+      "runs": [
+       [
+        35,
+        3
+       ],
+       [
+        408,
+        3
+       ],
+       [
+        567,
+        4
+       ]
+      ],
+      "black_frac": 0.01730103806228374,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 47.067,
+      "runs": [
+       [
+        568,
+        3
+       ]
+      ],
+      "black_frac": 0.005190311418685121,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   },
+   {
+    "name": "seam-3-right-bank-16",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 75.3055,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 95.3946,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 48.1564,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 97.32239999999999,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   }
+  ],
+  "platform_widths": [
+   32
+  ],
+  "inner_edge_offsets_px": [
+   16,
+   32
+  ],
+  "pass": false,
+  "note": "worst line judges; primary 16 + sensitivity 32 both must pass (id556)"
+ },
+ "overall_pass": false
+}

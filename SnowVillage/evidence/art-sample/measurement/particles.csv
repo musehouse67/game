@@ -1,0 +1,44 @@
+key,value
+sampling_timestep_s,0.01667
+sampling_steps_per_second,60
+included_systems,ShovelBurst+ShovelMist
+ambient_systems_listed_separately,Snowfall+Smoke
+burst_max_particles,240
+mist_max_particles,160
+burst_emission,burst 78 at t=0, rateOverTime 0, no sub-emitters
+mist_emission,burst 36 at t=0, rateOverTime 0, no sub-emitters
+shortest_cooldown_s,0.7
+chunk_mesh_unit_volume,0.43672
+conservation_method,5 reps, burst.randomSeed=12345+rep fixed before Play; chunk volume = sum(size^3 * chunk_mesh_unit_volume) over 78 emitted chunks at step 0; scoop 0.030 m3/throw; ratio = emitted/scoop (fluffy expansion >1 expected)
+conservation_rep1_chunk_count,78
+conservation_rep1_ratio,1.028
+conservation_rep1_emitted_chunk_volume_m3,0.03083
+conservation_rep2_chunk_count,78
+conservation_rep2_ratio,1.155
+conservation_rep2_emitted_chunk_volume_m3,0.03464
+conservation_rep3_chunk_count,78
+conservation_rep3_ratio,1.075
+conservation_rep3_emitted_chunk_volume_m3,0.03226
+conservation_rep4_chunk_count,78
+conservation_rep4_ratio,1.081
+conservation_rep4_emitted_chunk_volume_m3,0.03243
+conservation_rep5_chunk_count,78
+conservation_rep5_ratio,1.048
+conservation_rep5_emitted_chunk_volume_m3,0.03145
+single_event_alive_peak,114
+single_event_limit,120
+single_event_emitted_chunks,78
+single_event_emitted_total,114
+emitted_chunk_volume_m3_mean_of_5,0.03232
+scoop_volume_m3_per_throw,0.03000
+conservation_ratio_mean,1.077
+conservation_ratio_sd,0.043
+continuous_window_s,10
+continuous_events,15
+continuous_trigger_times_s,0.00;0.70;1.40;2.10;2.80;3.50;4.20;4.90;5.60;6.30;7.00;7.70;8.40;9.10;9.80
+continuous_alive_peak,298
+continuous_limit,600
+continuous_emitted_cumulative,1710
+ambient_snowfall_steady_state_est,42/s * 6s avg life ~= 252 alive (maxParticles 420)
+ambient_smoke_steady_state_est,7/s * 4.5s ~= 32 alive (maxParticles 90)
+render_fps_note,llvmpipe VM render fps <50; fixed-step counts exact, render credibility pending target device with G7

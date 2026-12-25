@@ -1,0 +1,374 @@
+{
+ "config_sha256": "87bd02f5071e739ec2cbda6f1ee6b6e252dfa3e16a7b7fcc9c78e9ed0deda7f9",
+ "roi": {
+  "pairs": [
+   {
+    "name": "pair-A-foreground-16",
+    "mean_Y_diff": 95.02689458333334,
+    "median_Y_diff": 95.5752,
+    "dRB_mean": 16.758270202020203,
+    "dRB_median": 16.0,
+    "pass": true
+   },
+   {
+    "name": "pair-B-foreground-02",
+    "mean_Y_diff": 70.21304956261022,
+    "median_Y_diff": 72.54019999999998,
+    "dRB_mean": 30.532610229276898,
+    "dRB_median": 33.0,
+    "pass": true
+   }
+  ],
+  "pass": true,
+  "note": "worst pair judges; <2 pairs cannot pass"
+ },
+ "michelson": {
+  "lines": [
+   {
+    "name": "diag-seam-normal-m-far-02-y700",
+    "platform_means": [
+     47.183562499999994,
+     73.43206875
+    ],
+    "C": 0.21762109917241765,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-normal-m-mid-02-y800",
+    "platform_means": [
+     64.872878125,
+     89.569453125
+    ],
+    "C": 0.1599080692457496,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-normal-m-near-02-y900",
+    "platform_means": [
+     61.104471874999994,
+     64.0022625
+    ],
+    "C": 0.023162547080112016,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-noshadow-m-far-02-y700",
+    "platform_means": [
+     39.26261875,
+     73.590059375
+    ],
+    "C": 0.30417922902084427,
+    "pass": true
+   },
+   {
+    "name": "diag-seam-noshadow-m-mid-02-y800",
+    "platform_means": [
+     65.079896875,
+     89.73781875
+    ],
+    "C": 0.15927067374334924,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-noshadow-m-near-02-y900",
+    "platform_means": [
+     61.2480875,
+     64.168209375
+    ],
+    "C": 0.023283432438692044,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-noblanket-m-far-02-y700",
+    "platform_means": [
+     52.570331249999995,
+     55.804453124999995
+    ],
+    "C": 0.029842014391551125,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-noblanket-m-mid-02-y800",
+    "platform_means": [
+     45.586996875,
+     46.772584374999994
+    ],
+    "C": 0.01283664871531666,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-noblanket-m-near-02-y900",
+    "platform_means": [
+     54.282296875,
+     49.11561562499999
+    ],
+    "C": 0.04996891257354941,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-nodecal-m-far-02-y700",
+    "platform_means": [
+     57.62112187499999,
+     55.804453124999995
+    ],
+    "C": 0.016016394450722407,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-nodecal-m-mid-02-y800",
+    "platform_means": [
+     30.00461875,
+     30.922596874999996
+    ],
+    "C": 0.015066799222371287,
+    "pass": false
+   },
+   {
+    "name": "diag-seam-nodecal-m-near-02-y900",
+    "platform_means": [
+     52.792415625,
+     29.577599999999993
+    ],
+    "C": 0.28183575599509914,
+    "pass": false
+   }
+  ],
+  "platform_widths": [
+   64
+  ],
+  "michelson_inner_edge_offsets": [
+   8
+  ],
+  "pass": false,
+  "note": "minimum C judges; <3 lines or width/offset drift cannot pass"
+ },
+ "seam": {
+  "lines": [
+   {
+    "name": "diag-seam-normal-seam1",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 65.9172,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 67.98939999999999,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 64.5642,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 73.9854,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   },
+   {
+    "name": "diag-seam-noshadow-seam1",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 66.05760000000001,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 68.7046,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 64.84899999999999,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 74.9132,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   },
+   {
+    "name": "diag-seam-noblanket-seam1",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 55.529399999999995,
+      "runs": [
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.00631911532385466,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 55.738,
+      "runs": [
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.00631911532385466,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 56.2294,
+      "runs": [
+       [
+        166,
+        3
+       ],
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.011058451816745656,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 55.525400000000005,
+      "runs": [
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.00631911532385466,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   },
+   {
+    "name": "diag-seam-nodecal-seam1",
+    "per_offset": [
+     {
+      "inner_edge_offset_px": 16,
+      "side": 1,
+      "baseline_Y": 56.091,
+      "runs": [
+       [
+        166,
+        3
+       ],
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.011058451816745656,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 16,
+      "side": -1,
+      "baseline_Y": 52.9873,
+      "runs": [
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.00631911532385466,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": 1,
+      "baseline_Y": 56.52139999999999,
+      "runs": [
+       [
+        166,
+        3
+       ],
+       [
+        512,
+        4
+       ]
+      ],
+      "black_frac": 0.011058451816745656,
+      "spacing_CV": null,
+      "pass": true
+     },
+     {
+      "inner_edge_offset_px": 32,
+      "side": -1,
+      "baseline_Y": 51.03199999999999,
+      "runs": [],
+      "black_frac": 0.0,
+      "spacing_CV": null,
+      "pass": true
+     }
+    ],
+    "pass": true
+   }
+  ],
+  "platform_widths": [
+   32
+  ],
+  "inner_edge_offsets_px": [
+   16,
+   32
+  ],
+  "pass": true,
+  "note": "worst line judges; primary 16 + sensitivity 32 both must pass (id556)"
+ },
+ "overall_pass": false
+}

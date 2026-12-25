@@ -1,0 +1,27 @@
+section,name,metric,value,threshold,pass
+roi,pair-A-foreground-16,mean_Y_diff,88.825,>=51,True
+roi,pair-A-foreground-16,median_Y_diff,89.349,>=40,True
+roi,pair-A-foreground-16,dRB_mean,10.186,>=8,True
+roi,pair-A-foreground-16,dRB_median,9.000,>0,True
+roi,pair-B-foreground-02,mean_Y_diff,66.525,>=51,True
+roi,pair-B-foreground-02,median_Y_diff,69.515,>=40,True
+roi,pair-B-foreground-02,dRB_mean,19.536,>=8,True
+roi,pair-B-foreground-02,dRB_median,21.000,>0,True
+michelson,m1,C,0.0898,>=0.30,False
+michelson,m1,platform_means,56.39;67.52,"interval[8,72]",False
+michelson,m2,C,0.1000,>=0.30,False
+michelson,m2,platform_means,68.81;56.30,"interval[8,72]",False
+michelson,m3,C,0.0182,>=0.30,False
+michelson,m3,platform_means,57.96;60.11,"interval[8,72]",False
+blackdot,seam-1-right-edge-10,offset16_side1,base=unmeasured frac= runs=0 CV=None,"frac<=0.02,no-periodic",False
+blackdot,seam-1-right-edge-10,offset16_side-1,base=61.772800000000004 frac=0.032305433186490456 runs=1 CV=None,"frac<=0.02,no-periodic",False
+blackdot,seam-1-right-edge-10,offset32_side1,base=unmeasured frac= runs=0 CV=None,"frac<=0.02,no-periodic",False
+blackdot,seam-1-right-edge-10,offset32_side-1,base=61.419799999999995 frac=0.032305433186490456 runs=1 CV=None,"frac<=0.02,no-periodic",False
+blackdot,seam-2-left-edge-12,offset16_side1,base=49.2902 frac=0.0112 runs=2 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-2-left-edge-12,offset16_side-1,base=unmeasured frac= runs=0 CV=None,"frac<=0.02,no-periodic",False
+blackdot,seam-2-left-edge-12,offset32_side1,base=50.369 frac=0.016 runs=3 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-2-left-edge-12,offset32_side-1,base=unmeasured frac= runs=0 CV=None,"frac<=0.02,no-periodic",False
+blackdot,seam-3-left-edge-14,offset16_side1,base=44.067 frac=0.21003134796238246 runs=8 CV=1.5325477073105191,"frac<=0.02,no-periodic",False
+blackdot,seam-3-left-edge-14,offset16_side-1,base=unmeasured frac= runs=0 CV=None,"frac<=0.02,no-periodic",False
+blackdot,seam-3-left-edge-14,offset32_side1,base=60.138999999999996 frac=0.33699059561128525 runs=13 CV=1.0400156984686455,"frac<=0.02,no-periodic",False
+blackdot,seam-3-left-edge-14,offset32_side-1,base=unmeasured frac= runs=0 CV=None,"frac<=0.02,no-periodic",False

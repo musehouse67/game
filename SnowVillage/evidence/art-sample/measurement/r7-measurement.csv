@@ -1,0 +1,27 @@
+section,name,metric,value,threshold,pass
+roi,pair-A-foreground-16,mean_Y_diff,95.027,>=51,True
+roi,pair-A-foreground-16,median_Y_diff,95.575,>=40,True
+roi,pair-A-foreground-16,dRB_mean,16.758,>=8,True
+roi,pair-A-foreground-16,dRB_median,16.000,>0,True
+roi,pair-B-foreground-02,mean_Y_diff,70.213,>=51,True
+roi,pair-B-foreground-02,median_Y_diff,72.540,>=40,True
+roi,pair-B-foreground-02,dRB_mean,30.533,>=8,True
+roi,pair-B-foreground-02,dRB_median,33.000,>0,True
+michelson,m-far-02-y700,C,0.3577,>=0.30,True
+michelson,m-far-02-y700,platform_means,51.74;109.37,"interval[8,72]",True
+michelson,m-mid-02-y800,C,0.5534,>=0.30,True
+michelson,m-mid-02-y800,platform_means,25.63;89.14,"interval[8,72]",True
+michelson,m-near-02-y900,C,0.5091,>=0.30,True
+michelson,m-near-02-y900,platform_means,30.76;94.55,"interval[8,72]",True
+blackdot,seam-1-right-bank-10,offset16_side1,base=65.7768 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-1-right-bank-10,offset16_side-1,base=67.6705 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-1-right-bank-10,offset32_side1,base=64.0616 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-1-right-bank-10,offset32_side-1,base=75.1298 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-2-left-bank-12,offset16_side1,base=47.2074 frac=0.006920415224913495 runs=1 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-2-left-bank-12,offset16_side-1,base=45.9054 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-2-left-bank-12,offset32_side1,base=46.994800000000005 frac=0.006920415224913495 runs=1 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-2-left-bank-12,offset32_side-1,base=45.9948 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-3-right-bank-16,offset16_side1,base=62.2874 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-3-right-bank-16,offset16_side-1,base=90.7648 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-3-right-bank-16,offset32_side1,base=29.008000000000003 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
+blackdot,seam-3-right-bank-16,offset32_side-1,base=93.9092 frac=0.0 runs=0 CV=None,"frac<=0.02,no-periodic",True
