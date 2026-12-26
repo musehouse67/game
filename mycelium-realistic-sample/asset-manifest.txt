@@ -1,0 +1,21 @@
+菌毯小鎮 realistic-sample 資產授權清單 (2026-12-26)
+全部外部紋理來自 Poly Haven (https://polyhaven.com)，授權 CC0 1.0
+(公眾領域，無需署名，可商用/再散布)。付費資產：無。
+下載經 Poly Haven 官方 API (api.polyhaven.com/files/<id>)，檔案 md5
+與 API 公布值逐一核對吻合。
+
+wood    = weathered_brown_planks  (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
+plaster = painted_plaster_wall    (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
+stone   = stone_wall_04           (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
+roof    = roof_slates_02          (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
+road    = cobblestone_floor_04    (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
+ground  = forest_ground_04        (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
+bark    = bark_brown_02           (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
+lichen  = lichen_rock             (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
+sky     = kloofendal_overcast_puresky (hdri 1k) CC0
+
+自製 (procedural, 本專案生成):
+fungal_diff/nor/smooth = lichen_rock 底圖再製 + 程式菌絲脈絡/孢子點
+residue.png / peelmask.png = 程式生成
+*_smooth.png = 由對應 rough 圖反轉打包 (Standard shader smoothness)
+音效 = 全合成 (Synth)，無外部音檔。
