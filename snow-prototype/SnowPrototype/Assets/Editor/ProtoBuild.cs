@@ -56,9 +56,11 @@ public static class ProtoBuild
     {
         string commit = System.Environment.GetEnvironmentVariable("SNOW_SOURCE_COMMIT");
         if (string.IsNullOrEmpty(commit)) commit = "UNKNOWN (SNOW_SOURCE_COMMIT not set at build time)";
+        string prHead = System.Environment.GetEnvironmentVariable("SNOW_PR_HEAD");
+        if (string.IsNullOrEmpty(prHead)) prHead = "UNKNOWN (SNOW_PR_HEAD not set at build time)";
         Directory.CreateDirectory("Assets/Resources");
         File.WriteAllText("Assets/Resources/build-info.txt",
-            "sourceCommit=" + commit + "\nunityVersion=" + Application.unityVersion + "\n");
+            "sourceCommit=" + commit + "\nprHeadAtBuild=" + prHead + "\nunityVersion=" + Application.unityVersion + "\n");
         AssetDatabase.ImportAsset("Assets/Resources/build-info.txt", ImportAssetOptions.ForceUpdate);
         Debug.Log("[ProtoBuild] build-info sourceCommit=" + commit);
     }

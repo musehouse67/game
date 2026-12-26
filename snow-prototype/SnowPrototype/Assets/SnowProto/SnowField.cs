@@ -37,6 +37,7 @@ public class SnowField : MonoBehaviour
     public int SnowDrawCallPeak { get; private set; }
     public int LastMeshUpdateFrame { get; private set; } = -1;
     public float LastMeshUpdateTime { get; private set; } = -1f;
+    public double LastMeshUpdateMonoTime { get; private set; } = -1; // realtimeSinceStartupAsDouble, same clock as F9/dig logs
     float freshDecayTimer;
 
     public static float Noise2(float x, float z)
@@ -396,7 +397,16 @@ public class SnowField : MonoBehaviour
                 m.bounds = new Bounds(new Vector3(-Half + (sx + 0.5f) * 8f, 0.5f, -Half + (sz + 0.5f) * 8f), new Vector3(8.4f, 4f, 8.4f));
                 any = true;
             }
-        if (any) { LastMeshUpdateFrame = Time.frameCount; LastMeshUpdateTime = Time.time; CountDrawCalls(); }
+        if (any) { LastMeshUpdateFrame = Time.frameCount; LastMeshUpdateTime = Time.time; LastMeshUpdateMonoTime = Time.realtimeSinceStartupAsDouble; CountDrawCalls(); }
+    }
+
+    // run8 reset/logging only: pending dirty chunk+super count after a flush
+    public int PendingDirtyChunks()
+    {
+        int n = 0;
+        if (chunkDirty != null) foreach (var d in chunkDirty) if (d) n++;
+        if (superDirty != null) foreach (var d in superDirty) if (d) n++;
+        return n;
     }
 
     public void ResetDepths()

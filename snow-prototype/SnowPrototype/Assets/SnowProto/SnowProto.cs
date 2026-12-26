@@ -46,6 +46,9 @@ public class SnowProto : MonoBehaviour
     float breakoutChunkVolume; // contact breakout only (split ratio numerator)
     float depositedVolume;     // m^3 deposited (dump direct + chunk settle) this dig
     float dumpTime = -1f; bool ledgerSettled = true;
+    float digStartTime = -1f; // run8: Time.time at StartDig, printed at ledger row tail
+    double digStartMonoTime = -1; // run8: realtimeSinceStartupAsDouble at StartDig (same monotonic clock as F9 START/END)
+    double digFlushMsMax; // run8 logging only: max FlushDirty ms during this dig (warmup/reactivation evidence)
     float cumRemoved, cumDeposited, settledRemoved, settledDeposited;
     // ROI conservation (id1039): ROI = dig pit + avalanche influence, dump area excluded
     Vector3 roiCenter; const float RoiRadius = 0.8f; bool roiActive;
@@ -108,6 +111,7 @@ public class SnowProto : MonoBehaviour
 
     // run7 instrumentation only (logging/measurement; no physics/feel/visual change)
     string embeddedSourceCommit = "UNKNOWN (no embedded build-info)";
+    string embeddedPrHead = "UNKNOWN (no embedded build-info)";
     bool f9SelfTest;
     const int MeasureCapacity = 36000; // 10 min at 60fps, 5 min at 120fps
     readonly float[] measureDt = new float[MeasureCapacity];
@@ -115,7 +119,21 @@ public class SnowProto : MonoBehaviour
     long measureGcSum, measureGcPeak; int measureGcSamples;
     long measureDrawPeak; bool measureDrawValid;
     int measureStartW, measureStartH; bool measureStartFullscreen; int measureStartVSync;
+    // run8: F9 open/close frames excluded from stats. measureSkipFrame is the
+    // frameCount on which ToggleMeasure ran (open: that frame's dt never
+    // recorded; close: if that frame was already recorded earlier in the same
+    // Update, it is popped back out below). Works for both input order
+    // (record-then-HandleInput) and coroutine order (-f9selftest).
+    int measureSkipFrame = -1;
+    int measureLastRecordedFrame = -1;
+    long measureLastGcValue; bool measureLastGcValid;
+    long measureDrawPeakBeforeLast;
+    int measureSnowDrawPeak; int measureSnowDrawPeakBeforeLast;
     string measuringLabel = "";
+    // run8: window comparability snapshot (same monotonic clock for START/END/dig)
+    double measureStartMonoTime; int measureStartFrame; int measureStartDigCount;
+    Vector3 measureStartPos; float measureStartLoadVolume; double measureStartRefreshHz;
+    int measureResetBlockedCount;
 
     void Start()
     {
@@ -189,27 +207,66 @@ public class SnowProto : MonoBehaviour
         if (bi != null)
         {
             foreach (var line in bi.text.Split('\n'))
+            {
                 if (line.StartsWith("sourceCommit=")) embeddedSourceCommit = line.Substring("sourceCommit=".Length).Trim();
+                if (line.StartsWith("prHeadAtBuild=")) embeddedPrHead = line.Substring("prHeadAtBuild=".Length).Trim();
+            }
         }
         int qLevel = QualitySettings.GetQualityLevel();
         string qName = (qLevel >= 0 && qLevel < QualitySettings.names.Length) ? QualitySettings.names[qLevel] : "unknown";
         double refreshHz = Screen.currentResolution.refreshRateRatio.value;
         Debug.Log(string.Format(CultureInfo.InvariantCulture,
-            "[SnowProto] session graphicsDeviceName={0} graphicsDeviceVersion={1} graphicsDeviceType={2} OS={3} CPU={4} systemMemoryMB={5} resolution={6}x{7} fullscreen={8} qualityLevel={9} qualityName={10} vSyncCount={11} targetFrameRate={12} screenRefreshRate={13} developmentBuild={14} sourceCommit={15} buildCommitArg={16}",
+            "[SnowProto] session timestamp=\"{17}\" monoTime={18:F3}s frameCount={19} prHeadAtBuild={20} graphicsDeviceName={0} graphicsDeviceVersion={1} graphicsDeviceType={2} OS={3} CPU={4} systemMemoryMB={5} resolution={6}x{7} fullscreen={8} qualityLevel={9} qualityName={10} vSyncCount={11} targetFrameRate={12} screenRefreshRate={13} developmentBuild={14} sourceCommit={15} buildCommitArg={16}",
             SystemInfo.graphicsDeviceName, SystemInfo.graphicsDeviceVersion, SystemInfo.graphicsDeviceType,
             SystemInfo.operatingSystem, SystemInfo.processorType, SystemInfo.systemMemorySize,
             Screen.width, Screen.height, Screen.fullScreen, qLevel, qName,
             QualitySettings.vSyncCount, Application.targetFrameRate,
             refreshHz > 0 ? refreshHz.ToString("F1", CultureInfo.InvariantCulture) + "Hz" : "0Hz=UNKNOWN",
-            Debug.isDebugBuild, embeddedSourceCommit, buildCommit));
+            Debug.isDebugBuild, embeddedSourceCommit, buildCommit,
+            DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+            Time.realtimeSinceStartupAsDouble, Time.frameCount, embeddedPrHead));
     }
 
+    // run8 evidence helper: one scripted dig, wait for phase idle + ledger settle
+    IEnumerator SelfTestDig(string batch)
+    {
+        digBatch = batch;
+        StartDig();
+        yield return WaitDigDone(30f);
+    }
+    int ActiveChunkCount()
+    {
+        int n = 0;
+        if (chunks != null) foreach (var c in chunks) if (c.active) n++;
+        return n;
+    }
     IEnumerator F9SelfTest()
     {
-        // headless sanity only: exercises the same ToggleMeasure path as F9
+        // headless sanity only: exercises the same ToggleMeasure/ResetSnow/StartDig
+        // paths as F9/R/E. Sequence mirrors the run sheet: sacrificial digs -> R ->
+        // window1 digs -> R -> window2 digs, plus R-during-recording must be BLOCKED.
+        // Ledger rows (batch=f9selftest-*) carry digStartMonoTime/meshUpdateMonoTime/
+        // digFlushMsMax so first-dig-after-R cost is comparable with later digs.
         yield return new WaitForSecondsRealtime(2f);
+        playerPos = new Vector3(3f, 0f, 2f); yaw = 40f; pitch = 10f;
+        loadVolume = 0.010f;
+        SpawnChunk(playerPos + Vector3.up * 0.5f, Vector3.up, 0.001f, 0);
+        ResetSnow();
+        for (int i = 0; i < 3; i++) yield return SelfTestDig("f9selftest-sacrifice");
+        Debug.Log(string.Format(CultureInfo.InvariantCulture,
+            "[SnowProto] f9selftest beforeReset1 poolCount={0} activeChunks={1} digCount={2}",
+            chunks != null ? chunks.Length : 0, ActiveChunkCount(), digCounter));
+        ResetSnow();
         ToggleMeasure();
-        yield return new WaitForSecondsRealtime(5f);
+        ResetSnow(); // must be BLOCKED while recording; log proves it, state unchanged
+        for (int i = 0; i < 3; i++) yield return SelfTestDig("f9selftest-window1");
+        ToggleMeasure();
+        Debug.Log(string.Format(CultureInfo.InvariantCulture,
+            "[SnowProto] f9selftest beforeReset2 poolCount={0} activeChunks={1} digCount={2}",
+            chunks != null ? chunks.Length : 0, ActiveChunkCount(), digCounter));
+        ResetSnow();
+        ToggleMeasure();
+        for (int i = 0; i < 3; i++) yield return SelfTestDig("f9selftest-window2");
         ToggleMeasure();
         Debug.Log("[SnowProto] f9selftest done");
         Application.Quit();
@@ -226,16 +283,46 @@ public class SnowProto : MonoBehaviour
             measureStartW = Screen.width; measureStartH = Screen.height;
             measureStartFullscreen = Screen.fullScreen;
             measureStartVSync = QualitySettings.vSyncCount;
+            measureSkipFrame = Time.frameCount; // open frame dt excluded
+            measureLastRecordedFrame = -1;
+            measureSnowDrawPeak = 0;
+            measureStartMonoTime = Time.realtimeSinceStartupAsDouble;
+            measureStartFrame = Time.frameCount;
+            measureStartDigCount = digCounter;
+            measureStartPos = playerPos;
+            measureStartLoadVolume = loadVolume;
+            measureStartRefreshHz = Screen.currentResolution.refreshRateRatio.value;
+            measureResetBlockedCount = 0;
             measuringLabel = "MEASURING window " + measureWindow + " ... press F9 to stop  量測中，按 F9 結束";
             measuring = true;
             Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                "[SnowProto] measure START window={0} resolution={1}x{2} fullscreen={3} vSyncCount={4} targetFrameRate={5} gcRecorderValid={6} drawRecorderValid={7}",
+                "[SnowProto] measure START window={0} monoTime={16:F3}s frameCount={17} clock=realtimeSinceStartupAsDouble resolution={1}x{2} fullscreen={3} fullscreenMode={8} vSyncCount={4} targetFrameRate={5} gcRecorderValid={6} drawRecorderValid={7} playerPos=({9:F2},{10:F2},{11:F2}) yaw={12:F1} pitch={13:F1} loadVolumeL={14:F3} digCount={18} refreshRateRatio={15:F3} refreshRateRatioUnit=Hz refreshRateRatioSampledAt=START avgFpsOverRefreshDenominator=refreshRateRatioAtSTART",
                 measureWindow, measureStartW, measureStartH, measureStartFullscreen,
-                measureStartVSync, Application.targetFrameRate, gcAllocRecorder.Valid, drawCallRecorder.Valid));
+                measureStartVSync, Application.targetFrameRate, gcAllocRecorder.Valid, drawCallRecorder.Valid,
+                Screen.fullScreenMode, playerPos.x, playerPos.y, playerPos.z, yaw, pitch,
+                loadVolume * 1000f, measureStartRefreshHz,
+                measureStartMonoTime, measureStartFrame, measureStartDigCount));
         }
         else
         {
             measuring = false;
+            measureSkipFrame = Time.frameCount; // close frame dt excluded
+            if (measureCount > 0 && measureLastRecordedFrame == Time.frameCount)
+            {
+                // close frame was already recorded earlier in this Update
+                // (real F9 path): pop it back out of dt/GC/draw stats
+                measureCount--;
+                if (measureLastGcValid)
+                {
+                    measureGcSum -= measureLastGcValue;
+                    measureGcSamples--;
+                    // measureGcPeak may still hold the popped frame's value;
+                    // recompute is impossible from aggregates, peak is an
+                    // upper bound only (gcStatus INVALID in release anyway)
+                }
+                measureDrawPeak = measureDrawPeakBeforeLast;
+                measureSnowDrawPeak = measureSnowDrawPeakBeforeLast;
+            }
             int n = measureCount;
             double sum = 0; float maxMs = 0f;
             for (int i = 0; i < n; i++) { sum += measureDt[i]; float ms = measureDt[i] * 1000f; if (ms > maxMs) maxMs = ms; }
@@ -257,14 +344,22 @@ public class SnowProto : MonoBehaviour
                     "gcStatus=VALID gcSamples={0} gcAvgPerFrameBytes={1:F1} gcPeakFrameBytes={2}",
                     measureGcSamples, measureGcSamples > 0 ? (double)measureGcSum / measureGcSamples : 0, measureGcPeak);
             Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                "[SnowProto] measure END window={0} frames={1} durationSec={2:F2} avgFps={3:F1} avgMs={4:F2} p95Ms={5:F2} maxMs={6:F2} {7} drawCallsPeakProfiler={8} snowDrawCallsPeak={9} startResolution={10}x{11} startFullscreen={12} startVSyncCount={13} endResolution={14}x{15} endFullscreen={16} endVSyncCount={17} capacity={18} truncated={19}",
+                "[SnowProto] measure END window={0} monoTime={21:F3}s frameCount={22} clock=realtimeSinceStartupAsDouble startMonoTime={23:F3}s startFrameCount={24} frames={1} durationSec={2:F2} avgFps={3:F1} avgMs={4:F2} p95Ms={5:F2} maxMs={6:F2} {7} drawCallsPeakProfiler={8} snowDrawCallsPeak={9} startResolution={10}x{11} startFullscreen={12} startVSyncCount={13} endResolution={14}x{15} endFullscreen={16} endVSyncCount={17} capacity={18} truncated={19} p95Method=nearest-rank(ceil(0.95*n)) excludedFrames=F9-open+F9-close framesAreRecordedOnly=true snowDrawCallsPeakScope=window snowDrawCallsPeakSession={20} endPlayerPos=({25:F2},{26:F2},{27:F2}) endYaw={28:F1} endPitch={29:F1} digsInWindow={30} digCountStart={31} digCountEnd={32} loadStartL={33:F3} loadEndL={34:F3} loadDeltaL={35:F3} avgFpsOverRefresh={36:F3} refreshRateRatioAtSTART={37:F3}Hz resetBlockedDuringWindow={38}",
                 measureWindow, n, sum, avgMs > 0 ? 1000.0 / avgMs : 0, avgMs, p95Ms, maxMs,
                 gcPart,
                 measureDrawValid ? measureDrawPeak.ToString(CultureInfo.InvariantCulture) : "INVALID",
-                field.SnowDrawCallPeak,
+                measureSnowDrawPeak,
                 measureStartW, measureStartH, measureStartFullscreen, measureStartVSync,
                 Screen.width, Screen.height, Screen.fullScreen, QualitySettings.vSyncCount,
-                MeasureCapacity, n >= MeasureCapacity));
+                MeasureCapacity, n >= MeasureCapacity, field.SnowDrawCallPeak,
+                Time.realtimeSinceStartupAsDouble, Time.frameCount,
+                measureStartMonoTime, measureStartFrame,
+                playerPos.x, playerPos.y, playerPos.z, yaw, pitch,
+                digCounter - measureStartDigCount, measureStartDigCount, digCounter,
+                measureStartLoadVolume * 1000f, loadVolume * 1000f,
+                (loadVolume - measureStartLoadVolume) * 1000f,
+                (avgMs > 0 && measureStartRefreshHz > 0) ? (1000.0 / avgMs) / measureStartRefreshHz : 0,
+                measureStartRefreshHz, measureResetBlockedCount));
         }
     }
 
@@ -789,6 +884,9 @@ public class SnowProto : MonoBehaviour
         dumpTime = -1f;
         contactStep = -1; contactFrame = -1; firstRemovalStep = -1; visibleFrame = -1;
         digStartFrame = Time.frameCount;
+        digStartTime = Time.time;
+        digStartMonoTime = Time.realtimeSinceStartupAsDouble;
+        digFlushMsMax = 0;
         avalancheTriggered = false; avalancheDispMeasured = 0f;
         roiCenter = digTarget; roiActive = true; digPlayerPos = playerPos;
         roiVolumeBefore = RoiVolume();
@@ -1275,20 +1373,25 @@ public class SnowProto : MonoBehaviour
     void Update()
     {
         float dt = Time.deltaTime;
-        if (measuring && measureCount < MeasureCapacity)
+        if (measuring && measureCount < MeasureCapacity && Time.frameCount != measureSkipFrame)
         {
             measureDt[measureCount++] = dt;
-            if (gcAllocRecorder.Valid)
+            measureLastRecordedFrame = Time.frameCount;
+            measureLastGcValid = gcAllocRecorder.Valid;
+            measureLastGcValue = measureLastGcValid ? gcAllocRecorder.LastValue : 0;
+            if (measureLastGcValid)
             {
-                long gv = gcAllocRecorder.LastValue;
-                measureGcSum += gv; measureGcSamples++;
-                if (gv > measureGcPeak) measureGcPeak = gv;
+                measureGcSum += measureLastGcValue; measureGcSamples++;
+                if (measureLastGcValue > measureGcPeak) measureGcPeak = measureLastGcValue;
             }
+            measureDrawPeakBeforeLast = measureDrawPeak;
             if (drawCallRecorder.Valid)
             {
                 long dv = drawCallRecorder.LastValue;
                 if (dv > measureDrawPeak) measureDrawPeak = dv;
             }
+            measureSnowDrawPeakBeforeLast = measureSnowDrawPeak;
+            if (field.SnowDrawCalls > measureSnowDrawPeak) measureSnowDrawPeak = field.SnowDrawCalls;
         }
         fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / Mathf.Max(dt, 1e-4f), 0.05f);
         if (stressRecording) stressFrameTimes.Add(dt);
@@ -1322,6 +1425,11 @@ public class SnowProto : MonoBehaviour
         double flushMs = cpuWatch.Elapsed.TotalMilliseconds;
         flushMsTotal += flushMs; flushCount++;
         if (flushMs > flushMsMax) flushMsMax = flushMs;
+        if (!ledgerSettled && flushMs > digFlushMsMax) digFlushMsMax = flushMs; // logging only
+        // window-scoped snow draw peak, sampled again after FlushDirty so a
+        // spike created by this frame's flush is not missed (max only)
+        if (measuring && Time.frameCount != measureSkipFrame && field.SnowDrawCalls > measureSnowDrawPeak)
+            measureSnowDrawPeak = field.SnowDrawCalls;
         // visible = first mesh flush in/after the frame removal first happened;
         // frame-granular only (sub-frame latency not resolved by this measure)
         if (visibleFrame < 0 && firstRemovalStep >= 0 && field.LastMeshUpdateFrame == Time.frameCount)
@@ -1365,7 +1473,7 @@ public class SnowProto : MonoBehaviour
             settledRemoved = cumRemoved; settledDeposited = cumDeposited;
             float splitRatio = removedVolume > 0 ? breakoutChunkVolume / removedVolume : 0f;
             string line = string.Format(CultureInfo.InvariantCulture,
-                "dig batch={0} seed={1} playerPos=({2:F2},{3:F2}) digTarget=roiCenter=({4:F2},{5:F2}) roiBounds x[{6:F2},{7:F2}] z[{8:F2},{9:F2}] r=0.80m roiNetLoss={10:F6}L roiNetLossRaw={11:F6}L depositedOutsideROI={12:F6}L bladeResidual={13:F6}L inFlight={14:F6}L backfillInsideROI(nettedInRoiNetLoss,notAdded)={15:F6}L visualDeltaInside={16:F6}L visualDeltaOutside={17:F6}L avalancheCrossNetOut={18:F6}L despawnBucket={19:F6}L depCellsIn={20} depCellsOut={21} depositSplit=per-cell tick={22} err={23:F6}L errSigned={24:F6}L tol={25:F6}L {26} depth={27:F1}cm diam={28:F2}m halfDiam={29:F2}m avalancheDisp={30:F1}cm avalancheTimeTo2cm={31:F3}s avalancheDispAtOrBefore0.5s={32:F1}cm avalancheEndElapsed={33:F3}s contactStep={34} firstRemovalStep={35} contactFrame={36} visibleFrame={37} visibleLatencyFrames={38} meshUpdateFrame={39} meshUpdateTime={40:F3}s visibleTime={41:F3}s chunkSplitRatio={42:F2} chunkSplitInTarget20-40pct={43}",
+                "dig batch={0} seed={1} playerPos=({2:F2},{3:F2}) digTarget=roiCenter=({4:F2},{5:F2}) roiBounds x[{6:F2},{7:F2}] z[{8:F2},{9:F2}] r=0.80m roiNetLoss={10:F6}L roiNetLossRaw={11:F6}L depositedOutsideROI={12:F6}L bladeResidual={13:F6}L inFlight={14:F6}L backfillInsideROI(nettedInRoiNetLoss,notAdded)={15:F6}L visualDeltaInside={16:F6}L visualDeltaOutside={17:F6}L avalancheCrossNetOut={18:F6}L despawnBucket={19:F6}L depCellsIn={20} depCellsOut={21} depositSplit=per-cell tick={22} err={23:F6}L errSigned={24:F6}L tol={25:F6}L {26} depth={27:F1}cm diam={28:F2}m halfDiam={29:F2}m avalancheDisp={30:F1}cm avalancheTimeTo2cm={31:F3}s avalancheDispAtOrBefore0.5s={32:F1}cm avalancheEndElapsed={33:F3}s contactStep={34} firstRemovalStep={35} contactFrame={36} visibleFrame={37} visibleLatencyFrames={38} meshUpdateFrame={39} meshUpdateTime={40:F3}s visibleTime={41:F3}s chunkSplitRatio={42:F2} chunkSplitInTarget20-40pct={43} digStartTime={44:F3}s digStartMonoTime={45:F3}s digStartFrame={46} meshUpdateMonoTime={47:F3}s digFlushMsMax={48:F2} clock=realtimeSinceStartupAsDouble",
                 digBatch, digSeed, digPlayerPos.x, digPlayerPos.z, roiCenter.x, roiCenter.z,
                 roiCenter.x - RoiRadius, roiCenter.x + RoiRadius,
                 roiCenter.z - RoiRadius, roiCenter.z + RoiRadius,
@@ -1380,7 +1488,8 @@ public class SnowProto : MonoBehaviour
                 contactStep, firstRemovalStep, contactFrame, visibleFrame,
                 (visibleFrame >= 0 && contactFrame >= 0) ? visibleFrame - contactFrame : -1,
                 field.LastMeshUpdateFrame, field.LastMeshUpdateTime, visibleTime,
-                splitRatio, (splitRatio >= 0.20f && splitRatio <= 0.40f) ? "YES" : "NO-BELOW-OR-ABOVE-TARGET");
+                splitRatio, (splitRatio >= 0.20f && splitRatio <= 0.40f) ? "YES" : "NO-BELOW-OR-ABOVE-TARGET",
+                digStartTime, digStartMonoTime, digStartFrame, field.LastMeshUpdateMonoTime, digFlushMsMax);
             digLog.AppendLine(line);
             statusLine = line;
             Debug.Log("[SnowProto] " + line);
@@ -1465,10 +1574,85 @@ public class SnowProto : MonoBehaviour
             }
         field.MarkDirtyRect(foot.x - r, foot.z - r, foot.x + r, foot.z + r);
     }
+    // run8: R restores the full initial state, not just snow depths, so the
+    // two F9 windows start from identical conditions. Evidence mode never
+    // calls this (HandleInput is disabled there; only the R key and the
+    // -f9selftest sanity path reach it), so evidence semantics are unchanged.
     void ResetSnow()
     {
+        // run8 (id1104/1105): R during an F9 window would contaminate it
+        // (dirty flush + chunk deactivate). Block it and log; window stays valid.
+        if (measuring)
+        {
+            measureResetBlockedCount++;
+            Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                "[SnowProto] reset BLOCKED recording=True window={0} monoTime={1:F3}s frameCount={2} playerPos=({3:F2},{4:F2},{5:F2}) yaw={6:F1} pitch={7:F1} loadVolumeL={8:F3} phase={9} activeChunks={10} poolCount={11} digCount={12} (R ignored while F9 recording; press F9 to close the window first)",
+                measureWindow, Time.realtimeSinceStartupAsDouble, Time.frameCount,
+                playerPos.x, playerPos.y, playerPos.z, yaw, pitch, loadVolume * 1000f,
+                phase, ActiveChunkCount(), chunks != null ? chunks.Length : 0, digCounter));
+            return;
+        }
+        int poolCountBefore = chunks != null ? chunks.Length : 0;
+        int activeBefore = ActiveChunkCount();
+        int digCountBefore = digCounter;
         field.ResetDepths();
+        playerPos = new Vector3(0f, 0f, -6f);
+        yaw = 0f; pitch = -18f;
+        loadVolume = 0f;
+        phase = DigPhase.Idle; phaseT = 0f;
+        reachedContact = reachedLift = reachedDump = false;
+        hasPrevTip = false; prevTip = Vector3.zero;
+        curRigPitch = 24f; curRigRoll = 0f;
+        int deactivated = 0;
+        if (chunks != null)
+            foreach (var c in chunks)
+            {
+                if (c.active) deactivated++;
+                c.active = false; c.volume = 0f; c.restTimer = 0f; c.ledgerKind = 0; c.radius = 0f;
+                if (c.rb != null) { c.rb.linearVelocity = Vector3.zero; c.rb.angularVelocity = Vector3.zero; }
+                if (c.go != null) c.go.SetActive(false); // pool objects/meshes kept, not destroyed
+            }
+        chunkCursor = 0;
+        // ledger/cumulative state that would pollute the next window/dig
+        cumRemoved = 0f; cumDeposited = 0f; settledRemoved = 0f; settledDeposited = 0f;
+        removedVolume = 0f; chunkVolumeOut = 0f; breakoutChunkVolume = 0f; depositedVolume = 0f;
+        dumpTime = -1f; ledgerSettled = true; digStartTime = -1f; digStartMonoTime = -1; digFlushMsMax = 0;
+        digCounter = 0; digSeed = 0;
+        chunkPeakActive = 0; chunkSpawnTotal = 0; chunkSpawnFailures = 0; stressChunkPeak = 0;
+        foreach (int i in digTouched) digRemoved[i] = 0f;
+        digTouched.Clear();
+        contactStep = -1; contactFrame = -1; firstRemovalStep = -1; visibleFrame = -1; visibleTime = -1f;
+        lastDigDepth = 0f; lastDigDiam = 0f; lastDigHalfDiam = 0f; lastAvalancheDisp = 0f;
+        roiActive = false; roiVolumeBefore = 0f; roiCenter = Vector3.zero; digTarget = Vector3.zero;
+        visualVolumeDelta = 0f; visualDeltaInside = 0f; visualDeltaOutside = 0f;
+        avalancheCrossNetOut = 0f; despawnVolume = 0f;
+        depIn[1] = depIn[2] = depOut[1] = depOut[2] = 0f;
+        depCellsIn = 0; depCellsOut = 0;
+        avalancheActive = false; avalancheT = 0f; avalancheTriggered = false;
+        avalancheDispMeasured = 0f; avalancheCellsLastFrame = 0; avalancheCellsPeak = 0;
+        avalancheStartTime = -1f; avalancheTimeTo2cm = -1f; avalancheDispAtDeadline = -1f; avalancheEndElapsed = -1f;
+        avalancheEdgeCells.Clear();
+        eyeSmoothY = field.SampleSurface(playerPos.x, playerPos.z) + 1.62f;
+        lastPlayerPos = playerPos; walkCycle = 0f; lastStepDist = 0f; stepSide = 1;
+        digFwd = new Vector3(0f, 0f, 1f); digRight = new Vector3(1f, 0f, 0f);
+        ComputeRigPose();
+        // movement has no velocity/input-smoothing state (direct per-frame
+        // displacement in HandleInput, mouse is raw axis); dig cooldown is
+        // the phase machine itself, now Idle/phaseT=0. Nothing else to zero.
+        fpsSmooth = 60f;
+        field.UpdateTiers(playerPos, true); // near/super tiers for spawn, not pre-reset pos
+        field.FlushDirty(); // drain pending dirty queue created by reset/tier change
+        if (powder != null) powder.Clear();
+        if (audioPool != null) foreach (var src in audioPool) if (src != null) src.Stop();
+        audioCursor = 0;
         statusLine = "snow reset";
+        Debug.Log(string.Format(CultureInfo.InvariantCulture,
+            "[SnowProto] reset recording=False monoTime={13:F3}s frameCount={14} playerPos=({0:F2},{1:F2},{2:F2}) yaw={3:F1} pitch={4:F1} loadVolumeL={5:F3} phase={6} phaseT={15:F2} activeChunks={7} activeChunksBefore={16} chunksDeactivated={8} poolCount={9} poolCountBefore={17} digCount={10} digCountBefore={18} pendingDirtyChunks={11} moveVelocityState=none-direct-displacement inputSmoothing=none-raw-axis digCooldownState=phase-Idle eyeSmoothY={12:F2}",
+            playerPos.x, playerPos.y, playerPos.z, yaw, pitch, loadVolume * 1000f,
+            phase, ActiveChunkCount(), deactivated,
+            chunks != null ? chunks.Length : 0, digCounter, field.PendingDirtyChunks(),
+            eyeSmoothY, Time.realtimeSinceStartupAsDouble, Time.frameCount, phaseT,
+            activeBefore, poolCountBefore, digCountBefore));
     }
 
     void UpdatePlayerTransform(float dt)
@@ -1981,6 +2165,19 @@ public class SnowProto : MonoBehaviour
                     clip != null ? clip.frequency : 0, clip != null ? clip.channels : 0,
                     peak, audioPlayCounts[i], muted));
             }
+        }
+        {
+            string ledgerText = digLog.ToString();
+            int rows = 0, inTarget = 0;
+            foreach (var ln in ledgerText.Split('\n'))
+            {
+                if (!ln.StartsWith("dig batch=")) continue;
+                rows++;
+                if (ln.Contains("chunkSplitInTarget20-40pct=YES")) inTarget++;
+            }
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "gate classification: chunkSplitInTarget={0}/{1} ledger rows; chunkSplit gate (20-40% every row) is {2}. Conservation rows are labelled per row (CONSERVATION-OK/FAIL vs the 1.000L tol floor); there is no aggregate all-pass claim in this file -- a chunkSplit miss is NOT MET even when conservation rows pass.",
+                inTarget, rows, inTarget == rows && rows > 0 ? "MET" : "NOT MET"));
         }
         report.AppendLine("dig ledger log:");
         report.AppendLine(digLog.ToString());

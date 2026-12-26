@@ -107,3 +107,69 @@ r10 逐幀圖在 VM 無法擷取（Windows zip），不宣稱已做視覺 A/B �
   `-evidence evidence/run7` 17 列 ledger、err 0.000002–0.000151L、0 FAIL、
   chunkSplit 仍 1/17 未達（seed=24757）。Windows 未實跑、RTX 4060 未實機、
   聲音未實聽，皆待 pingu 實機 Player.log。
+
+## run8 小修（run7 自核洞修復；雪物理/手感/視覺不動，只動 reset 範圍+logging+sheet）
+- `ResetSnow`（R）補全初始狀態：`field.ResetDepths()` 之外，playerPos=(0,0,-6)、
+  yaw=0、pitch=-18、loadVolume=0、phase=Idle（phaseT/reached*/hasPrevTip 一併）、
+  active chunk 全部 deactivate（pool 物件保留不銷毀，volume/restTimer/ledgerKind
+  歸零、rb 速度歸零、chunkCursor=0），ledger/cum 歸零（cumRemoved/cumDeposited/
+  settledRemoved/settledDeposited、removedVolume/chunkVolumeOut/breakoutChunkVolume/
+  depositedVolume、dumpTime=-1、ledgerSettled=true、digStartTime=-1、roiActive=false、
+  visual 三桶/avalancheCrossNetOut/despawnVolume、depIn/depOut、depCellsIn/Out、
+  avalancheActive/T/Triggered/edgeCells），另 eyeSmoothY/lastPlayerPos/walkCycle/
+  lastStepDist/digFwd/digRight 回出生值、powder 清空、audio 來源 stop。
+  log 一行 `[SnowProto] reset playerPos=... yaw=... pitch=... loadVolumeL=...
+  phase=Idle activeChunks=0 chunksDeactivated=N`。
+  evidence 模式從不呼叫 ResetSnow（HandleInput 在 evidence 停用，只有 R 鍵與
+  `-f9selftest` sanity 路徑到得了），evidence 結果語意不變。
+- session log 加 `timestamp="yyyy-MM-dd HH:mm:ss"`（DateTime.Now，本地時間）。
+- F9 START log 加 playerPos/yaw/pitch/loadVolumeL/refreshRateRatio
+  （`Screen.currentResolution.refreshRateRatio.value`）/fullscreenMode；
+  END 註明 `p95Method=nearest-rank(ceil(0.95*n))`、
+  `excludedFrames=F9-open+F9-close`、`framesAreRecordedOnly=true`。
+  關窗幀排除：ToggleMeasure 記 `measureSkipFrame`，該幀 dt 不入列；若關窗幀
+  已在同一 Update 先被記錄（真 F9 路徑），pop 回 dt/GC/draw 統計
+  （GC peak 可能仍含被 pop 幀的值、只作上界，release 本來就 INVALID）。
+  `snowDrawCallsPeak` 改窗內峰值（原為 session 累計、會污染窗 2），
+  session 累計另印 `snowDrawCallsPeakSession`。
+- dig ledger 行尾加 `digStartTime=<Time.time>s`（新欄位在行尾，既有欄位
+  順序/格式不變，可照舊逐列重算）。
+- run sheet（`啟動說明.txt`）修訂：暖機改犧牲鏟（原地鏟 3 下）→R→F9 窗 1
+  （W 3s、E 鏟 10 下等動畫完約 1 秒一下、Shift+W 維持朝 +Z 2s、F9）→R→窗 2
+  同路線；出生 (0,-6)/yaw0/pitch-18/不動滑鼠寫死；Player.log 先複製改名
+  再重開（重開覆寫）；VSync 選邊 vSyncCount=1 量出貨體驗，avg 貼 refresh
+  達門檻＝「達門檻、餘裕 INCONCLUSIVE」，實際生效值以 session/START log
+  為準、不符降 INCONCLUSIVE；GC/draw INVALID＝本包不驗、不讀成通過；
+  truncated=True 該窗無效；判讀取較差窗；環境欄、回傳整份 Player.log＋
+  聲音裝置/非靜音＋體感三題保留。
+
+## run8 補齊（圓桌 id1102＋1103–1107 合併判準；只動 reset/logging/sheet/BUILD-INFO，雪物理手感參數未動）
+- R 全初始清單逐項：playerPos/yaw/pitch/loadVolume/phase+phaseT、移動
+  （無 velocity 狀態、直接位移）/輸入平滑（無，滑鼠 raw axis）、dig
+  cooldown（即 phase 機，Idle/phaseT=0）、pending dirty queue（ResetDepths
+  ＋UpdateTiers(spawn,force)＋FlushDirty 排空，log 印 pendingDirtyChunks）、
+  chunk 狀態（pool 全部 deactivate、物件/mesh 保留）、digCounter/cum/ledger
+  歸零。reset log 一行印全 pos/yaw/pitch/load/phase/activeChunks(+Before)/
+  poolCount(+Before)/digCount(+Before)/recording=False/monoTime/frameCount。
+  R 在 F9 錄製中觸發被擋下並 log `reset BLOCKED recording=True`，該窗不作廢。
+- chunk 二選一：選 deactivate（pool 物件/mesh 不銷毀、只 SetActive(false)）。
+  不宣稱犧牲鏟暖機完整保住：sheet 明寫兩窗首鏟皆含 reactivation、兩窗都經
+  同一個 R 故對稱可比。實證見 evidence/run8/f9selftest.log：R 前後
+  poolCount/activeChunks、窗1/窗2 首鏟與後續鏟的 meshUpdateMonoTime 與
+  digFlushMsMax 對照（llvmpipe 數字僅供相對對照，非實機效能）。
+- F9 START/END 同 monotonic clock（realtimeSinceStartupAsDouble）＋frameCount；
+  START 印 pos/yaw/pitch/load/digCount/refreshRateRatio（單位 Hz、START 取樣、
+  avgFpsOverRefresh 分母=refreshRateRatioAtSTART）；END 印 endPlayerPos/yaw/
+  pitch、digsInWindow、loadStart/loadEnd/loadDelta、avgFpsOverRefresh、
+  resetBlockedDuringWindow。每鏟 ledger 尾加 digStartMonoTime/digStartFrame/
+  meshUpdateMonoTime/digFlushMsMax（同鐘）。sheet 寫死容忍值：END 位置距離差
+  >1.5m 或鏟數差 >2 重跑、不取較差；犧牲鏟→R→窗1→R→窗2 順序、Player.log
+  防覆寫、VSync/GC/draw/truncated/p95 判讀句齊。
+- BUILD-INFO：sourceCommit（本地 snow-prototype code commit）＋prHeadAtBuild
+  （build 當下 PR #16 head，code 先推 PR 再 build）＋關係說明；session log
+  同印 sourceCommit/prHeadAtBuild。sheet 第 0 步核 zip 包名＋BUILD-INFO commit。
+- chunkSplit 未達標未達：evidence 檔內 gate classification 行明寫
+  chunkSplitInTarget 計數與 NOT MET（若有任一列未達），不以彙總「0 FAIL」
+  掩蓋；守恆逐列 CONSERVATION-OK/FAIL 對 1.000L tol floor 判讀。
+- session 時間戳（牆鐘）＋monoTime/frameCount；F9 開/關窗幀排除（c8dac6c
+  已有，run8 selftest 驗證 frames 為入列幀）。
