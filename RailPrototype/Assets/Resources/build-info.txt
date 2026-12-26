@@ -1,0 +1,3 @@
+sourceCommit=UNKNOWN (RAIL_SOURCE not set at build time)
+prHeadAtBuild=UNKNOWN (RAIL_PR_HEAD not set at build time)
+unityVersion=6000.7.1f1
