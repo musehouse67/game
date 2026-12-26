@@ -1,0 +1,41 @@
+{
+  "purpose": "negative control: prove the pixel comparator (same Pillow decode + numpy maxAbsDiff/differingElements as pixel_check.py) detects a 1-pixel change; red id1794e, pre-commit",
+  "decoder": "Pillow 10.2.0",
+  "numpy": "1.26.4",
+  "sourceFile": "pixel-check/stripped/ground_ao.jpg",
+  "sourceSha256": "8bb16df97c35cd50de0ad2a290151e3c744e1011006c9f37bc392a52bd1e6e8f",
+  "size": [
+    1024,
+    1024
+  ],
+  "mode": "RGB",
+  "arrayShape": [
+    1024,
+    1024,
+    3
+  ],
+  "mutation": {
+    "pixel": [
+      0,
+      0
+    ],
+    "channel": 0,
+    "before": 246,
+    "after": 9
+  },
+  "arraySha256Before": "f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193",
+  "arraySha256After": "1c3903812c2d29ca9d2aff88213d6e1a4eb1879138d45e24ff022efb2a227223",
+  "identicalControl": {
+    "maxAbsDiff": 0,
+    "differingElements": 0,
+    "differingPixels": 0
+  },
+  "mutatedComparison": {
+    "maxAbsDiff": 237,
+    "differingElements": 1,
+    "differingPixels": 1
+  },
+  "detected": true,
+  "rerun": "cd pixel-check && python3 - <<'PY'  (script verbatim in negative-control.md) PY",
+  "rerunScriptSha256": "804ec8fb091d71978a7af3eafbf5ee81def5d5e7ca94f52c4f9f2f09e0871ee2"
+}

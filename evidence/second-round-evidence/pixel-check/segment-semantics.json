@@ -1,0 +1,5575 @@
+{
+  "scope": "pixel-check/originals/ 20 JPEG, segment semantics per file (APP1 EXIF/XMP, APP2 ICC, APP13 Photoshop IRB/IPTC); relative filenames only",
+  "method": "direct JPEG segment walk before SOS; TIFF IFD0/ExifIFD/Interop/GPS/IFD1 parse; ICC header+tag table parse (chunks assembled in segment order); Photoshop IRB block walk + IPTC IIM record parse; Pillow only for image size/mode. 查不到/缺席明記為 absent/null，不推論消費者行為。",
+  "files": [
+    {
+      "file": "ground_ao.jpg",
+      "bytes": 831864,
+      "sha256": "d948c7578a122fdb592d9fda5de01746a9f567e0f2981bc7f89d3358422d0ad1",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 60,
+          "payloadSha256": "86d264541c8f3d938e17bc5f047b13e4e3d3057317c16afeb379fefbe45c8f87",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 54,
+            "IFD0": {
+              "present": true,
+              "entryCount": 2,
+              "entryOrder": [
+                "XResolution",
+                "YResolution"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": false
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 84,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "9068d279c438164b28a6702afbcfd59217e8b6ef88ea4476098abe978ba458fa",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2022,
+          2,
+          28,
+          10,
+          52,
+          23
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "ground_diff.jpg",
+      "bytes": 4529321,
+      "sha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+      "image": {
+        "size": [
+          2048,
+          2048
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 60,
+          "payloadSha256": "86d264541c8f3d938e17bc5f047b13e4e3d3057317c16afeb379fefbe45c8f87",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 54,
+            "IFD0": {
+              "present": true,
+              "entryCount": 2,
+              "entryOrder": [
+                "XResolution",
+                "YResolution"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": false
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 84,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "9068d279c438164b28a6702afbcfd59217e8b6ef88ea4476098abe978ba458fa",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2022,
+          2,
+          28,
+          10,
+          52,
+          23
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 2048,
+        "width": 2048,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "ground_nor.jpg",
+      "bytes": 1326812,
+      "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 60,
+          "payloadSha256": "86d264541c8f3d938e17bc5f047b13e4e3d3057317c16afeb379fefbe45c8f87",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 54,
+            "IFD0": {
+              "present": true,
+              "entryCount": 2,
+              "entryOrder": [
+                "XResolution",
+                "YResolution"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": false
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 84,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "9068d279c438164b28a6702afbcfd59217e8b6ef88ea4476098abe978ba458fa",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2022,
+          2,
+          28,
+          10,
+          52,
+          23
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "ground_rough.jpg",
+      "bytes": 627507,
+      "sha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "L"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xE2",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 60,
+          "payloadSha256": "86d264541c8f3d938e17bc5f047b13e4e3d3057317c16afeb379fefbe45c8f87",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 54,
+            "IFD0": {
+              "present": true,
+              "entryCount": 2,
+              "entryOrder": [
+                "XResolution",
+                "YResolution"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": false
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 84,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 348
+          }
+        ],
+        "profileBytesAssembled": 348,
+        "profileBytes": 348,
+        "profileSha256": "7f7b55555dc6f3166712c64a3e39a3d854cd24e097f071041ae817df79b3eb25",
+        "declaredSize": 348,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "GRAY",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2022,
+          2,
+          28,
+          10,
+          52,
+          23
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 4,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 180,
+            "size": 54,
+            "inRange": true,
+            "dataSha256": "89d5ee32247a3b73d510a79fd905d3e369cc59b988f3749cd41c92e7b5729190",
+            "typeSignature": "mluc",
+            "text": "Greyscale D50"
+          },
+          {
+            "signature": "cprt",
+            "offset": 236,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 312,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "kTRC",
+            "offset": 332,
+            "size": 16,
+            "inRange": true,
+            "dataSha256": "10d6183014a9b73a2c7137cb0e1caec08c7333f3448ed905afc05b322152fea3",
+            "typeSignature": "para"
+          }
+        ],
+        "profileName": "Greyscale D50",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "L",
+          "sofComponents": 1,
+          "iccDataColorSpace": "GRAY",
+          "matchesModeFamily": true,
+          "note": "greyscale profile on single-component L image"
+        }
+      },
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 1,
+        "componentIds": [
+          1
+        ],
+        "samplingFactors": [
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "Greyscale D50",
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "lichen_ao.jpg",
+      "bytes": 708601,
+      "sha256": "35049236b288d4b7be8b4132255c1b293043ff59d25e88737177ab3eabcb98fe",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 126,
+          "payloadSha256": "1e31488dc69a85c7c6a7f65aa7fa997c63c74fe1cbb4238159b64526ceb0d3b6",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 120,
+            "IFD0": {
+              "present": true,
+              "entryCount": 3,
+              "entryOrder": [
+                "XResolution",
+                "YResolution",
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 66
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 66,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 150,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2024,
+          1,
+          24,
+          12,
+          13,
+          47
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "lichen_diff.jpg",
+      "bytes": 4010129,
+      "sha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+      "image": {
+        "size": [
+          2048,
+          2048
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 126,
+          "payloadSha256": "1e31488dc69a85c7c6a7f65aa7fa997c63c74fe1cbb4238159b64526ceb0d3b6",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 120,
+            "IFD0": {
+              "present": true,
+              "entryCount": 3,
+              "entryOrder": [
+                "XResolution",
+                "YResolution",
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 66
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 66,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 150,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2024,
+          1,
+          24,
+          12,
+          13,
+          47
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 2048,
+        "width": 2048,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "lichen_nor.jpg",
+      "bytes": 1259569,
+      "sha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 126,
+          "payloadSha256": "1e31488dc69a85c7c6a7f65aa7fa997c63c74fe1cbb4238159b64526ceb0d3b6",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 120,
+            "IFD0": {
+              "present": true,
+              "entryCount": 3,
+              "entryOrder": [
+                "XResolution",
+                "YResolution",
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 66
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 66,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 150,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2024,
+          1,
+          24,
+          12,
+          13,
+          47
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "lichen_rough.jpg",
+      "bytes": 573955,
+      "sha256": "13a12b95d951f6fa4407d210fc97244274ff73583b60208eff651f3779c01a2e",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 126,
+          "payloadSha256": "1e31488dc69a85c7c6a7f65aa7fa997c63c74fe1cbb4238159b64526ceb0d3b6",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 120,
+            "IFD0": {
+              "present": true,
+              "entryCount": 3,
+              "entryOrder": [
+                "XResolution",
+                "YResolution",
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 66
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 66,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 150,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2024,
+          1,
+          24,
+          12,
+          13,
+          47
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "plaster_ao.jpg",
+      "bytes": 488395,
+      "sha256": "0ba66b4332444c076629206fe0442207224ca3259ef969842910bf5d3495b0e5",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "L"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 0,
+        "yDensity": 0,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 20,
+          "payloadSha256": "dcae79fcf012827589ddda09ee91e663fd19f1427afa212ae25909bbe4763ba1",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 14,
+            "IFD0": {
+              "present": true,
+              "entryCount": 0,
+              "entryOrder": [],
+              "entries": {}
+            },
+            "ExifIFD": {
+              "present": false
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {},
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 1,
+        "componentIds": [
+          1
+        ],
+        "samplingFactors": [
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "plaster_diff.jpg",
+      "bytes": 3392885,
+      "sha256": "7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f",
+      "image": {
+        "size": [
+          2048,
+          2048
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xED",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 60,
+          "payloadSha256": "86d264541c8f3d938e17bc5f047b13e4e3d3057317c16afeb379fefbe45c8f87",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 54,
+            "IFD0": {
+              "present": true,
+              "entryCount": 2,
+              "entryOrder": [
+                "XResolution",
+                "YResolution"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": false
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 147,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "57c350def1ec0054e2d43513051359fdf58fd72e3248b137edd68c8c343fd25e",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2025,
+          4,
+          4,
+          7,
+          10,
+          45
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [
+        {
+          "segmentOffset": 84,
+          "type": "Photoshop 3.0 IRB",
+          "payloadBytes": 59,
+          "payloadSha256": "791e47d120f7d776f1721fc3047b902b42610457deefff854d68029d3e1a2546",
+          "blocks": [
+            {
+              "signature": "8BIM",
+              "resourceId": "0x0404",
+              "resourceIdDecimal": 1028,
+              "kind": "IPTC-NAA record",
+              "name": "",
+              "size": 33,
+              "dataSha256": "f47d6c55bbef14e65d0a44022e770065b702dff21e6a8dde23cee1c7bace8dc3",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 5,
+                  "field": "2:5",
+                  "name": "Object Name",
+                  "bytes": 28,
+                  "extendedLength": false,
+                  "valueUtf8": "damaged_wall_02_seam_removal",
+                  "valueHex": null
+                }
+              ]
+            }
+          ],
+          "blockCount": 1,
+          "resourceIds": [
+            "0x0404"
+          ],
+          "hasClippingPathNameBlock": false,
+          "hasSavedPathBlock": false,
+          "hasResolutionBlock": false,
+          "resolution": null,
+          "hasIptcBlock": true,
+          "iptcRecords": [
+            {
+              "record": 2,
+              "dataset": 5,
+              "field": "2:5",
+              "name": "Object Name",
+              "bytes": 28,
+              "extendedLength": false,
+              "valueUtf8": "damaged_wall_02_seam_removal",
+              "valueHex": null
+            }
+          ],
+          "trailingBytes": null
+        }
+      ],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 2048,
+        "width": 2048,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": true,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "plaster_nor.jpg",
+      "bytes": 959148,
+      "sha256": "9d2e4c261211c951fc424fe695483596e821f86b13d1d05485551ef0240d6b67",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xED",
+        "0xE2",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 60,
+          "payloadSha256": "86d264541c8f3d938e17bc5f047b13e4e3d3057317c16afeb379fefbe45c8f87",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 54,
+            "IFD0": {
+              "present": true,
+              "entryCount": 2,
+              "entryOrder": [
+                "XResolution",
+                "YResolution"
+              ],
+              "entries": {
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": false
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 72009,
+                    "denominator": 1000,
+                    "value": 72.009,
+                    "fraction": "72009/1000"
+                  }
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": {
+        "chunks": [
+          {
+            "segmentOffset": 147,
+            "sequence": 1,
+            "totalChunks": 1,
+            "chunkBytes": 596
+          }
+        ],
+        "profileBytesAssembled": 596,
+        "profileBytes": 596,
+        "profileSha256": "57c350def1ec0054e2d43513051359fdf58fd72e3248b137edd68c8c343fd25e",
+        "declaredSize": 596,
+        "declaredSizeMatchesActual": true,
+        "cmm": "lcms",
+        "version": "4.3.0",
+        "versionRawHex": "04300000",
+        "profileClass": "mntr",
+        "dataColorSpace": "RGB ",
+        "pcs": "XYZ ",
+        "creationDateTime": [
+          2025,
+          4,
+          4,
+          7,
+          10,
+          45
+        ],
+        "acspSignature": "acsp",
+        "platform": "MSFT",
+        "flagsHex": "00000000",
+        "manufacturer": "(zero-filled/empty)",
+        "model": "(zero-filled/empty)",
+        "attributesHex": "0000000000000000",
+        "renderingIntent": 0,
+        "pcsIlluminantXYZ": [
+          0.964202880859375,
+          1.0,
+          0.8249053955078125
+        ],
+        "creator": "lcms",
+        "profileIdHex": "00000000000000000000000000000000",
+        "tagCount": 11,
+        "tags": [
+          {
+            "signature": "desc",
+            "offset": 264,
+            "size": 62,
+            "inRange": true,
+            "dataSha256": "b96842bc997f0f1e41c818776fd51ffd8eed9d011608aaa735fefc02809b5e66",
+            "typeSignature": "mluc",
+            "text": "sRGB IEC61966-2.1"
+          },
+          {
+            "signature": "cprt",
+            "offset": 328,
+            "size": 76,
+            "inRange": true,
+            "dataSha256": "2c456088431b701c98500546cb5ce8f9dbed92c913be1a2db508f8e98be6823e",
+            "typeSignature": "mluc",
+            "text": "No copyright, use freely"
+          },
+          {
+            "signature": "wtpt",
+            "offset": 404,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "bc0ae4e9a5803df9995065462c0c18509382fd47dba53baae1735198f8eed6b4",
+            "typeSignature": "XYZ ",
+            "xyz": [
+              0.964202880859375,
+              1.0,
+              0.8249053955078125
+            ]
+          },
+          {
+            "signature": "chad",
+            "offset": 424,
+            "size": 44,
+            "inRange": true,
+            "dataSha256": "0f4a59a4f97cd20a98559ea90b3827462709d66c9eeb232b4954d0da9bc0e0e4",
+            "typeSignature": "sf32"
+          },
+          {
+            "signature": "rXYZ",
+            "offset": 468,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "67c4efaaa2a17e15d59d736ffb61b159dbe11700f06514ab6012460b10be61ea",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "bXYZ",
+            "offset": 488,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "30df81f7b830bc4ad57716de748a5269e5ae6cec01dd29c22714c9c547fa1c41",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "gXYZ",
+            "offset": 508,
+            "size": 20,
+            "inRange": true,
+            "dataSha256": "438cb6985524e5bc9697412d7265ea9257eb572fcfd15e07ee881f30c44ffa7a",
+            "typeSignature": "XYZ "
+          },
+          {
+            "signature": "rTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "gTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "bTRC",
+            "offset": 528,
+            "size": 32,
+            "inRange": true,
+            "dataSha256": "e94c46a5f3dd96ca3168af4700d0ccb5784d466528ea30b2ef39316af040f2d6",
+            "typeSignature": "para"
+          },
+          {
+            "signature": "chrm",
+            "offset": 560,
+            "size": 36,
+            "inRange": true,
+            "dataSha256": "cfa61c4642ff7aa7a19d352ab837320f07d38845046f930f6ab80bb8c157c7c3",
+            "typeSignature": "chrm"
+          }
+        ],
+        "profileName": "sRGB IEC61966-2.1",
+        "copyright": "No copyright, use freely",
+        "relationToImageMode": {
+          "imageMode": "RGB",
+          "sofComponents": 3,
+          "iccDataColorSpace": "RGB ",
+          "matchesModeFamily": true,
+          "note": "RGB profile on RGB image (incl. non-color maps ao/nor/rough where applicable)"
+        }
+      },
+      "app13": [
+        {
+          "segmentOffset": 84,
+          "type": "Photoshop 3.0 IRB",
+          "payloadBytes": 59,
+          "payloadSha256": "791e47d120f7d776f1721fc3047b902b42610457deefff854d68029d3e1a2546",
+          "blocks": [
+            {
+              "signature": "8BIM",
+              "resourceId": "0x0404",
+              "resourceIdDecimal": 1028,
+              "kind": "IPTC-NAA record",
+              "name": "",
+              "size": 33,
+              "dataSha256": "f47d6c55bbef14e65d0a44022e770065b702dff21e6a8dde23cee1c7bace8dc3",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 5,
+                  "field": "2:5",
+                  "name": "Object Name",
+                  "bytes": 28,
+                  "extendedLength": false,
+                  "valueUtf8": "damaged_wall_02_seam_removal",
+                  "valueHex": null
+                }
+              ]
+            }
+          ],
+          "blockCount": 1,
+          "resourceIds": [
+            "0x0404"
+          ],
+          "hasClippingPathNameBlock": false,
+          "hasSavedPathBlock": false,
+          "hasResolutionBlock": false,
+          "resolution": null,
+          "hasIptcBlock": true,
+          "iptcRecords": [
+            {
+              "record": 2,
+              "dataset": 5,
+              "field": "2:5",
+              "name": "Object Name",
+              "bytes": 28,
+              "extendedLength": false,
+              "valueUtf8": "damaged_wall_02_seam_removal",
+              "valueHex": null
+            }
+          ],
+          "trailingBytes": null
+        }
+      ],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": true,
+        "iccProfileName": "sRGB IEC61966-2.1",
+        "app13Present": true,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "plaster_rough.jpg",
+      "bytes": 421151,
+      "sha256": "595b9cc69e163687c27681f73fae4a34f5f82ecd70a1ce3867fc8026a0db76cb",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "L"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 0,
+        "yDensity": 0,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 20,
+          "payloadSha256": "dcae79fcf012827589ddda09ee91e663fd19f1427afa212ae25909bbe4763ba1",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 14,
+            "IFD0": {
+              "present": true,
+              "entryCount": 0,
+              "entryOrder": [],
+              "entries": {}
+            },
+            "ExifIFD": {
+              "present": false
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {},
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 1,
+        "componentIds": [
+          1
+        ],
+        "samplingFactors": [
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "road_ao.jpg",
+      "bytes": 685815,
+      "sha256": "ec836c09e0e6616c0e20a0f9e83e9526197771560bb9131132d48302f4852d01",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "L"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 1,
+        "yDensity": 1,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 86,
+          "payloadSha256": "f8b9f814bf371650977df321b79319d32506999c89dc2e4e0938c68fabbdb171",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 80,
+            "IFD0": {
+              "present": true,
+              "entryCount": 1,
+              "entryOrder": [
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 26
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 26,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 1,
+        "componentIds": [
+          1
+        ],
+        "samplingFactors": [
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "road_diff.jpg",
+      "bytes": 4620918,
+      "sha256": "4acb993f218c8af7ca79b20a0709e1ac31818a5cad88fd5fc2ef4cadfb9cf89e",
+      "image": {
+        "size": [
+          2048,
+          2048
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 1,
+        "yDensity": 1,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 86,
+          "payloadSha256": "f8b9f814bf371650977df321b79319d32506999c89dc2e4e0938c68fabbdb171",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 80,
+            "IFD0": {
+              "present": true,
+              "entryCount": 1,
+              "entryOrder": [
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 26
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 26,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 2048,
+        "width": 2048,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "road_nor.jpg",
+      "bytes": 980112,
+      "sha256": "32a128c921cf0311798ebb6c6a766db900a10419233c87cc52f8d226b2aa4cc0",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 1,
+        "yDensity": 1,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 86,
+          "payloadSha256": "f8b9f814bf371650977df321b79319d32506999c89dc2e4e0938c68fabbdb171",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 80,
+            "IFD0": {
+              "present": true,
+              "entryCount": 1,
+              "entryOrder": [
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 26
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 26,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "road_rough.jpg",
+      "bytes": 527666,
+      "sha256": "d94a7085a300e9dda0725ca935e03fdb2f9f152c6f443ee02f695b3a64287cd6",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 1,
+        "yDensity": 1,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 86,
+          "payloadSha256": "f8b9f814bf371650977df321b79319d32506999c89dc2e4e0938c68fabbdb171",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 80,
+            "IFD0": {
+              "present": true,
+              "entryCount": 1,
+              "entryOrder": [
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 26
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 26,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": false,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "stone_ao.jpg",
+      "bytes": 693435,
+      "sha256": "51ecda5ff50e1d3d43261b2af1fd758d29dcbd102b8595cf19e3f49628c498bc",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "L"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xED",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 157,
+          "payloadSha256": "b6a8dade0d005c632501fbaed29a282ca87f1b975c92d5006125d19ff8d68b9d",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 151,
+            "IFD0": {
+              "present": true,
+              "entryCount": 4,
+              "entryOrder": [
+                "Software",
+                "XResolution",
+                "YResolution",
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "Software": {
+                  "tag": "0x0131",
+                  "type": "ASCII",
+                  "count": 19,
+                  "value": "Substance Designer"
+                },
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                },
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 97
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 97,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                }
+              ],
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [
+        {
+          "segmentOffset": 181,
+          "type": "Photoshop 3.0 IRB",
+          "payloadBytes": 49,
+          "payloadSha256": "0cade99807a2f5c081e13fac2007cfb2f71f066d859c0a55452f0ccf472984de",
+          "blocks": [
+            {
+              "signature": "8BIM",
+              "resourceId": "0x0404",
+              "resourceIdDecimal": 1028,
+              "kind": "IPTC-NAA record",
+              "name": "",
+              "size": 23,
+              "dataSha256": "aaa921fe44789ea6db9fef9e36c1a4bb4f0a683bbaa260a9f00e18271f66a2b7",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 65,
+                  "field": "2:65",
+                  "name": "Originating Program",
+                  "bytes": 18,
+                  "extendedLength": false,
+                  "valueUtf8": "Substance Designer",
+                  "valueHex": null
+                }
+              ]
+            }
+          ],
+          "blockCount": 1,
+          "resourceIds": [
+            "0x0404"
+          ],
+          "hasClippingPathNameBlock": false,
+          "hasSavedPathBlock": false,
+          "hasResolutionBlock": false,
+          "resolution": null,
+          "hasIptcBlock": true,
+          "iptcRecords": [
+            {
+              "record": 2,
+              "dataset": 65,
+              "field": "2:65",
+              "name": "Originating Program",
+              "bytes": 18,
+              "extendedLength": false,
+              "valueUtf8": "Substance Designer",
+              "valueHex": null
+            }
+          ],
+          "trailingBytes": null
+        }
+      ],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 1,
+        "componentIds": [
+          1
+        ],
+        "samplingFactors": [
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": true,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "stone_diff.jpg",
+      "bytes": 3808852,
+      "sha256": "4c41e62e3c6b0af73b89bd3c9c46c55f3723a36789475d3ff76fe112d89d45e2",
+      "image": {
+        "size": [
+          2048,
+          2048
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xED",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 157,
+          "payloadSha256": "b6a8dade0d005c632501fbaed29a282ca87f1b975c92d5006125d19ff8d68b9d",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 151,
+            "IFD0": {
+              "present": true,
+              "entryCount": 4,
+              "entryOrder": [
+                "Software",
+                "XResolution",
+                "YResolution",
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "Software": {
+                  "tag": "0x0131",
+                  "type": "ASCII",
+                  "count": 19,
+                  "value": "Substance Designer"
+                },
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                },
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 97
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 97,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                }
+              ],
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [
+        {
+          "segmentOffset": 181,
+          "type": "Photoshop 3.0 IRB",
+          "payloadBytes": 49,
+          "payloadSha256": "0cade99807a2f5c081e13fac2007cfb2f71f066d859c0a55452f0ccf472984de",
+          "blocks": [
+            {
+              "signature": "8BIM",
+              "resourceId": "0x0404",
+              "resourceIdDecimal": 1028,
+              "kind": "IPTC-NAA record",
+              "name": "",
+              "size": 23,
+              "dataSha256": "aaa921fe44789ea6db9fef9e36c1a4bb4f0a683bbaa260a9f00e18271f66a2b7",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 65,
+                  "field": "2:65",
+                  "name": "Originating Program",
+                  "bytes": 18,
+                  "extendedLength": false,
+                  "valueUtf8": "Substance Designer",
+                  "valueHex": null
+                }
+              ]
+            }
+          ],
+          "blockCount": 1,
+          "resourceIds": [
+            "0x0404"
+          ],
+          "hasClippingPathNameBlock": false,
+          "hasSavedPathBlock": false,
+          "hasResolutionBlock": false,
+          "resolution": null,
+          "hasIptcBlock": true,
+          "iptcRecords": [
+            {
+              "record": 2,
+              "dataset": 65,
+              "field": "2:65",
+              "name": "Originating Program",
+              "bytes": 18,
+              "extendedLength": false,
+              "valueUtf8": "Substance Designer",
+              "valueHex": null
+            }
+          ],
+          "trailingBytes": null
+        }
+      ],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 2048,
+        "width": 2048,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": true,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "stone_nor.jpg",
+      "bytes": 1282621,
+      "sha256": "e159e429269bc933743ee47051b4081261e6131e994242bf26e05ab0a0df4542",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xED",
+        "0xDB",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 157,
+          "payloadSha256": "b6a8dade0d005c632501fbaed29a282ca87f1b975c92d5006125d19ff8d68b9d",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 151,
+            "IFD0": {
+              "present": true,
+              "entryCount": 4,
+              "entryOrder": [
+                "Software",
+                "XResolution",
+                "YResolution",
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "Software": {
+                  "tag": "0x0131",
+                  "type": "ASCII",
+                  "count": 19,
+                  "value": "Substance Designer"
+                },
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                },
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 97
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 97,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                }
+              ],
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [
+        {
+          "segmentOffset": 181,
+          "type": "Photoshop 3.0 IRB",
+          "payloadBytes": 49,
+          "payloadSha256": "0cade99807a2f5c081e13fac2007cfb2f71f066d859c0a55452f0ccf472984de",
+          "blocks": [
+            {
+              "signature": "8BIM",
+              "resourceId": "0x0404",
+              "resourceIdDecimal": 1028,
+              "kind": "IPTC-NAA record",
+              "name": "",
+              "size": 23,
+              "dataSha256": "aaa921fe44789ea6db9fef9e36c1a4bb4f0a683bbaa260a9f00e18271f66a2b7",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 65,
+                  "field": "2:65",
+                  "name": "Originating Program",
+                  "bytes": 18,
+                  "extendedLength": false,
+                  "valueUtf8": "Substance Designer",
+                  "valueHex": null
+                }
+              ]
+            }
+          ],
+          "blockCount": 1,
+          "resourceIds": [
+            "0x0404"
+          ],
+          "hasClippingPathNameBlock": false,
+          "hasSavedPathBlock": false,
+          "hasResolutionBlock": false,
+          "resolution": null,
+          "hasIptcBlock": true,
+          "iptcRecords": [
+            {
+              "record": 2,
+              "dataset": 65,
+              "field": "2:65",
+              "name": "Originating Program",
+              "bytes": 18,
+              "extendedLength": false,
+              "valueUtf8": "Substance Designer",
+              "valueHex": null
+            }
+          ],
+          "trailingBytes": null
+        }
+      ],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 3,
+        "componentIds": [
+          1,
+          2,
+          3
+        ],
+        "samplingFactors": [
+          "2x2",
+          "1x1",
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": true,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    },
+    {
+      "file": "stone_rough.jpg",
+      "bytes": 476684,
+      "sha256": "06b19bedb07c6f81acdd8a461e73e7c3d5bfa0afedba8b4e9bda9cb50fb0b1fb",
+      "image": {
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "L"
+      },
+      "headerMarkers": [
+        "0xE0",
+        "0xE1",
+        "0xED",
+        "0xDB",
+        "0xC0",
+        "0xC4",
+        "0xC4",
+        "0xDA"
+      ],
+      "app0Jfif": {
+        "version": [
+          1,
+          1
+        ],
+        "densityUnit": 0,
+        "xDensity": 72,
+        "yDensity": 72,
+        "thumbnailSize": [
+          0,
+          0
+        ],
+        "retainedByStrip": true
+      },
+      "app1": [
+        {
+          "kind": "EXIF",
+          "segmentOffset": 20,
+          "payloadBytes": 157,
+          "payloadSha256": "b6a8dade0d005c632501fbaed29a282ca87f1b975c92d5006125d19ff8d68b9d",
+          "exif": {
+            "byteOrder": "little (II)",
+            "magic": 42,
+            "tiffBytes": 151,
+            "IFD0": {
+              "present": true,
+              "entryCount": 4,
+              "entryOrder": [
+                "Software",
+                "XResolution",
+                "YResolution",
+                "ExifIFDPointer"
+              ],
+              "entries": {
+                "Software": {
+                  "tag": "0x0131",
+                  "type": "ASCII",
+                  "count": 19,
+                  "value": "Substance Designer"
+                },
+                "XResolution": {
+                  "tag": "0x011A",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                },
+                "YResolution": {
+                  "tag": "0x011B",
+                  "type": "RATIONAL",
+                  "count": 1,
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                },
+                "ExifIFDPointer": {
+                  "tag": "0x8769",
+                  "type": "LONG",
+                  "count": 1,
+                  "value": 97
+                }
+              }
+            },
+            "ExifIFD": {
+              "present": true,
+              "offset": 97,
+              "entryCount": 4,
+              "entryOrder": [
+                "ExifVersion",
+                "ComponentsConfiguration",
+                "FlashpixVersion",
+                "ColorSpace"
+              ],
+              "entries": {
+                "ExifVersion": {
+                  "tag": "0x9000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0230"
+                },
+                "ComponentsConfiguration": {
+                  "tag": "0x9101",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                },
+                "FlashpixVersion": {
+                  "tag": "0xA000",
+                  "type": "UNDEFINED",
+                  "count": 4,
+                  "value": "0100"
+                },
+                "ColorSpace": {
+                  "tag": "0xA001",
+                  "type": "SHORT",
+                  "count": 1,
+                  "value": 1
+                }
+              }
+            },
+            "InteroperabilityIFD": {
+              "present": false
+            },
+            "GPSIFD": {
+              "present": false
+            },
+            "IFD1_thumbnail": {
+              "present": false,
+              "nextIFDOffset": 0,
+              "thumbnailJpeg": {
+                "present": false
+              }
+            },
+            "presentationTags": {
+              "XResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                }
+              ],
+              "YResolution": [
+                {
+                  "ifd": "IFD0",
+                  "value": {
+                    "numerator": 71983592,
+                    "denominator": 1000000,
+                    "value": 71.983592,
+                    "fraction": "71983592/1000000"
+                  }
+                }
+              ],
+              "ComponentsConfiguration": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    0
+                  ]
+                }
+              ],
+              "ColorSpace": [
+                {
+                  "ifd": "ExifIFD",
+                  "value": 1
+                }
+              ]
+            },
+            "orientation": {
+              "present": false,
+              "value": null,
+              "state": "absent (IFD0 has no 0x0112)"
+            }
+          }
+        }
+      ],
+      "app2Icc": null,
+      "app13": [
+        {
+          "segmentOffset": 181,
+          "type": "Photoshop 3.0 IRB",
+          "payloadBytes": 49,
+          "payloadSha256": "0cade99807a2f5c081e13fac2007cfb2f71f066d859c0a55452f0ccf472984de",
+          "blocks": [
+            {
+              "signature": "8BIM",
+              "resourceId": "0x0404",
+              "resourceIdDecimal": 1028,
+              "kind": "IPTC-NAA record",
+              "name": "",
+              "size": 23,
+              "dataSha256": "aaa921fe44789ea6db9fef9e36c1a4bb4f0a683bbaa260a9f00e18271f66a2b7",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 65,
+                  "field": "2:65",
+                  "name": "Originating Program",
+                  "bytes": 18,
+                  "extendedLength": false,
+                  "valueUtf8": "Substance Designer",
+                  "valueHex": null
+                }
+              ]
+            }
+          ],
+          "blockCount": 1,
+          "resourceIds": [
+            "0x0404"
+          ],
+          "hasClippingPathNameBlock": false,
+          "hasSavedPathBlock": false,
+          "hasResolutionBlock": false,
+          "resolution": null,
+          "hasIptcBlock": true,
+          "iptcRecords": [
+            {
+              "record": 2,
+              "dataset": 65,
+              "field": "2:65",
+              "name": "Originating Program",
+              "bytes": 18,
+              "extendedLength": false,
+              "valueUtf8": "Substance Designer",
+              "valueHex": null
+            }
+          ],
+          "trailingBytes": null
+        }
+      ],
+      "otherStrippedSegments": [],
+      "sof": {
+        "marker": "0xC0",
+        "precision": 8,
+        "height": 1024,
+        "width": 1024,
+        "components": 1,
+        "componentIds": [
+          1
+        ],
+        "samplingFactors": [
+          "1x1"
+        ]
+      },
+      "summary": {
+        "app1Count": 1,
+        "exifPresent": true,
+        "xmpPresent": false,
+        "orientationPresent": false,
+        "orientationValue": null,
+        "xmpTiffOrientation": null,
+        "ifd1ThumbnailPresent": false,
+        "iccPresent": false,
+        "iccProfileName": null,
+        "app13Present": true,
+        "app13ClippingPath": false,
+        "app13ResolutionPresent": false
+      }
+    }
+  ],
+  "summary": {
+    "totalFiles": 20,
+    "exifPresent": [
+      "ground_ao.jpg",
+      "ground_diff.jpg",
+      "ground_nor.jpg",
+      "ground_rough.jpg",
+      "lichen_ao.jpg",
+      "lichen_diff.jpg",
+      "lichen_nor.jpg",
+      "lichen_rough.jpg",
+      "plaster_ao.jpg",
+      "plaster_diff.jpg",
+      "plaster_nor.jpg",
+      "plaster_rough.jpg",
+      "road_ao.jpg",
+      "road_diff.jpg",
+      "road_nor.jpg",
+      "road_rough.jpg",
+      "stone_ao.jpg",
+      "stone_diff.jpg",
+      "stone_nor.jpg",
+      "stone_rough.jpg"
+    ],
+    "xmpPresent": [],
+    "orientationPresent": [],
+    "orientationAbsent": [
+      "ground_ao.jpg",
+      "ground_diff.jpg",
+      "ground_nor.jpg",
+      "ground_rough.jpg",
+      "lichen_ao.jpg",
+      "lichen_diff.jpg",
+      "lichen_nor.jpg",
+      "lichen_rough.jpg",
+      "plaster_ao.jpg",
+      "plaster_diff.jpg",
+      "plaster_nor.jpg",
+      "plaster_rough.jpg",
+      "road_ao.jpg",
+      "road_diff.jpg",
+      "road_nor.jpg",
+      "road_rough.jpg",
+      "stone_ao.jpg",
+      "stone_diff.jpg",
+      "stone_nor.jpg",
+      "stone_rough.jpg"
+    ],
+    "xmpTiffOrientationPresent": [],
+    "ifd1ThumbnailPresent": [],
+    "iccPresent": [
+      "ground_ao.jpg",
+      "ground_diff.jpg",
+      "ground_nor.jpg",
+      "ground_rough.jpg",
+      "lichen_ao.jpg",
+      "lichen_diff.jpg",
+      "lichen_nor.jpg",
+      "lichen_rough.jpg",
+      "plaster_diff.jpg",
+      "plaster_nor.jpg"
+    ],
+    "iccAbsent": [
+      "plaster_ao.jpg",
+      "plaster_rough.jpg",
+      "road_ao.jpg",
+      "road_diff.jpg",
+      "road_nor.jpg",
+      "road_rough.jpg",
+      "stone_ao.jpg",
+      "stone_diff.jpg",
+      "stone_nor.jpg",
+      "stone_rough.jpg"
+    ],
+    "app13Present": [
+      "plaster_diff.jpg",
+      "plaster_nor.jpg",
+      "stone_ao.jpg",
+      "stone_diff.jpg",
+      "stone_nor.jpg",
+      "stone_rough.jpg"
+    ],
+    "app13ClippingPathPresent": [],
+    "app13ResolutionPresent": [],
+    "iccProfiles": [
+      [
+        "Greyscale D50",
+        348,
+        "7f7b55555dc6f3166712c64a3e39a3d854cd24e097f071041ae817df79b3eb25"
+      ],
+      [
+        "sRGB IEC61966-2.1",
+        596,
+        "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56"
+      ],
+      [
+        "sRGB IEC61966-2.1",
+        596,
+        "57c350def1ec0054e2d43513051359fdf58fd72e3248b137edd68c8c343fd25e"
+      ],
+      [
+        "sRGB IEC61966-2.1",
+        596,
+        "9068d279c438164b28a6702afbcfd59217e8b6ef88ea4476098abe978ba458fa"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,1282 @@
+{
+ "repo_binding": {
+  "commit": "220755606afbaf9c24142498194156bec3449f40",
+  "manifest_txt_blob": "730dc821cd268df59aa3c25841946eb7e231b3bb",
+  "path": "mycelium-realistic-sample/asset-manifest.txt"
+ },
+ "local_old": "evidence-v3/asset-manifest.json (2026-12-26, no localMtimeDate field)",
+ "run2round_generation": "bf5392b1-99e0-4af2-9520-cdf775a55ef6",
+ "rows": [
+  {
+   "file": "Assets/Resources/tex/bark_ao.jpg",
+   "repo": {
+    "bytes": 536964,
+    "sha256": "665069474c3a28d170bbdaf508a8e88c5bfa3fe3823716280038ad2d0c81a198",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 536964,
+    "sha256": "665069474c3a28d170bbdaf508a8e88c5bfa3fe3823716280038ad2d0c81a198",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 536964,
+    "sha256": "665069474c3a28d170bbdaf508a8e88c5bfa3fe3823716280038ad2d0c81a198",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "665069474c3a28d170bbdaf508a8e88c5bfa3fe3823716280038ad2d0c81a198",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/bark_diff.jpg",
+   "repo": {
+    "bytes": 2667267,
+    "sha256": "0cdd066f34d357fdbf7eb99159e668a6dc346bb7fd093a9e27058eb827d09b9a",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 2667267,
+    "sha256": "0cdd066f34d357fdbf7eb99159e668a6dc346bb7fd093a9e27058eb827d09b9a",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 2667267,
+    "sha256": "0cdd066f34d357fdbf7eb99159e668a6dc346bb7fd093a9e27058eb827d09b9a",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "0cdd066f34d357fdbf7eb99159e668a6dc346bb7fd093a9e27058eb827d09b9a",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/bark_nor.jpg",
+   "repo": {
+    "bytes": 1226534,
+    "sha256": "9d1537b3429579436a62890bb7c5050a0172a15ce768787eacde81c5ccefc9cc",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 1226534,
+    "sha256": "9d1537b3429579436a62890bb7c5050a0172a15ce768787eacde81c5ccefc9cc",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 1226534,
+    "sha256": "9d1537b3429579436a62890bb7c5050a0172a15ce768787eacde81c5ccefc9cc",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "9d1537b3429579436a62890bb7c5050a0172a15ce768787eacde81c5ccefc9cc",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/bark_rough.jpg",
+   "repo": {
+    "bytes": 201307,
+    "sha256": "4e7f62508cf77faebfeee15ffb571ff02c45c18d5174aa19fcb8b98506359c5c",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 201307,
+    "sha256": "4e7f62508cf77faebfeee15ffb571ff02c45c18d5174aa19fcb8b98506359c5c",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 201307,
+    "sha256": "4e7f62508cf77faebfeee15ffb571ff02c45c18d5174aa19fcb8b98506359c5c",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "4e7f62508cf77faebfeee15ffb571ff02c45c18d5174aa19fcb8b98506359c5c",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/bark_smooth.png",
+   "repo": {
+    "bytes": 169475,
+    "sha256": "3ed356fe382c62fe4ec5055efb340237d6751514b6028f2896bdd5a5e4ea7b26",
+    "license": "自製/專案所有，無外部授權（底圖 bark_brown_01 rough 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 169475,
+    "sha256": "3ed356fe382c62fe4ec5055efb340237d6751514b6028f2896bdd5a5e4ea7b26",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 169475,
+    "sha256": "3ed356fe382c62fe4ec5055efb340237d6751514b6028f2896bdd5a5e4ea7b26",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/fungal_diff.jpg",
+   "repo": {
+    "bytes": 558766,
+    "sha256": "a643259099857d52bce978eb74d8821b17c0608a3dff7083b812ef39b5a38ee7",
+    "license": "自製/專案所有，無外部授權（底圖 lichen_rock 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-27"
+   },
+   "local_old": {
+    "bytes": 415345,
+    "sha256": "f083413cb565badbbabe580c1c013ab47a458a036accb3d6f3e5bda7b744a3bf",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 452948,
+    "sha256": "4c15d7d13e804d6d9b3c7095c73546562b45493c181a24adfbc4e628be749796",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-27",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/fungal_nor.jpg",
+   "repo": {
+    "bytes": 1259569,
+    "sha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c",
+    "license": "自製/專案所有，無外部授權（底圖 lichen_rock 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 1259569,
+    "sha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 1258825,
+    "sha256": "707444f076b0f9813e2fc8e30502543836b867df079c0d5df810cce76fe09974",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/fungal_smooth.png",
+   "repo": {
+    "bytes": 171496,
+    "sha256": "54921a266a65596fcb53fb6d715b4ae91ee3ffe015200913d8cf928b3e3b325c",
+    "license": "自製/專案所有，無外部授權（底圖 lichen_rock 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 171496,
+    "sha256": "54921a266a65596fcb53fb6d715b4ae91ee3ffe015200913d8cf928b3e3b325c",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 171496,
+    "sha256": "54921a266a65596fcb53fb6d715b4ae91ee3ffe015200913d8cf928b3e3b325c",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/ground_ao.jpg",
+   "repo": {
+    "bytes": 831864,
+    "sha256": "d948c7578a122fdb592d9fda5de01746a9f567e0f2981bc7f89d3358422d0ad1",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 831864,
+    "sha256": "d948c7578a122fdb592d9fda5de01746a9f567e0f2981bc7f89d3358422d0ad1",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 831186,
+    "sha256": "8bb16df97c35cd50de0ad2a290151e3c744e1011006c9f37bc392a52bd1e6e8f",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "d948c7578a122fdb592d9fda5de01746a9f567e0f2981bc7f89d3358422d0ad1",
+    "strippedSegments": [
+     "0xe1",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xe2'] (8.9 lossless, downloadSha256=d948c7578a12...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/ground_diff.jpg",
+   "repo": {
+    "bytes": 4529321,
+    "sha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 4529321,
+    "sha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 4528643,
+    "sha256": "e6e01ccde2e7cae8818472d34a5870b28dc567650a2f093e8735f61848f95a13",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+    "strippedSegments": [
+     "0xe1",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xe2'] (8.9 lossless, downloadSha256=24b8aaf4c854...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/ground_nor.jpg",
+   "repo": {
+    "bytes": 1326812,
+    "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 1326812,
+    "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 1326134,
+    "sha256": "576b3921bd5e78cf053ca8422193e0f15280ea985988048ed028c3ea4faddba3",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+    "strippedSegments": [
+     "0xe1",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xe2'] (8.9 lossless, downloadSha256=9c3a0200e02c...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/ground_rough.jpg",
+   "repo": {
+    "bytes": 627507,
+    "sha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 627507,
+    "sha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 627077,
+    "sha256": "c6f0dad19937ab18c7a6d28f45d2f62e38324c4fa808b2a1cdab85b5e1feb68b",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed",
+    "strippedSegments": [
+     "0xe1",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xe2'] (8.9 lossless, downloadSha256=89d4d50395eb...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/ground_smooth.png",
+   "repo": {
+    "bytes": 219561,
+    "sha256": "1aa3948cdcc871e8a55fb3e126ede663c80f2d78870192d2e292137bbd71ed8c",
+    "license": "自製/專案所有，無外部授權（底圖 forest_ground_04 rough 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 219561,
+    "sha256": "1aa3948cdcc871e8a55fb3e126ede663c80f2d78870192d2e292137bbd71ed8c",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 219561,
+    "sha256": "1aa3948cdcc871e8a55fb3e126ede663c80f2d78870192d2e292137bbd71ed8c",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_ao.jpg",
+   "repo": {
+    "bytes": 708601,
+    "sha256": "35049236b288d4b7be8b4132255c1b293043ff59d25e88737177ab3eabcb98fe",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 708601,
+    "sha256": "35049236b288d4b7be8b4132255c1b293043ff59d25e88737177ab3eabcb98fe",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 707857,
+    "sha256": "8646acbb5351d80bdd822fa224b666814e81ccd5f908a664e8b23478947c2a5a",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "35049236b288d4b7be8b4132255c1b293043ff59d25e88737177ab3eabcb98fe",
+    "strippedSegments": [
+     "0xe1",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xe2'] (8.9 lossless, downloadSha256=35049236b288...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_diff.jpg",
+   "repo": {
+    "bytes": 4010129,
+    "sha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 4010129,
+    "sha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 4009385,
+    "sha256": "0bf455250601d8c580abc6a5a9fb589a5c4862587b939425ffd79771919b43e9",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+    "strippedSegments": [
+     "0xe1",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xe2'] (8.9 lossless, downloadSha256=f2ec7a10c6cb...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_nor.jpg",
+   "repo": {
+    "bytes": 1259569,
+    "sha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 1259569,
+    "sha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 1258825,
+    "sha256": "707444f076b0f9813e2fc8e30502543836b867df079c0d5df810cce76fe09974",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c",
+    "strippedSegments": [
+     "0xe1",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xe2'] (8.9 lossless, downloadSha256=a3510a296030...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_rough.jpg",
+   "repo": {
+    "bytes": 573955,
+    "sha256": "13a12b95d951f6fa4407d210fc97244274ff73583b60208eff651f3779c01a2e",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 573955,
+    "sha256": "13a12b95d951f6fa4407d210fc97244274ff73583b60208eff651f3779c01a2e",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 573211,
+    "sha256": "98b87d7fecdd7eed958e026ae9ad47e5910cc2a2c5d44c6d47fc0158964bc2d9",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "13a12b95d951f6fa4407d210fc97244274ff73583b60208eff651f3779c01a2e",
+    "strippedSegments": [
+     "0xe1",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xe2'] (8.9 lossless, downloadSha256=13a12b95d951...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_smooth.png",
+   "repo": {
+    "bytes": 214056,
+    "sha256": "678dbbdeeca8dd3830d202b1602458b8b0934c1ccd227cb950120991d0a5cdf9",
+    "license": "自製/專案所有，無外部授權（底圖 lichen_rock rough 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 214056,
+    "sha256": "678dbbdeeca8dd3830d202b1602458b8b0934c1ccd227cb950120991d0a5cdf9",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 214056,
+    "sha256": "678dbbdeeca8dd3830d202b1602458b8b0934c1ccd227cb950120991d0a5cdf9",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/overcast_sky.hdr",
+   "repo": {
+    "bytes": 1174053,
+    "sha256": "5f98aa01d43a49cd899299751a978b3e5559a76300198b5dd2d9c68ecc4ad130",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 1174053,
+    "sha256": "5f98aa01d43a49cd899299751a978b3e5559a76300198b5dd2d9c68ecc4ad130",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 1174053,
+    "sha256": "5f98aa01d43a49cd899299751a978b3e5559a76300198b5dd2d9c68ecc4ad130",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "5f98aa01d43a49cd899299751a978b3e5559a76300198b5dd2d9c68ecc4ad130",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/peelmask.png",
+   "repo": {
+    "bytes": 163456,
+    "sha256": "df1cc5cb0b68f8dcf0ac600148f75b17de0b9143f26b8d07495666cf100b3261",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 163456,
+    "sha256": "df1cc5cb0b68f8dcf0ac600148f75b17de0b9143f26b8d07495666cf100b3261",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 163456,
+    "sha256": "df1cc5cb0b68f8dcf0ac600148f75b17de0b9143f26b8d07495666cf100b3261",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_ao.jpg",
+   "repo": {
+    "bytes": 488395,
+    "sha256": "0ba66b4332444c076629206fe0442207224ca3259ef969842910bf5d3495b0e5",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 488395,
+    "sha256": "0ba66b4332444c076629206fe0442207224ca3259ef969842910bf5d3495b0e5",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 488371,
+    "sha256": "6b56dbc59a6845896220d25939380e57e634ae24bc2f5fdcf9216e1d99c89ec3",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "0ba66b4332444c076629206fe0442207224ca3259ef969842910bf5d3495b0e5",
+    "strippedSegments": [
+     "0xe1"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1'] (8.9 lossless, downloadSha256=0ba66b433244...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_diff.jpg",
+   "repo": {
+    "bytes": 3392885,
+    "sha256": "7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 3392885,
+    "sha256": "7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 3392144,
+    "sha256": "8868af1096c3328d14dcea61ba79ff2259e6fc3c4b13277fbb843608f5306fcf",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f",
+    "strippedSegments": [
+     "0xe1",
+     "0xed",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xed', '0xe2'] (8.9 lossless, downloadSha256=7bb34e3829ba...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_nor.jpg",
+   "repo": {
+    "bytes": 959148,
+    "sha256": "9d2e4c261211c951fc424fe695483596e821f86b13d1d05485551ef0240d6b67",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 959148,
+    "sha256": "9d2e4c261211c951fc424fe695483596e821f86b13d1d05485551ef0240d6b67",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 958407,
+    "sha256": "e069b1ea4157ef9c700f4aca6820ca047245f822f5059894d93d7500eac2fafc",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "9d2e4c261211c951fc424fe695483596e821f86b13d1d05485551ef0240d6b67",
+    "strippedSegments": [
+     "0xe1",
+     "0xed",
+     "0xe2"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xed', '0xe2'] (8.9 lossless, downloadSha256=9d2e4c261211...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_rough.jpg",
+   "repo": {
+    "bytes": 421151,
+    "sha256": "595b9cc69e163687c27681f73fae4a34f5f82ecd70a1ce3867fc8026a0db76cb",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 421151,
+    "sha256": "595b9cc69e163687c27681f73fae4a34f5f82ecd70a1ce3867fc8026a0db76cb",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 421127,
+    "sha256": "a848f99e84b5b9064a5fe3304dd0c7c2732cb83429bdac7975c50de36c0c45a2",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "595b9cc69e163687c27681f73fae4a34f5f82ecd70a1ce3867fc8026a0db76cb",
+    "strippedSegments": [
+     "0xe1"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1'] (8.9 lossless, downloadSha256=595b9cc69e16...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_smooth.png",
+   "repo": {
+    "bytes": 167651,
+    "sha256": "fda5c3b65bff128b33ab3ad7b73b7a150282f2b5e905d49e85c80dc0d4c0fe5b",
+    "license": "自製/專案所有，無外部授權（底圖 damaged_plaster rough 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 167651,
+    "sha256": "fda5c3b65bff128b33ab3ad7b73b7a150282f2b5e905d49e85c80dc0d4c0fe5b",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 167651,
+    "sha256": "fda5c3b65bff128b33ab3ad7b73b7a150282f2b5e905d49e85c80dc0d4c0fe5b",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/residue.png",
+   "repo": {
+    "bytes": 154652,
+    "sha256": "19c70fdfda8d5c0c03eb2c9c17ac3432b9ba11ed36d7223eedf32bd24b83a677",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 154652,
+    "sha256": "19c70fdfda8d5c0c03eb2c9c17ac3432b9ba11ed36d7223eedf32bd24b83a677",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 154652,
+    "sha256": "19c70fdfda8d5c0c03eb2c9c17ac3432b9ba11ed36d7223eedf32bd24b83a677",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/road_ao.jpg",
+   "repo": {
+    "bytes": 685815,
+    "sha256": "ec836c09e0e6616c0e20a0f9e83e9526197771560bb9131132d48302f4852d01",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 685815,
+    "sha256": "ec836c09e0e6616c0e20a0f9e83e9526197771560bb9131132d48302f4852d01",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 685725,
+    "sha256": "5be8c98b6fb34e5bb6d0c585a8538a9fd385d36b81e37dc0c69376df3472e339",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "ec836c09e0e6616c0e20a0f9e83e9526197771560bb9131132d48302f4852d01",
+    "strippedSegments": [
+     "0xe1"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1'] (8.9 lossless, downloadSha256=ec836c09e0e6...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/road_diff.jpg",
+   "repo": {
+    "bytes": 4620918,
+    "sha256": "4acb993f218c8af7ca79b20a0709e1ac31818a5cad88fd5fc2ef4cadfb9cf89e",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 4620918,
+    "sha256": "4acb993f218c8af7ca79b20a0709e1ac31818a5cad88fd5fc2ef4cadfb9cf89e",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 4620828,
+    "sha256": "5493ac71b11ba8852fa173d0895db426c4a299077917f589bc50a599d98730f7",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "4acb993f218c8af7ca79b20a0709e1ac31818a5cad88fd5fc2ef4cadfb9cf89e",
+    "strippedSegments": [
+     "0xe1"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1'] (8.9 lossless, downloadSha256=4acb993f218c...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/road_nor.jpg",
+   "repo": {
+    "bytes": 980112,
+    "sha256": "32a128c921cf0311798ebb6c6a766db900a10419233c87cc52f8d226b2aa4cc0",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 980112,
+    "sha256": "32a128c921cf0311798ebb6c6a766db900a10419233c87cc52f8d226b2aa4cc0",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 980022,
+    "sha256": "de5294d5ae7a420606f73525b0496302f8c2a72355acecea1b73d733b9e1eb76",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "32a128c921cf0311798ebb6c6a766db900a10419233c87cc52f8d226b2aa4cc0",
+    "strippedSegments": [
+     "0xe1"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1'] (8.9 lossless, downloadSha256=32a128c921cf...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/road_rough.jpg",
+   "repo": {
+    "bytes": 527666,
+    "sha256": "d94a7085a300e9dda0725ca935e03fdb2f9f152c6f443ee02f695b3a64287cd6",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 527666,
+    "sha256": "d94a7085a300e9dda0725ca935e03fdb2f9f152c6f443ee02f695b3a64287cd6",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 527576,
+    "sha256": "2fe34aa7cc0f8051782add2fe077b89bf3cbb8b06db3bd1d106241eb8cdc7dba",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "d94a7085a300e9dda0725ca935e03fdb2f9f152c6f443ee02f695b3a64287cd6",
+    "strippedSegments": [
+     "0xe1"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1'] (8.9 lossless, downloadSha256=d94a7085a300...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/road_smooth.png",
+   "repo": {
+    "bytes": 178683,
+    "sha256": "bbc2e1babade172d3a18e2d2c2173658216d4bdf2a0cef4238d5791ede27449a",
+    "license": "自製/專案所有，無外部授權（底圖 mossy_cobblestone rough 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 178683,
+    "sha256": "bbc2e1babade172d3a18e2d2c2173658216d4bdf2a0cef4238d5791ede27449a",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 178683,
+    "sha256": "bbc2e1babade172d3a18e2d2c2173658216d4bdf2a0cef4238d5791ede27449a",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/roof_ao.jpg",
+   "repo": {
+    "bytes": 251878,
+    "sha256": "41b2c8e7f8120082725923e8262852ce44aee90f568acc6bf08616588e9edebb",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 251878,
+    "sha256": "41b2c8e7f8120082725923e8262852ce44aee90f568acc6bf08616588e9edebb",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 251878,
+    "sha256": "41b2c8e7f8120082725923e8262852ce44aee90f568acc6bf08616588e9edebb",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "41b2c8e7f8120082725923e8262852ce44aee90f568acc6bf08616588e9edebb",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/roof_diff.jpg",
+   "repo": {
+    "bytes": 2039152,
+    "sha256": "f0ccddb07c8b21cd7825fd2c4cdf04cff23ec9fc52a92578122036ccf22a8a90",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 2039152,
+    "sha256": "f0ccddb07c8b21cd7825fd2c4cdf04cff23ec9fc52a92578122036ccf22a8a90",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 2039152,
+    "sha256": "f0ccddb07c8b21cd7825fd2c4cdf04cff23ec9fc52a92578122036ccf22a8a90",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "f0ccddb07c8b21cd7825fd2c4cdf04cff23ec9fc52a92578122036ccf22a8a90",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/roof_nor.jpg",
+   "repo": {
+    "bytes": 522186,
+    "sha256": "99546fdc2978d0950a2c61fe94dbd4230bb7825944bb4e4e7ad586839fdc721d",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 522186,
+    "sha256": "99546fdc2978d0950a2c61fe94dbd4230bb7825944bb4e4e7ad586839fdc721d",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 522186,
+    "sha256": "99546fdc2978d0950a2c61fe94dbd4230bb7825944bb4e4e7ad586839fdc721d",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "99546fdc2978d0950a2c61fe94dbd4230bb7825944bb4e4e7ad586839fdc721d",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/roof_rough.jpg",
+   "repo": {
+    "bytes": 260780,
+    "sha256": "edc3185b560a71b2b5f5f568710b8674da41becb39ca374f5e8efeca15b5794f",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 260780,
+    "sha256": "edc3185b560a71b2b5f5f568710b8674da41becb39ca374f5e8efeca15b5794f",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 260780,
+    "sha256": "edc3185b560a71b2b5f5f568710b8674da41becb39ca374f5e8efeca15b5794f",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "edc3185b560a71b2b5f5f568710b8674da41becb39ca374f5e8efeca15b5794f",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/roof_smooth.png",
+   "repo": {
+    "bytes": 195294,
+    "sha256": "dda54b6f596d93cd878f037033d9c6b297d657f87959726e0c0b6281d8a7c762",
+    "license": "自製/專案所有，無外部授權（底圖 grey_roof_tiles rough 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 195294,
+    "sha256": "dda54b6f596d93cd878f037033d9c6b297d657f87959726e0c0b6281d8a7c762",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 195294,
+    "sha256": "dda54b6f596d93cd878f037033d9c6b297d657f87959726e0c0b6281d8a7c762",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/stone_ao.jpg",
+   "repo": {
+    "bytes": 693435,
+    "sha256": "51ecda5ff50e1d3d43261b2af1fd758d29dcbd102b8595cf19e3f49628c498bc",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 693435,
+    "sha256": "51ecda5ff50e1d3d43261b2af1fd758d29dcbd102b8595cf19e3f49628c498bc",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 693221,
+    "sha256": "03a411df7699d11854e20152990cf3a66079eb6791119c6b99311e087ef7bfeb",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "51ecda5ff50e1d3d43261b2af1fd758d29dcbd102b8595cf19e3f49628c498bc",
+    "strippedSegments": [
+     "0xe1",
+     "0xed"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xed'] (8.9 lossless, downloadSha256=51ecda5ff50e...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/stone_diff.jpg",
+   "repo": {
+    "bytes": 3808852,
+    "sha256": "4c41e62e3c6b0af73b89bd3c9c46c55f3723a36789475d3ff76fe112d89d45e2",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 3808852,
+    "sha256": "4c41e62e3c6b0af73b89bd3c9c46c55f3723a36789475d3ff76fe112d89d45e2",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 3808638,
+    "sha256": "41a48f33df01ac5e53a3a194228aa20f8f00daa38e102bb2bf6af2bfadf39b41",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "4c41e62e3c6b0af73b89bd3c9c46c55f3723a36789475d3ff76fe112d89d45e2",
+    "strippedSegments": [
+     "0xe1",
+     "0xed"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xed'] (8.9 lossless, downloadSha256=4c41e62e3c6b...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/stone_nor.jpg",
+   "repo": {
+    "bytes": 1282621,
+    "sha256": "e159e429269bc933743ee47051b4081261e6131e994242bf26e05ab0a0df4542",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 1282621,
+    "sha256": "e159e429269bc933743ee47051b4081261e6131e994242bf26e05ab0a0df4542",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 1282407,
+    "sha256": "438c1180ad4ffdcb0bea517403264801a2096e0040b0a7db2547aef1a68ac904",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "e159e429269bc933743ee47051b4081261e6131e994242bf26e05ab0a0df4542",
+    "strippedSegments": [
+     "0xe1",
+     "0xed"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xed'] (8.9 lossless, downloadSha256=e159e429269b...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/stone_rough.jpg",
+   "repo": {
+    "bytes": 476684,
+    "sha256": "06b19bedb07c6f81acdd8a461e73e7c3d5bfa0afedba8b4e9bda9cb50fb0b1fb",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 476684,
+    "sha256": "06b19bedb07c6f81acdd8a461e73e7c3d5bfa0afedba8b4e9bda9cb50fb0b1fb",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 476470,
+    "sha256": "39de2012a998b657af6b20c8f0642d2001d79e2f440cef8986551e129cf2de8b",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-28",
+    "downloadSha256": "06b19bedb07c6f81acdd8a461e73e7c3d5bfa0afedba8b4e9bda9cb50fb0b1fb",
+    "strippedSegments": [
+     "0xe1",
+     "0xed"
+    ]
+   },
+   "flags": [
+    "repo!=run2round",
+    "local-old!=run2round",
+    "stripped ['0xe1', '0xed'] (8.9 lossless, downloadSha256=06b19bedb07c...)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/stone_smooth.png",
+   "repo": {
+    "bytes": 176724,
+    "sha256": "3ff4410ef6e5e4bf73c68b827e1f36089968c109460f5bab166c42cd6b9527ce",
+    "license": "自製/專案所有，無外部授權（底圖 mossy_stone_wall rough 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 176724,
+    "sha256": "3ff4410ef6e5e4bf73c68b827e1f36089968c109460f5bab166c42cd6b9527ce",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 176724,
+    "sha256": "3ff4410ef6e5e4bf73c68b827e1f36089968c109460f5bab166c42cd6b9527ce",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  },
+  {
+   "file": "Assets/Resources/tex/wood_ao.jpg",
+   "repo": {
+    "bytes": 418121,
+    "sha256": "a4f26a64837faf62d79fdf4b58bfc8443fb726ee7bfe790d9126f8278a28da1a",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 418121,
+    "sha256": "a4f26a64837faf62d79fdf4b58bfc8443fb726ee7bfe790d9126f8278a28da1a",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 418121,
+    "sha256": "a4f26a64837faf62d79fdf4b58bfc8443fb726ee7bfe790d9126f8278a28da1a",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "a4f26a64837faf62d79fdf4b58bfc8443fb726ee7bfe790d9126f8278a28da1a",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/wood_diff.jpg",
+   "repo": {
+    "bytes": 1286160,
+    "sha256": "1d6c8a69eec94d89a071f533dc71f99744c8091eb4c6097eb80c04769d964aca",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 1286160,
+    "sha256": "1d6c8a69eec94d89a071f533dc71f99744c8091eb4c6097eb80c04769d964aca",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 1286160,
+    "sha256": "1d6c8a69eec94d89a071f533dc71f99744c8091eb4c6097eb80c04769d964aca",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "1d6c8a69eec94d89a071f533dc71f99744c8091eb4c6097eb80c04769d964aca",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/wood_nor.jpg",
+   "repo": {
+    "bytes": 467650,
+    "sha256": "e03e5caae3ac7e950bb639df83f9983a4e510cab695a9c93049536b98ad1b9f7",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 467650,
+    "sha256": "e03e5caae3ac7e950bb639df83f9983a4e510cab695a9c93049536b98ad1b9f7",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 467650,
+    "sha256": "e03e5caae3ac7e950bb639df83f9983a4e510cab695a9c93049536b98ad1b9f7",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "e03e5caae3ac7e950bb639df83f9983a4e510cab695a9c93049536b98ad1b9f7",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/wood_rough.jpg",
+   "repo": {
+    "bytes": 92792,
+    "sha256": "9153152164e5a41cc7f890c6ca88af46ade75fc5e05b240bd2273c049c892f4f",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 92792,
+    "sha256": "9153152164e5a41cc7f890c6ca88af46ade75fc5e05b240bd2273c049c892f4f",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 92792,
+    "sha256": "9153152164e5a41cc7f890c6ca88af46ade75fc5e05b240bd2273c049c892f4f",
+    "license": "CC0 1.0",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": "9153152164e5a41cc7f890c6ca88af46ade75fc5e05b240bd2273c049c892f4f",
+    "strippedSegments": []
+   },
+   "flags": []
+  },
+  {
+   "file": "Assets/Resources/tex/wood_smooth.png",
+   "repo": {
+    "bytes": 71741,
+    "sha256": "a55fdc47c1b9f285d72baefbe2ffc8d2997733cd41494a274fa0da817dde3575",
+    "license": "自製/專案所有，無外部授權（底圖 brown_planks_05 rough 為 Poly Haven CC0 1.0）",
+    "localMtimeDate": "2026-12-26"
+   },
+   "local_old": {
+    "bytes": 71741,
+    "sha256": "a55fdc47c1b9f285d72baefbe2ffc8d2997733cd41494a274fa0da817dde3575",
+    "license": "CC0 1.0",
+    "localMtimeDate": null
+   },
+   "run2round": {
+    "bytes": 71741,
+    "sha256": "a55fdc47c1b9f285d72baefbe2ffc8d2997733cd41494a274fa0da817dde3575",
+    "license": "自製/專案所有，無外部授權",
+    "localMtimeDate": "2026-12-26",
+    "downloadSha256": null,
+    "strippedSegments": null
+   },
+   "flags": [
+    "license repo!=run (repo string carries bottom-image annotation; run puts it in note)"
+   ]
+  }
+ ],
+ "totals": {
+  "repo": 47051408,
+  "local_old": 46907987,
+  "run2round": 46936660
+ }
+}

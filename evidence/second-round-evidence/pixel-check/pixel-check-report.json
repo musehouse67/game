@@ -1,0 +1,3201 @@
+{
+  "scope": "20 JPEG files with non-empty strippedSegments in run1 manifest",
+  "run1GenerationDir": "/home/<HOME_USER>/workspace/roundtable/second-round-evidence/run1/gen-bf5392b1-99e0-4af2-9520-cdf775a55ef6",
+  "run1GenerationId": "bf5392b1-99e0-4af2-9520-cdf775a55ef6",
+  "builderStripSource": "fetch_textures_v2.py strip_jpeg_metadata (copied verbatim)",
+  "method": "re-download upstream URL from manifest, verify downloadSha256, classify stripped segments, re-strip, byte-compare vs run1 gen file, Pillow-decode original vs stripped (no EXIF transpose) and compare arrays",
+  "files": [
+    {
+      "file": "ground_ao.jpg",
+      "manifestPath": "Assets/Resources/tex/ground_ao.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_ao_1k.jpg",
+      "expectedDownloadSha256": "d948c7578a122fdb592d9fda5de01746a9f567e0f2981bc7f89d3358422d0ad1",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "8bb16df97c35cd50de0ad2a290151e3c744e1011006c9f37bc392a52bd1e6e8f",
+      "manifestOutputBytes": 831186,
+      "downloadedBytes": 831864,
+      "downloadedSha256": "d948c7578a122fdb592d9fda5de01746a9f567e0f2981bc7f89d3358422d0ad1",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 60,
+          "segmentTotalBytes": 64,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000"
+          }
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "9068d279c438164b28a6702afbcfd59217e8b6ef88ea4476098abe978ba458fa",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2022,
+            2,
+            28,
+            10,
+            52,
+            23
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 831186,
+      "strippedSha256": "8bb16df97c35cd50de0ad2a290151e3c744e1011006c9f37bc392a52bd1e6e8f",
+      "run1GenBytes": 831186,
+      "run1GenSha256": "8bb16df97c35cd50de0ad2a290151e3c744e1011006c9f37bc392a52bd1e6e8f",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "654646a480128b8fcffae02c5d70f3d689171fa1d52fed776af1efe6b64aa585",
+      "sosOnwardSha256After": "654646a480128b8fcffae02c5d70f3d689171fa1d52fed776af1efe6b64aa585",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "ground_diff.jpg",
+      "manifestPath": "Assets/Resources/tex/ground_diff.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_04/forest_ground_04_diff_2k.jpg",
+      "expectedDownloadSha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "e6e01ccde2e7cae8818472d34a5870b28dc567650a2f093e8735f61848f95a13",
+      "manifestOutputBytes": 4528643,
+      "downloadedBytes": 4529321,
+      "downloadedSha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 60,
+          "segmentTotalBytes": 64,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000"
+          }
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "9068d279c438164b28a6702afbcfd59217e8b6ef88ea4476098abe978ba458fa",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2022,
+            2,
+            28,
+            10,
+            52,
+            23
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 4528643,
+      "strippedSha256": "e6e01ccde2e7cae8818472d34a5870b28dc567650a2f093e8735f61848f95a13",
+      "run1GenBytes": 4528643,
+      "run1GenSha256": "e6e01ccde2e7cae8818472d34a5870b28dc567650a2f093e8735f61848f95a13",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "5ae8b7f940f9720f298a6c248a74a1c6ccca40388d1bd65078870ffadec34760"
+        },
+        "after": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "5ae8b7f940f9720f298a6c248a74a1c6ccca40388d1bd65078870ffadec34760"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "ca6520af2ca1ec296216bb81856d4276c0fdbf3b90ee9acd377922183960de11",
+      "sosOnwardSha256After": "ca6520af2ca1ec296216bb81856d4276c0fdbf3b90ee9acd377922183960de11",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "ground_nor.jpg",
+      "manifestPath": "Assets/Resources/tex/ground_nor.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_nor_gl_1k.jpg",
+      "expectedDownloadSha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "576b3921bd5e78cf053ca8422193e0f15280ea985988048ed028c3ea4faddba3",
+      "manifestOutputBytes": 1326134,
+      "downloadedBytes": 1326812,
+      "downloadedSha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 60,
+          "segmentTotalBytes": 64,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000"
+          }
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "9068d279c438164b28a6702afbcfd59217e8b6ef88ea4476098abe978ba458fa",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2022,
+            2,
+            28,
+            10,
+            52,
+            23
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 1326134,
+      "strippedSha256": "576b3921bd5e78cf053ca8422193e0f15280ea985988048ed028c3ea4faddba3",
+      "run1GenBytes": 1326134,
+      "run1GenSha256": "576b3921bd5e78cf053ca8422193e0f15280ea985988048ed028c3ea4faddba3",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "918f6bd4195fab01bfd30f988f4ec75f9f0177113dfeb62b1ebc284c1780239d"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "918f6bd4195fab01bfd30f988f4ec75f9f0177113dfeb62b1ebc284c1780239d"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "0e4ea58323bdcc0bfaba388ba2b24050d11cbe1be04e52310fb3dd2a30435a7f",
+      "sosOnwardSha256After": "0e4ea58323bdcc0bfaba388ba2b24050d11cbe1be04e52310fb3dd2a30435a7f",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "ground_rough.jpg",
+      "manifestPath": "Assets/Resources/tex/ground_rough.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_rough_1k.jpg",
+      "expectedDownloadSha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "c6f0dad19937ab18c7a6d28f45d2f62e38324c4fa808b2a1cdab85b5e1feb68b",
+      "manifestOutputBytes": 627077,
+      "downloadedBytes": 627507,
+      "downloadedSha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 60,
+          "segmentTotalBytes": 64,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000"
+          }
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 362,
+          "segmentTotalBytes": 366,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 348,
+          "profileSha256": "7f7b55555dc6f3166712c64a3e39a3d854cd24e097f071041ae817df79b3eb25",
+          "profileDeclaredSize": 348,
+          "profileClass": "mntr",
+          "colorSpace": "GRAY",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2022,
+            2,
+            28,
+            10,
+            52,
+            23
+          ],
+          "tags": {
+            "desc": {
+              "offset": 180,
+              "size": 54,
+              "text": "Greyscale D50"
+            },
+            "cprt": {
+              "offset": 236,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 312,
+              "size": 20
+            },
+            "kTRC": {
+              "offset": 332,
+              "size": 16
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 627077,
+      "strippedSha256": "c6f0dad19937ab18c7a6d28f45d2f62e38324c4fa808b2a1cdab85b5e1feb68b",
+      "run1GenBytes": 627077,
+      "run1GenSha256": "c6f0dad19937ab18c7a6d28f45d2f62e38324c4fa808b2a1cdab85b5e1feb68b",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "3f04f212f9c4b9aaa35e767609871fd7789a1b76aef55eef2c1f02c2be7a81c6"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "3f04f212f9c4b9aaa35e767609871fd7789a1b76aef55eef2c1f02c2be7a81c6"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "3d930d95935691a871349b865de1df7ec018b96305bce088b1e19860c48f21e3",
+      "sosOnwardSha256After": "3d930d95935691a871349b865de1df7ec018b96305bce088b1e19860c48f21e3",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "lichen_ao.jpg",
+      "manifestPath": "Assets/Resources/tex/lichen_ao.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_ao_1k.jpg",
+      "expectedDownloadSha256": "35049236b288d4b7be8b4132255c1b293043ff59d25e88737177ab3eabcb98fe",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "8646acbb5351d80bdd822fa224b666814e81ccd5f908a664e8b23478947c2a5a",
+      "manifestOutputBytes": 707857,
+      "downloadedBytes": 708601,
+      "downloadedSha256": "35049236b288d4b7be8b4132255c1b293043ff59d25e88737177ab3eabcb98fe",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 126,
+          "segmentTotalBytes": 130,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000",
+            "ExifIFDPointer": 66
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2024,
+            1,
+            24,
+            12,
+            13,
+            47
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 707857,
+      "strippedSha256": "8646acbb5351d80bdd822fa224b666814e81ccd5f908a664e8b23478947c2a5a",
+      "run1GenBytes": 707857,
+      "run1GenSha256": "8646acbb5351d80bdd822fa224b666814e81ccd5f908a664e8b23478947c2a5a",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "5a4cb35d3dc9b2ac88e23d26a7894343467b8d4bf47fd4075b26c206d6d62eba"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "5a4cb35d3dc9b2ac88e23d26a7894343467b8d4bf47fd4075b26c206d6d62eba"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "7654a44893a16f6d75467894f5144ab1cbc8cfa6805c22f004369b656692b654",
+      "sosOnwardSha256After": "7654a44893a16f6d75467894f5144ab1cbc8cfa6805c22f004369b656692b654",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "lichen_diff.jpg",
+      "manifestPath": "Assets/Resources/tex/lichen_diff.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg",
+      "expectedDownloadSha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "0bf455250601d8c580abc6a5a9fb589a5c4862587b939425ffd79771919b43e9",
+      "manifestOutputBytes": 4009385,
+      "downloadedBytes": 4010129,
+      "downloadedSha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 126,
+          "segmentTotalBytes": 130,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000",
+            "ExifIFDPointer": 66
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2024,
+            1,
+            24,
+            12,
+            13,
+            47
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 4009385,
+      "strippedSha256": "0bf455250601d8c580abc6a5a9fb589a5c4862587b939425ffd79771919b43e9",
+      "run1GenBytes": 4009385,
+      "run1GenSha256": "0bf455250601d8c580abc6a5a9fb589a5c4862587b939425ffd79771919b43e9",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "623b09e692db0dc8e42e30040103f8d1ed17432959a16017585b277556d120a8"
+        },
+        "after": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "623b09e692db0dc8e42e30040103f8d1ed17432959a16017585b277556d120a8"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "f2e29374054c077fc71cc7c2b395039b08eac8e5acc9f9721137fea552872f18",
+      "sosOnwardSha256After": "f2e29374054c077fc71cc7c2b395039b08eac8e5acc9f9721137fea552872f18",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "lichen_nor.jpg",
+      "manifestPath": "Assets/Resources/tex/lichen_nor.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_nor_gl_1k.jpg",
+      "expectedDownloadSha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "707444f076b0f9813e2fc8e30502543836b867df079c0d5df810cce76fe09974",
+      "manifestOutputBytes": 1258825,
+      "downloadedBytes": 1259569,
+      "downloadedSha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 126,
+          "segmentTotalBytes": 130,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000",
+            "ExifIFDPointer": 66
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2024,
+            1,
+            24,
+            12,
+            13,
+            47
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 1258825,
+      "strippedSha256": "707444f076b0f9813e2fc8e30502543836b867df079c0d5df810cce76fe09974",
+      "run1GenBytes": 1258825,
+      "run1GenSha256": "707444f076b0f9813e2fc8e30502543836b867df079c0d5df810cce76fe09974",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "8a2cef9675ff78ee50a3449f3aef489b8ecdbe37ee0df120bb3ad0f0895bea49"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "8a2cef9675ff78ee50a3449f3aef489b8ecdbe37ee0df120bb3ad0f0895bea49"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "93ea3a2fb93e88cfbc5caeffc3e00d06ddcdc955eadb09d118c4c37460e4e4d9",
+      "sosOnwardSha256After": "93ea3a2fb93e88cfbc5caeffc3e00d06ddcdc955eadb09d118c4c37460e4e4d9",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "lichen_rough.jpg",
+      "manifestPath": "Assets/Resources/tex/lichen_rough.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_rough_1k.jpg",
+      "expectedDownloadSha256": "13a12b95d951f6fa4407d210fc97244274ff73583b60208eff651f3779c01a2e",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "98b87d7fecdd7eed958e026ae9ad47e5910cc2a2c5d44c6d47fc0158964bc2d9",
+      "manifestOutputBytes": 573211,
+      "downloadedBytes": 573955,
+      "downloadedSha256": "13a12b95d951f6fa4407d210fc97244274ff73583b60208eff651f3779c01a2e",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 126,
+          "segmentTotalBytes": 130,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000",
+            "ExifIFDPointer": 66
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "46a2c3a57f538bfb6e5f0c7a9f99a25d97173e6f2ed929f9d61d023f69f14a56",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2024,
+            1,
+            24,
+            12,
+            13,
+            47
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 573211,
+      "strippedSha256": "98b87d7fecdd7eed958e026ae9ad47e5910cc2a2c5d44c6d47fc0158964bc2d9",
+      "run1GenBytes": 573211,
+      "run1GenSha256": "98b87d7fecdd7eed958e026ae9ad47e5910cc2a2c5d44c6d47fc0158964bc2d9",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "6f0f9a286f4fd986d5f601ee785cdc72766edec956f6e86b9a093fd66d8229e6"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "6f0f9a286f4fd986d5f601ee785cdc72766edec956f6e86b9a093fd66d8229e6"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "28365814d4af5055955048beec97cf82d6d71ac45ff29f141c2ea6616e59ce4e",
+      "sosOnwardSha256After": "28365814d4af5055955048beec97cf82d6d71ac45ff29f141c2ea6616e59ce4e",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "plaster_ao.jpg",
+      "manifestPath": "Assets/Resources/tex/plaster_ao.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_ao_1k.jpg",
+      "expectedDownloadSha256": "0ba66b4332444c076629206fe0442207224ca3259ef969842910bf5d3495b0e5",
+      "manifestStrippedSegments": [
+        "0xe1"
+      ],
+      "manifestOutputSha256": "6b56dbc59a6845896220d25939380e57e634ae24bc2f5fdcf9216e1d99c89ec3",
+      "manifestOutputBytes": 488371,
+      "downloadedBytes": 488395,
+      "downloadedSha256": "0ba66b4332444c076629206fe0442207224ca3259ef969842910bf5d3495b0e5",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 20,
+          "segmentTotalBytes": 24,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {}
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 488371,
+      "strippedSha256": "6b56dbc59a6845896220d25939380e57e634ae24bc2f5fdcf9216e1d99c89ec3",
+      "run1GenBytes": 488371,
+      "run1GenSha256": "6b56dbc59a6845896220d25939380e57e634ae24bc2f5fdcf9216e1d99c89ec3",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "5cd2fbd311b96ac57a50e6b4b2003b8a2fbd8271bf0ab3874855f1a7c666efd7"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "5cd2fbd311b96ac57a50e6b4b2003b8a2fbd8271bf0ab3874855f1a7c666efd7"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "fd5fd0f2055a6f3c7cf9a277a1821b68dd1db40596cabebb2915f692fc40d6cf",
+      "sosOnwardSha256After": "fd5fd0f2055a6f3c7cf9a277a1821b68dd1db40596cabebb2915f692fc40d6cf",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "plaster_diff.jpg",
+      "manifestPath": "Assets/Resources/tex/plaster_diff.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_diff_2k.jpg",
+      "expectedDownloadSha256": "7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xed",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "8868af1096c3328d14dcea61ba79ff2259e6fc3c4b13277fbb843608f5306fcf",
+      "manifestOutputBytes": 3392144,
+      "downloadedBytes": 3392885,
+      "downloadedSha256": "7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xed",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 60,
+          "segmentTotalBytes": 64,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000"
+          }
+        },
+        {
+          "marker": "0xed",
+          "name": "APP13",
+          "segmentPayloadBytes": 59,
+          "segmentTotalBytes": 63,
+          "type": "Photoshop 3.0 IRB",
+          "bytes": 59,
+          "blocks": [
+            {
+              "resourceId": "0x404",
+              "size": 33,
+              "sha256": "f47d6c55bbef14e65d0a44022e770065b702dff21e6a8dde23cee1c7bace8dc3",
+              "kind": "IPTC-NAA",
+              "headHex": "1c0205001c64616d616765645f77616c6c5f30325f7365616d5f72656d6f76616c",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 5,
+                  "value": "damaged_wall_02_seam_removal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "57c350def1ec0054e2d43513051359fdf58fd72e3248b137edd68c8c343fd25e",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2025,
+            4,
+            4,
+            7,
+            10,
+            45
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xed",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 3392144,
+      "strippedSha256": "8868af1096c3328d14dcea61ba79ff2259e6fc3c4b13277fbb843608f5306fcf",
+      "run1GenBytes": 3392144,
+      "run1GenSha256": "8868af1096c3328d14dcea61ba79ff2259e6fc3c4b13277fbb843608f5306fcf",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "3ddaa1c14698998da23b9edcc75ef9d825c0d84d9e46be746769df4db240c10d"
+        },
+        "after": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "3ddaa1c14698998da23b9edcc75ef9d825c0d84d9e46be746769df4db240c10d"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "4741effb991ed376ff0d1e1faa2914dfee084f8deae6488d148ba01ef486bb36",
+      "sosOnwardSha256After": "4741effb991ed376ff0d1e1faa2914dfee084f8deae6488d148ba01ef486bb36",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "plaster_nor.jpg",
+      "manifestPath": "Assets/Resources/tex/plaster_nor.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_nor_gl_1k.jpg",
+      "expectedDownloadSha256": "9d2e4c261211c951fc424fe695483596e821f86b13d1d05485551ef0240d6b67",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xed",
+        "0xe2"
+      ],
+      "manifestOutputSha256": "e069b1ea4157ef9c700f4aca6820ca047245f822f5059894d93d7500eac2fafc",
+      "manifestOutputBytes": 958407,
+      "downloadedBytes": 959148,
+      "downloadedSha256": "9d2e4c261211c951fc424fe695483596e821f86b13d1d05485551ef0240d6b67",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xed",
+        "0xe2",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 60,
+          "segmentTotalBytes": 64,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "XResolution": "72009/1000",
+            "YResolution": "72009/1000"
+          }
+        },
+        {
+          "marker": "0xed",
+          "name": "APP13",
+          "segmentPayloadBytes": 59,
+          "segmentTotalBytes": 63,
+          "type": "Photoshop 3.0 IRB",
+          "bytes": 59,
+          "blocks": [
+            {
+              "resourceId": "0x404",
+              "size": 33,
+              "sha256": "f47d6c55bbef14e65d0a44022e770065b702dff21e6a8dde23cee1c7bace8dc3",
+              "kind": "IPTC-NAA",
+              "headHex": "1c0205001c64616d616765645f77616c6c5f30325f7365616d5f72656d6f76616c",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 5,
+                  "value": "damaged_wall_02_seam_removal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "marker": "0xe2",
+          "name": "APP2",
+          "segmentPayloadBytes": 610,
+          "segmentTotalBytes": 614,
+          "type": "ICC_PROFILE",
+          "chunkSeq": 1,
+          "chunkTotal": 1,
+          "chunkBytes": 596,
+          "profileSha256": "57c350def1ec0054e2d43513051359fdf58fd72e3248b137edd68c8c343fd25e",
+          "profileDeclaredSize": 596,
+          "profileClass": "mntr",
+          "colorSpace": "RGB ",
+          "pcs": "XYZ ",
+          "creator": "lcms",
+          "manufacturer": "MSFT",
+          "model": "\u0000\u0000\u0000\u0000",
+          "creationDateTime": [
+            2025,
+            4,
+            4,
+            7,
+            10,
+            45
+          ],
+          "tags": {
+            "desc": {
+              "offset": 264,
+              "size": 62,
+              "text": "sRGB IEC61966-2.1"
+            },
+            "cprt": {
+              "offset": 328,
+              "size": 76,
+              "text": "No copyright, use freely"
+            },
+            "wtpt": {
+              "offset": 404,
+              "size": 20
+            },
+            "chad": {
+              "offset": 424,
+              "size": 44
+            },
+            "rXYZ": {
+              "offset": 468,
+              "size": 20
+            },
+            "bXYZ": {
+              "offset": 488,
+              "size": 20
+            },
+            "gXYZ": {
+              "offset": 508,
+              "size": 20
+            },
+            "rTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "gTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "bTRC": {
+              "offset": 528,
+              "size": 32
+            },
+            "chrm": {
+              "offset": 560,
+              "size": 36
+            }
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": true,
+      "recomputedDropped": [
+        "0xe1",
+        "0xed",
+        "0xe2"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 958407,
+      "strippedSha256": "e069b1ea4157ef9c700f4aca6820ca047245f822f5059894d93d7500eac2fafc",
+      "run1GenBytes": 958407,
+      "run1GenSha256": "e069b1ea4157ef9c700f4aca6820ca047245f822f5059894d93d7500eac2fafc",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "55742f77f5be37d43bf0968bdcd9da65a9948004a13a2c673ebaf3a02733e725"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "55742f77f5be37d43bf0968bdcd9da65a9948004a13a2c673ebaf3a02733e725"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "35d9c4124ac0872c25508450b0da1c359f65131aaae6d631f0a4f5718f282d45",
+      "sosOnwardSha256After": "35d9c4124ac0872c25508450b0da1c359f65131aaae6d631f0a4f5718f282d45",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "ICC present: per roundtable rule, actual Unity import-path visual/QA required before promote (flag only, not done here)",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "plaster_rough.jpg",
+      "manifestPath": "Assets/Resources/tex/plaster_rough.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_rough_1k.jpg",
+      "expectedDownloadSha256": "595b9cc69e163687c27681f73fae4a34f5f82ecd70a1ce3867fc8026a0db76cb",
+      "manifestStrippedSegments": [
+        "0xe1"
+      ],
+      "manifestOutputSha256": "a848f99e84b5b9064a5fe3304dd0c7c2732cb83429bdac7975c50de36c0c45a2",
+      "manifestOutputBytes": 421127,
+      "downloadedBytes": 421151,
+      "downloadedSha256": "595b9cc69e163687c27681f73fae4a34f5f82ecd70a1ce3867fc8026a0db76cb",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 20,
+          "segmentTotalBytes": 24,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {}
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 421127,
+      "strippedSha256": "a848f99e84b5b9064a5fe3304dd0c7c2732cb83429bdac7975c50de36c0c45a2",
+      "run1GenBytes": 421127,
+      "run1GenSha256": "a848f99e84b5b9064a5fe3304dd0c7c2732cb83429bdac7975c50de36c0c45a2",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "eb9c8555072ccf8f82305232a2b6f5d956e14febf07e7c236d7410d5783c75db"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "eb9c8555072ccf8f82305232a2b6f5d956e14febf07e7c236d7410d5783c75db"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "4289eb121391c5b8b7ec877e8616a1e416d692d223f7e9da0189626604c29095",
+      "sosOnwardSha256After": "4289eb121391c5b8b7ec877e8616a1e416d692d223f7e9da0189626604c29095",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "road_ao.jpg",
+      "manifestPath": "Assets/Resources/tex/road_ao.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_cobblestone/mossy_cobblestone_ao_1k.jpg",
+      "expectedDownloadSha256": "ec836c09e0e6616c0e20a0f9e83e9526197771560bb9131132d48302f4852d01",
+      "manifestStrippedSegments": [
+        "0xe1"
+      ],
+      "manifestOutputSha256": "5be8c98b6fb34e5bb6d0c585a8538a9fd385d36b81e37dc0c69376df3472e339",
+      "manifestOutputBytes": 685725,
+      "downloadedBytes": 685815,
+      "downloadedSha256": "ec836c09e0e6616c0e20a0f9e83e9526197771560bb9131132d48302f4852d01",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 86,
+          "segmentTotalBytes": 90,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "ExifIFDPointer": 26
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 685725,
+      "strippedSha256": "5be8c98b6fb34e5bb6d0c585a8538a9fd385d36b81e37dc0c69376df3472e339",
+      "run1GenBytes": 685725,
+      "run1GenSha256": "5be8c98b6fb34e5bb6d0c585a8538a9fd385d36b81e37dc0c69376df3472e339",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "8ccb41a1b9ad01887c8c34cfc28f88cee0c732d7e7c0002d29094ada99bb3530"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "8ccb41a1b9ad01887c8c34cfc28f88cee0c732d7e7c0002d29094ada99bb3530"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "5ab961ecf08441b460f3c0c3192123b871fea2e5d0e48a82b8142b1a66bdf233",
+      "sosOnwardSha256After": "5ab961ecf08441b460f3c0c3192123b871fea2e5d0e48a82b8142b1a66bdf233",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "road_diff.jpg",
+      "manifestPath": "Assets/Resources/tex/road_diff.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_diff_2k.jpg",
+      "expectedDownloadSha256": "4acb993f218c8af7ca79b20a0709e1ac31818a5cad88fd5fc2ef4cadfb9cf89e",
+      "manifestStrippedSegments": [
+        "0xe1"
+      ],
+      "manifestOutputSha256": "5493ac71b11ba8852fa173d0895db426c4a299077917f589bc50a599d98730f7",
+      "manifestOutputBytes": 4620828,
+      "downloadedBytes": 4620918,
+      "downloadedSha256": "4acb993f218c8af7ca79b20a0709e1ac31818a5cad88fd5fc2ef4cadfb9cf89e",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 86,
+          "segmentTotalBytes": 90,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "ExifIFDPointer": 26
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 4620828,
+      "strippedSha256": "5493ac71b11ba8852fa173d0895db426c4a299077917f589bc50a599d98730f7",
+      "run1GenBytes": 4620828,
+      "run1GenSha256": "5493ac71b11ba8852fa173d0895db426c4a299077917f589bc50a599d98730f7",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "b81bf60b472929bee0583196a644f2059a1d8c09e367ddeae74f4ba7eb12b9e3"
+        },
+        "after": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "b81bf60b472929bee0583196a644f2059a1d8c09e367ddeae74f4ba7eb12b9e3"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "228aca68d1f160be3edbceb18f80e66ce234a843802ac8bcbd25fbcecf5e482b",
+      "sosOnwardSha256After": "228aca68d1f160be3edbceb18f80e66ce234a843802ac8bcbd25fbcecf5e482b",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "road_nor.jpg",
+      "manifestPath": "Assets/Resources/tex/road_nor.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_cobblestone/mossy_cobblestone_nor_gl_1k.jpg",
+      "expectedDownloadSha256": "32a128c921cf0311798ebb6c6a766db900a10419233c87cc52f8d226b2aa4cc0",
+      "manifestStrippedSegments": [
+        "0xe1"
+      ],
+      "manifestOutputSha256": "de5294d5ae7a420606f73525b0496302f8c2a72355acecea1b73d733b9e1eb76",
+      "manifestOutputBytes": 980022,
+      "downloadedBytes": 980112,
+      "downloadedSha256": "32a128c921cf0311798ebb6c6a766db900a10419233c87cc52f8d226b2aa4cc0",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 86,
+          "segmentTotalBytes": 90,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "ExifIFDPointer": 26
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 980022,
+      "strippedSha256": "de5294d5ae7a420606f73525b0496302f8c2a72355acecea1b73d733b9e1eb76",
+      "run1GenBytes": 980022,
+      "run1GenSha256": "de5294d5ae7a420606f73525b0496302f8c2a72355acecea1b73d733b9e1eb76",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "16a7260458c2119b7440862480cd67f219f717a28b9350a40c2cc1f8b875ed75"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "16a7260458c2119b7440862480cd67f219f717a28b9350a40c2cc1f8b875ed75"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "fcd0c4717d056d65def586d87b3c3c1ed49fa92014a54c8043f975d5d6673d15",
+      "sosOnwardSha256After": "fcd0c4717d056d65def586d87b3c3c1ed49fa92014a54c8043f975d5d6673d15",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "road_rough.jpg",
+      "manifestPath": "Assets/Resources/tex/road_rough.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_cobblestone/mossy_cobblestone_rough_1k.jpg",
+      "expectedDownloadSha256": "d94a7085a300e9dda0725ca935e03fdb2f9f152c6f443ee02f695b3a64287cd6",
+      "manifestStrippedSegments": [
+        "0xe1"
+      ],
+      "manifestOutputSha256": "2fe34aa7cc0f8051782add2fe077b89bf3cbb8b06db3bd1d106241eb8cdc7dba",
+      "manifestOutputBytes": 527576,
+      "downloadedBytes": 527666,
+      "downloadedSha256": "d94a7085a300e9dda0725ca935e03fdb2f9f152c6f443ee02f695b3a64287cd6",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 86,
+          "segmentTotalBytes": 90,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "ExifIFDPointer": 26
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 527576,
+      "strippedSha256": "2fe34aa7cc0f8051782add2fe077b89bf3cbb8b06db3bd1d106241eb8cdc7dba",
+      "run1GenBytes": 527576,
+      "run1GenSha256": "2fe34aa7cc0f8051782add2fe077b89bf3cbb8b06db3bd1d106241eb8cdc7dba",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "dbae3611e3c7f4d62924795ef9504a323e11111a09ccfcdd70931564c979959e"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "dbae3611e3c7f4d62924795ef9504a323e11111a09ccfcdd70931564c979959e"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "6338d30cf791c61f806ebd1ee1f6c11c26a4223587349ee268d955f263527cd0",
+      "sosOnwardSha256After": "6338d30cf791c61f806ebd1ee1f6c11c26a4223587349ee268d955f263527cd0",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "stone_ao.jpg",
+      "manifestPath": "Assets/Resources/tex/stone_ao.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_ao_1k.jpg",
+      "expectedDownloadSha256": "51ecda5ff50e1d3d43261b2af1fd758d29dcbd102b8595cf19e3f49628c498bc",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xed"
+      ],
+      "manifestOutputSha256": "03a411df7699d11854e20152990cf3a66079eb6791119c6b99311e087ef7bfeb",
+      "manifestOutputBytes": 693221,
+      "downloadedBytes": 693435,
+      "downloadedSha256": "51ecda5ff50e1d3d43261b2af1fd758d29dcbd102b8595cf19e3f49628c498bc",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xed",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 157,
+          "segmentTotalBytes": 161,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "Software": "Substance Designer",
+            "XResolution": "71983592/1000000",
+            "YResolution": "71983592/1000000",
+            "ExifIFDPointer": 97
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        },
+        {
+          "marker": "0xed",
+          "name": "APP13",
+          "segmentPayloadBytes": 49,
+          "segmentTotalBytes": 53,
+          "type": "Photoshop 3.0 IRB",
+          "bytes": 49,
+          "blocks": [
+            {
+              "resourceId": "0x404",
+              "size": 23,
+              "sha256": "aaa921fe44789ea6db9fef9e36c1a4bb4f0a683bbaa260a9f00e18271f66a2b7",
+              "kind": "IPTC-NAA",
+              "headHex": "1c024100125375627374616e63652044657369676e6572",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 65,
+                  "value": "Substance Designer"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1",
+        "0xed"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 693221,
+      "strippedSha256": "03a411df7699d11854e20152990cf3a66079eb6791119c6b99311e087ef7bfeb",
+      "run1GenBytes": 693221,
+      "run1GenSha256": "03a411df7699d11854e20152990cf3a66079eb6791119c6b99311e087ef7bfeb",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "c905782d8e943e6e36bba859847ab3a71442b3315f00c5153ce84bfda5597792"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "c905782d8e943e6e36bba859847ab3a71442b3315f00c5153ce84bfda5597792"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "4f06fde6b0226d3eedf0949bf5c68779d7afaab9c442649e0705a6b455c688aa",
+      "sosOnwardSha256After": "4f06fde6b0226d3eedf0949bf5c68779d7afaab9c442649e0705a6b455c688aa",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "stone_diff.jpg",
+      "manifestPath": "Assets/Resources/tex/stone_diff.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_stone_wall/mossy_stone_wall_diff_2k.jpg",
+      "expectedDownloadSha256": "4c41e62e3c6b0af73b89bd3c9c46c55f3723a36789475d3ff76fe112d89d45e2",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xed"
+      ],
+      "manifestOutputSha256": "41a48f33df01ac5e53a3a194228aa20f8f00daa38e102bb2bf6af2bfadf39b41",
+      "manifestOutputBytes": 3808638,
+      "downloadedBytes": 3808852,
+      "downloadedSha256": "4c41e62e3c6b0af73b89bd3c9c46c55f3723a36789475d3ff76fe112d89d45e2",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xed",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 157,
+          "segmentTotalBytes": 161,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "Software": "Substance Designer",
+            "XResolution": "71983592/1000000",
+            "YResolution": "71983592/1000000",
+            "ExifIFDPointer": 97
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        },
+        {
+          "marker": "0xed",
+          "name": "APP13",
+          "segmentPayloadBytes": 49,
+          "segmentTotalBytes": 53,
+          "type": "Photoshop 3.0 IRB",
+          "bytes": 49,
+          "blocks": [
+            {
+              "resourceId": "0x404",
+              "size": 23,
+              "sha256": "aaa921fe44789ea6db9fef9e36c1a4bb4f0a683bbaa260a9f00e18271f66a2b7",
+              "kind": "IPTC-NAA",
+              "headHex": "1c024100125375627374616e63652044657369676e6572",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 65,
+                  "value": "Substance Designer"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1",
+        "0xed"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 3808638,
+      "strippedSha256": "41a48f33df01ac5e53a3a194228aa20f8f00daa38e102bb2bf6af2bfadf39b41",
+      "run1GenBytes": 3808638,
+      "run1GenSha256": "41a48f33df01ac5e53a3a194228aa20f8f00daa38e102bb2bf6af2bfadf39b41",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "9ee4244b8c83b8f33f305571ac6b801e6b1676fee53b2f657b13581c66d03be9"
+        },
+        "after": {
+          "size": [
+            2048,
+            2048
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            2048,
+            2048,
+            3
+          ],
+          "arraySha256": "9ee4244b8c83b8f33f305571ac6b801e6b1676fee53b2f657b13581c66d03be9"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "5be36d103f0b9640d99271eca623832b35149b289183c02027a04a084156f90a",
+      "sosOnwardSha256After": "5be36d103f0b9640d99271eca623832b35149b289183c02027a04a084156f90a",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "stone_nor.jpg",
+      "manifestPath": "Assets/Resources/tex/stone_nor.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_nor_gl_1k.jpg",
+      "expectedDownloadSha256": "e159e429269bc933743ee47051b4081261e6131e994242bf26e05ab0a0df4542",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xed"
+      ],
+      "manifestOutputSha256": "438c1180ad4ffdcb0bea517403264801a2096e0040b0a7db2547aef1a68ac904",
+      "manifestOutputBytes": 1282407,
+      "downloadedBytes": 1282621,
+      "downloadedSha256": "e159e429269bc933743ee47051b4081261e6131e994242bf26e05ab0a0df4542",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xed",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 157,
+          "segmentTotalBytes": 161,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "Software": "Substance Designer",
+            "XResolution": "71983592/1000000",
+            "YResolution": "71983592/1000000",
+            "ExifIFDPointer": 97
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        },
+        {
+          "marker": "0xed",
+          "name": "APP13",
+          "segmentPayloadBytes": 49,
+          "segmentTotalBytes": 53,
+          "type": "Photoshop 3.0 IRB",
+          "bytes": 49,
+          "blocks": [
+            {
+              "resourceId": "0x404",
+              "size": 23,
+              "sha256": "aaa921fe44789ea6db9fef9e36c1a4bb4f0a683bbaa260a9f00e18271f66a2b7",
+              "kind": "IPTC-NAA",
+              "headHex": "1c024100125375627374616e63652044657369676e6572",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 65,
+                  "value": "Substance Designer"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1",
+        "0xed"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 1282407,
+      "strippedSha256": "438c1180ad4ffdcb0bea517403264801a2096e0040b0a7db2547aef1a68ac904",
+      "run1GenBytes": 1282407,
+      "run1GenSha256": "438c1180ad4ffdcb0bea517403264801a2096e0040b0a7db2547aef1a68ac904",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "0ac33c88e42cd41b6f526bead3e0ed3420e2ff941b154cb117790a8267715d1e"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "0ac33c88e42cd41b6f526bead3e0ed3420e2ff941b154cb117790a8267715d1e"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "2e6171cfb01c66b6ec8d5b45767f8e237b4ecd709f437002e0a9684e4cad4f70",
+      "sosOnwardSha256After": "2e6171cfb01c66b6ec8d5b45767f8e237b4ecd709f437002e0a9684e4cad4f70",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    },
+    {
+      "file": "stone_rough.jpg",
+      "manifestPath": "Assets/Resources/tex/stone_rough.jpg",
+      "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_rough_1k.jpg",
+      "expectedDownloadSha256": "06b19bedb07c6f81acdd8a461e73e7c3d5bfa0afedba8b4e9bda9cb50fb0b1fb",
+      "manifestStrippedSegments": [
+        "0xe1",
+        "0xed"
+      ],
+      "manifestOutputSha256": "39de2012a998b657af6b20c8f0642d2001d79e2f440cef8986551e129cf2de8b",
+      "manifestOutputBytes": 476470,
+      "downloadedBytes": 476684,
+      "downloadedSha256": "06b19bedb07c6f81acdd8a461e73e7c3d5bfa0afedba8b4e9bda9cb50fb0b1fb",
+      "downloadSha256Match": true,
+      "allHeaderMarkers": [
+        "0xe0",
+        "0xe1",
+        "0xed",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "strippedSegmentSemantics": [
+        {
+          "marker": "0xe1",
+          "name": "APP1",
+          "segmentPayloadBytes": 157,
+          "segmentTotalBytes": 161,
+          "type": "EXIF",
+          "byteOrder": "little",
+          "IFD0": {
+            "Software": "Substance Designer",
+            "XResolution": "71983592/1000000",
+            "YResolution": "71983592/1000000",
+            "ExifIFDPointer": 97
+          },
+          "ExifIFD": {
+            "ExifVersion": [
+              48,
+              50,
+              51,
+              48
+            ],
+            "ComponentsConfiguration": [
+              1,
+              2,
+              3,
+              0
+            ],
+            "FlashpixVersion": [
+              48,
+              49,
+              48,
+              48
+            ],
+            "ColorSpace": 1
+          }
+        },
+        {
+          "marker": "0xed",
+          "name": "APP13",
+          "segmentPayloadBytes": 49,
+          "segmentTotalBytes": 53,
+          "type": "Photoshop 3.0 IRB",
+          "bytes": 49,
+          "blocks": [
+            {
+              "resourceId": "0x404",
+              "size": 23,
+              "sha256": "aaa921fe44789ea6db9fef9e36c1a4bb4f0a683bbaa260a9f00e18271f66a2b7",
+              "kind": "IPTC-NAA",
+              "headHex": "1c024100125375627374616e63652044657369676e6572",
+              "iptcRecords": [
+                {
+                  "record": 2,
+                  "dataset": 65,
+                  "value": "Substance Designer"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retainedHeaderMarkers": [
+        "0xe0",
+        "0xdb",
+        "0xc0",
+        "0xc4",
+        "0xc4",
+        "0xda"
+      ],
+      "exifOrientation": null,
+      "exifOrientationState": "absent (no Orientation tag in IFD0)",
+      "hasIccProfile": false,
+      "recomputedDropped": [
+        "0xe1",
+        "0xed"
+      ],
+      "droppedMatchesManifest": true,
+      "strippedBytes": 476470,
+      "strippedSha256": "39de2012a998b657af6b20c8f0642d2001d79e2f440cef8986551e129cf2de8b",
+      "run1GenBytes": 476470,
+      "run1GenSha256": "39de2012a998b657af6b20c8f0642d2001d79e2f440cef8986551e129cf2de8b",
+      "strippedByteIdenticalToRun1Gen": true,
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "60b96348e1098493a5a86b4e2578efa4b238049f838ee330c9f0a48953c20c59"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "L",
+          "arrayShape": [
+            1024,
+            1024
+          ],
+          "arraySha256": "60b96348e1098493a5a86b4e2578efa4b238049f838ee330c9f0a48953c20c59"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "sosOnwardSha256Before": "3e2c750c4cbd393b5e16f6e2d470e3ab403e46a5be719933246c99d9e1c62795",
+      "sosOnwardSha256After": "3e2c750c4cbd393b5e16f6e2d470e3ab403e46a5be719933246c99d9e1c62795",
+      "sosOnwardIdentical": true,
+      "promoteGateFlag": "none",
+      "conclusion": "pixel-identical"
+    }
+  ],
+  "summary": {
+    "total": 20,
+    "downloadSha256AllMatch": true,
+    "droppedMatchesManifestAll": true,
+    "strippedByteIdenticalToRun1GenAll": true,
+    "pixelsAllEqual": true,
+    "orientationNotOne": [],
+    "orientationMissing": [
+      "ground_ao.jpg",
+      "ground_diff.jpg",
+      "ground_nor.jpg",
+      "ground_rough.jpg",
+      "lichen_ao.jpg",
+      "lichen_diff.jpg",
+      "lichen_nor.jpg",
+      "lichen_rough.jpg",
+      "plaster_ao.jpg",
+      "plaster_diff.jpg",
+      "plaster_nor.jpg",
+      "plaster_rough.jpg",
+      "road_ao.jpg",
+      "road_diff.jpg",
+      "road_nor.jpg",
+      "road_rough.jpg",
+      "stone_ao.jpg",
+      "stone_diff.jpg",
+      "stone_nor.jpg",
+      "stone_rough.jpg"
+    ],
+    "withIccProfile": [
+      "ground_ao.jpg",
+      "ground_diff.jpg",
+      "ground_nor.jpg",
+      "ground_rough.jpg",
+      "lichen_ao.jpg",
+      "lichen_diff.jpg",
+      "lichen_nor.jpg",
+      "lichen_rough.jpg",
+      "plaster_diff.jpg",
+      "plaster_nor.jpg"
+    ]
+  }
+}
