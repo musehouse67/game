@@ -34,10 +34,15 @@ def get(url):
         return r.read()
 
 SELF_MADE = "自製/專案所有，無外部授權"  # derived/procedural files: NOT CC0, do not relicense
-def record(local, slug, kind, url, data, note="", license="CC0 1.0"):
+def record(local, slug, kind, url, data, note="", license=None):
+    if license not in ("CC0 1.0", SELF_MADE):  # fail-closed: unknown source stops, never defaults CC0
+        raise ValueError(f"record({local}): license must be explicit CC0 1.0 or SELF_MADE, got {license!r}")
+    mtime = os.path.getmtime(os.path.join(TEX, local))
     manifest["files"].append({
         "file": "Assets/Resources/tex/" + local, "slug": slug, "map": kind,
         "license": license,
+        "localMtimeDate": datetime.datetime.fromtimestamp(
+            mtime, datetime.timezone(datetime.timedelta(hours=8))).date().isoformat(),
         "licenseUrl": "https://polyhaven.com/license" if license == "CC0 1.0" else "",
         "assetUrl": "https://polyhaven.com/a/" + slug if slug else "",
         "downloadUrl": url, "bytes": len(data),
@@ -50,7 +55,7 @@ for local, slug in SETS.items():
         data = get(entry["url"])
         name = f"{local}_{suffix}.jpg"
         open(os.path.join(TEX, name), "wb").write(data)
-        record(name, slug, f"{kind} {res} jpg", entry["url"], data)
+        record(name, slug, f"{kind} {res} jpg", entry["url"], data, license="CC0 1.0")
         print(name, len(data))
     # smoothness pack from roughness
     rough = Image.open(os.path.join(TEX, f"{local}_rough.jpg")).convert("L").resize((512, 512))
@@ -67,7 +72,7 @@ files = json.loads(get("https://api.polyhaven.com/files/kloofendal_overcast_pure
 entry = files["hdri"]["1k"]["hdr"]
 data = get(entry["url"])
 open(os.path.join(TEX, "overcast_sky.hdr"), "wb").write(data)
-record("overcast_sky.hdr", "kloofendal_overcast_puresky", "hdri 1k hdr", entry["url"], data)
+record("overcast_sky.hdr", "kloofendal_overcast_puresky", "hdri 1k hdr", entry["url"], data, license="CC0 1.0")
 print("overcast_sky.hdr", len(data))
 
 # fungal layer: derived from lichen_rock 2k diff / 1k nor, tinted pale violet-grey
