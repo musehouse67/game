@@ -517,7 +517,7 @@ A=可獨立重算（腳本/清單/baseline 在 repo；凡需下載者以 downloa
 
 **可核性分工（寫死）**：
 
-- **builder 自證**（原檔不在 repo，reviewer 無從以 repo 內容重算，逐欄標明）：原檔 byte 長度、原檔 sha256（全碼）、原檔座標範圍、「替換範圍外 byte 不變」、佔位符在原檔零出現（見佔位符硬條件）。
+- **builder 自證**（原檔不在 repo，reviewer 無從以 repo 內容重算，逐欄標明）：原檔 byte 長度、原檔 sha256（全碼）、原檔座標範圍、「替換範圍外 byte 不變」、佔位符在原檔零出現（見下 builder 自證附註；非 pass 前置條件、不得列 reviewer 已核）。
 - **reviewer 已核範圍僅四項**：(1) 副本 byte 長度、(2) 副本 sha256（全碼）、(3) 副本申報範圍內 byte 恰等佔位符、(4) 長度差算術（每處帶號長度差與總和對帳）。除此四項外，下表任何欄位不得讀成 reviewer 已核；佔位符起點集合相等另以可重跑檢查呈現（見下），不擴大此四項宣稱。
 
 **座標慣例（寫死）**：所有 byte 範圍皆 0-based 半開區間 `[start,end)`，長度 = `end-start`。前置檢查（逐檔逐處核過）：原檔範圍與副本範圍各自依 start 遞增排序、互不重疊、且落在各自檔長之內；申報處數 = 替換處數；每處副本範圍長度恰等佔位符 byte 長度（11，見下）；每處帶號長度差 = 副本範圍長度 − 原檔範圍長度；各處長度差總和 = 副本長度 − 原檔長度。
@@ -560,7 +560,7 @@ A=可獨立重算（腳本/清單/baseline 在 repo；凡需下載者以 downloa
 
    即副本中佔位符的每一次出現都恰在申報替換範圍、無範圍外多餘出現，申報範圍也無一處不是佔位符（配合前置檢查：每處副本範圍長度恰等 11）。
 
-**硬條件（builder 自證）**：佔位符 `<HOME_USER>` 在 5 檔原檔中以所有起始位置掃描（同上定義）零出現（逐檔命中起點集合皆為空集 {}）。原檔不在 repo，此項只能 builder 自證；其作用是保證副本中掃到的每處佔位符必來自替換、非原檔既有文字。
+**builder 自證附註（非 pass 前置條件、不得列 reviewer 已核）**：佔位符 `<HOME_USER>` 在 5 檔原檔中以所有起始位置掃描（同上定義）零出現（逐檔命中起點集合皆為空集 {}）。原檔不在 repo，此項只能 builder 自證；其作用是保證副本中掃到的每處佔位符必來自替換、非原檔既有文字。
 
 **可重跑檢查（在證據目錄根執行；只讀副本，不需原段字面值）**：
 
@@ -632,8 +632,8 @@ EOF
 | pixel-check/pixel_check.py | 0 | 0 |
 | pixel-check/negative-control.json | 0 | 0 |
 | pixel-check/negative-control.md | 0 | 0 |
-| pixel-check/negative-control-v2.json | 16826 | 0 |
-| pixel-check/negative-control-v2.md | 10940 | 0 |
+| pixel-check/negative-control-v2.json | 0 | 0 |
+| pixel-check/negative-control-v2.md | 0 | 0 |
 | pixel-check/segment-semantics.json | 0 | 0 |
 | pixel-check/segment-semantics.md | 0 | 0 |
 | pixel-check/SHA256SUMS.txt | 0 | 0 |
