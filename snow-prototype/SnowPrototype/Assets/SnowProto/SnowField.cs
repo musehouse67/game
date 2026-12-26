@@ -36,6 +36,7 @@ public class SnowField : MonoBehaviour
     public int SnowDrawCalls { get; private set; }
     public int SnowDrawCallPeak { get; private set; }
     public int LastMeshUpdateFrame { get; private set; } = -1;
+    public float LastMeshUpdateTime { get; private set; } = -1f;
     float freshDecayTimer;
 
     public static float Noise2(float x, float z)
@@ -395,7 +396,7 @@ public class SnowField : MonoBehaviour
                 m.bounds = new Bounds(new Vector3(-Half + (sx + 0.5f) * 8f, 0.5f, -Half + (sz + 0.5f) * 8f), new Vector3(8.4f, 4f, 8.4f));
                 any = true;
             }
-        if (any) { LastMeshUpdateFrame = Time.frameCount; CountDrawCalls(); }
+        if (any) { LastMeshUpdateFrame = Time.frameCount; LastMeshUpdateTime = Time.time; CountDrawCalls(); }
     }
 
     public void ResetDepths()

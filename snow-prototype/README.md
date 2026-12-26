@@ -42,3 +42,18 @@ F11 全螢幕、F2 FPS、M 靜音、R 重置雪、Esc 解鎖。
 持久化、接縫跨界、參考圓頂丘）。r10 基準凍存
 SnowVillage-r10-windows.zip sha256 前綴 9be350980d344a6f；
 r10 逐幀圖在 VM 無法擷取（Windows zip），不宣稱已做視覺 A/B 對照。
+
+## run5 修復（PR #16 退回項，fat dog id1058 / red Onkey id1059-1060）
+- ledger 17 列（reference1/standard10/random5/persistence1）逐列加 batch、inFlight、
+  playerPos/digTarget、visualDeltaInside/Outside、avalancheCrossNetOut、depCellsIn/Out、
+  崩塌 deadline 時間（timeTo2cm/dispAtOrBefore0.5s）、meshUpdateFrame/Time、split 目標旗標。
+- err~0.062L 同源證實並修掉：run4 把全域 visualDelta（含 ROI 外 dump 皺褶 -0.062L）
+  加進 roiNetLoss；run5 只取消 ROI 內 visual（+0.005L），17 列 err 全 0.000L。
+- despawn double-count 修掉（只進 despawn 桶）且原路徑被 floor clamp 擋住不可達，
+  改為 clamp 前檢查；合成 chunk 回歸測試 PASS。
+- profiler 總 draw calls（~735）拆分：雪系統 43 enabled（預算 ≤48 綁此數）、
+  松樹 210 parts、雪塊池、shadow casters×4 cascades、skybox/IMGUI。
+- 雪塊池飽和測試 56/56 滿池且拒絕超額 spawn；GC 總量以 ProfilerRecorder
+  （Linux development build）量測，gate ≤1KB/幀在 VM 未成立、待實機量。
+- 證據跑 Linux development build（release player 的 GC counter 在此 Mono runtime 回 0）；
+  Windows .exe 仍為 release build。聲音四層欄位補齊、未實聽標 UNVERIFIED。

@@ -50,6 +50,18 @@ public class SnowProto : MonoBehaviour
     // ROI conservation (id1039): ROI = dig pit + avalanche influence, dump area excluded
     Vector3 roiCenter; const float RoiRadius = 0.8f; bool roiActive;
     float roiVolumeBefore, visualVolumeDelta, despawnVolume;
+    // fix run5: visual (wrinkle/shear) delta split by ROI side; only the inside
+    // part may cancel against ROI volume change (outside part caused ~0.06L err)
+    float visualDeltaInside, visualDeltaOutside, avalancheCrossNetOut;
+    int depCellsIn, depCellsOut;
+    string digBatch = "unset"; Vector3 digPlayerPos;
+    float avalancheStartTime = -1f, avalancheTimeTo2cm = -1f, avalancheDispAtDeadline = -1f, avalancheEndElapsed = -1f;
+    int chunkPeakActive, chunkSpawnTotal, chunkSpawnFailures, stressChunkPeak;
+    int[] audioPlayCounts = new int[5];
+    long profilerDrawPeak, profilerDrawSum; int profilerDrawSamples;
+    long gcFrameMaxBytes, gcLastSampleBytes; bool gcFrameSampling;
+    float visibleTime = -1f;
+    static byte[] gcSelfTestKeep;
     float[] depIn = new float[3]; float[] depOut = new float[3];
     int digSeed; int digCounter;
     // CPU cost breakdown
@@ -87,6 +99,7 @@ public class SnowProto : MonoBehaviour
     List<float> stressFrameTimes = new List<float>();
     long gcStartBytes; bool stressRecording;
     ProfilerRecorder drawCallRecorder;
+    ProfilerRecorder gcAllocRecorder; long gcRecorderSum, gcRecorderPeak; int gcRecorderSamples;
     float walkCycle; float lastStepDist; Vector3 lastPlayerPos;
     int stepSide = 1;
     string statusLine = "";
@@ -145,6 +158,7 @@ public class SnowProto : MonoBehaviour
         eyeSmoothY = field.SampleSurface(playerPos.x, playerPos.z) + 1.62f;
         lastPlayerPos = playerPos;
         try { drawCallRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"); } catch { }
+        try { gcAllocRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame"); } catch { }
         if (evidenceMode) StartCoroutine(RunEvidence());
     }
 
@@ -396,9 +410,23 @@ public class SnowProto : MonoBehaviour
             c.rb.linearVelocity = vel;
             c.rb.angularVelocity = UnityEngine.Random.insideUnitSphere * 6f;
             c.rb.WakeUp();
+            chunkSpawnTotal++;
+            int activeNow = 0; foreach (var cc in chunks) if (cc.active) activeNow++;
+            if (activeNow > chunkPeakActive) chunkPeakActive = activeNow;
+            if (stressRecording && activeNow > stressChunkPeak) stressChunkPeak = activeNow;
             return c;
         }
+        chunkSpawnFailures++;
         return null;
+    }
+    void TrackVisualDelta(int ix, int iz, float deltaVol)
+    {
+        visualVolumeDelta += deltaVol;
+        if (!roiActive) { visualDeltaOutside += deltaVol; return; }
+        float wx = -SnowField.FieldSize * 0.5f + ix * SnowField.Cell;
+        float wz = -SnowField.FieldSize * 0.5f + iz * SnowField.Cell;
+        float rd = Mathf.Sqrt((wx - roiCenter.x) * (wx - roiCenter.x) + (wz - roiCenter.z) * (wz - roiCenter.z));
+        if (rd <= RoiRadius) visualDeltaInside += deltaVol; else visualDeltaOutside += deltaVol;
     }
     // concentric slump wrinkles around a mound/crater (reference visual language)
     void AddWrinkles(Vector3 center, float radius, float amp, float wavelength)
@@ -417,7 +445,7 @@ public class SnowProto : MonoBehaviour
                 float before = field.depth[i];
                 field.depth[i] = Mathf.Max(0f, field.depth[i] +
                     Mathf.Sin(d / wavelength * Mathf.PI * 2f) * amp * fall);
-                visualVolumeDelta += (field.depth[i] - before) * SnowField.Cell * SnowField.Cell;
+                TrackVisualDelta(ix, iz, (field.depth[i] - before) * SnowField.Cell * SnowField.Cell);
             }
         field.MarkDirtyRect(center.x - radius, center.z - radius, center.x + radius, center.z + radius);
     }
@@ -445,7 +473,7 @@ public class SnowProto : MonoBehaviour
                 float before = field.depth[i];
                 field.depth[i] = Mathf.Max(0f, field.depth[i] +
                     Mathf.Sin(along / wavelength * Mathf.PI * 2f) * amp * fall);
-                visualVolumeDelta += (field.depth[i] - before) * SnowField.Cell * SnowField.Cell;
+                TrackVisualDelta(ix, iz, (field.depth[i] - before) * SnowField.Cell * SnowField.Cell);
                 field.fresh[i] = Mathf.Max(field.fresh[i], 0.6f * fall);
             }
         field.MarkDirtyRect(center.x - radius, center.z - radius, center.x + radius, center.z + radius);
@@ -509,14 +537,19 @@ public class SnowProto : MonoBehaviour
                 if (d > radius) continue;
                 float w = Mathf.Cos(d / radius * Mathf.PI * 0.5f) / wsum;
                 int i = iz * SnowField.W + ix;
+                float depthBeforeCell = field.depth[i];
                 field.depth[i] = Mathf.Max(0f, field.depth[i] + volume * w / cellArea);
                 field.compaction[i] = Mathf.Min(1f, field.compaction[i] + 0.25f);
+                // account the ACTUAL depth change (negative deduction can clamp at 0)
+                float actualVol = (field.depth[i] - depthBeforeCell) * cellArea;
                 if (roiActive && kind >= 1 && kind <= 2)
                 {
+                    // per-cell split: each cell classified in/out of the fixed ROI circle
                     float wx = -SnowField.FieldSize * 0.5f + ix * SnowField.Cell;
                     float wz = -SnowField.FieldSize * 0.5f + iz * SnowField.Cell;
                     float rd = Mathf.Sqrt((wx - roiCenter.x) * (wx - roiCenter.x) + (wz - roiCenter.z) * (wz - roiCenter.z));
-                    if (rd <= RoiRadius) depIn[kind] += volume * w; else depOut[kind] += volume * w;
+                    if (rd <= RoiRadius) { depIn[kind] += actualVol; depCellsIn++; }
+                    else { depOut[kind] += actualVol; depCellsOut++; }
                 }
             }
         field.MarkDirtyRect(center.x - radius, center.z - radius, center.x + radius, center.z + radius);
@@ -606,6 +639,11 @@ public class SnowProto : MonoBehaviour
     }
     void Play(AudioClip clip, float vol = 1f, float pitchVar = 0.08f)
     {
+        if (clip == clipScrape) audioPlayCounts[0]++;
+        else if (clip == clipCollapse) audioPlayCounts[1]++;
+        else if (clip == clipThud) audioPlayCounts[2]++;
+        else if (clip == clipSqueak) audioPlayCounts[3]++;
+        else if (clip == clipDump) audioPlayCounts[4]++;
         if (muted || clip == null) return;
         var src = audioPool[audioCursor++ % audioPool.Length];
         src.clip = clip;
@@ -646,9 +684,12 @@ public class SnowProto : MonoBehaviour
         contactStep = -1; contactFrame = -1; firstRemovalStep = -1; visibleFrame = -1;
         digStartFrame = Time.frameCount;
         avalancheTriggered = false; avalancheDispMeasured = 0f;
-        roiCenter = digTarget; roiActive = true;
+        roiCenter = digTarget; roiActive = true; digPlayerPos = playerPos;
         roiVolumeBefore = RoiVolume();
-        visualVolumeDelta = 0f; despawnVolume = 0f;
+        visualVolumeDelta = 0f; visualDeltaInside = 0f; visualDeltaOutside = 0f;
+        avalancheCrossNetOut = 0f; depCellsIn = 0; depCellsOut = 0; despawnVolume = 0f;
+        avalancheStartTime = -1f; avalancheTimeTo2cm = -1f; avalancheDispAtDeadline = -1f; avalancheEndElapsed = -1f;
+        visibleTime = -1f;
         depIn[1] = depIn[2] = depOut[1] = depOut[2] = 0f;
         digCounter++;
         digSeed = evidenceMode ? 1000 + digCounter * 7919 : (int)(Time.time * 1000f) + digCounter;
@@ -971,6 +1012,7 @@ public class SnowProto : MonoBehaviour
         if (avalancheEdgeCells.Count >= 3)
         {
             avalancheActive = true; avalancheT = 0f; avalancheTriggered = true;
+            avalancheStartTime = Time.time; avalancheTimeTo2cm = -1f; avalancheDispAtDeadline = -1f;
             avalancheEdgeBefore = new float[avalancheEdgeCells.Count];
             for (int i = 0; i < avalancheEdgeCells.Count; i++)
             {
@@ -1021,17 +1063,43 @@ public class SnowProto : MonoBehaviour
                     if (move <= 0f) continue;
                     field.depth[i] -= move;
                     field.depth[bi] += move;
+                    if (roiActive)
+                    {
+                        float sx = -SnowField.FieldSize * 0.5f + ix * SnowField.Cell;
+                        float sz = -SnowField.FieldSize * 0.5f + iz * SnowField.Cell;
+                        int bix = bi % SnowField.W, biz = bi / SnowField.W;
+                        float tx = -SnowField.FieldSize * 0.5f + bix * SnowField.Cell;
+                        float tz = -SnowField.FieldSize * 0.5f + biz * SnowField.Cell;
+                        bool srcIn = (sx - roiCenter.x) * (sx - roiCenter.x) + (sz - roiCenter.z) * (sz - roiCenter.z) <= RoiRadius * RoiRadius;
+                        bool dstIn = (tx - roiCenter.x) * (tx - roiCenter.x) + (tz - roiCenter.z) * (tz - roiCenter.z) <= RoiRadius * RoiRadius;
+                        float moveVol = move * SnowField.Cell * SnowField.Cell;
+                        if (srcIn && !dstIn) avalancheCrossNetOut += moveVol;
+                        else if (!srcIn && dstIn) avalancheCrossNetOut -= moveVol;
+                    }
                     field.fresh[i] = Mathf.Max(field.fresh[i], 0.7f);
                     field.fresh[bi] = Mathf.Max(field.fresh[bi], 0.5f);
                     moved++;
                 }
         avalancheCellsLastFrame = moved;
         if (moved > avalancheCellsPeak) avalancheCellsPeak = moved;
+        // deadline evidence: edge displacement sampled every frame vs 0.5s deadline
+        {
+            float maxDropNow = 0f;
+            for (int i = 0; i < avalancheEdgeCells.Count; i++)
+            {
+                int idx = avalancheEdgeCells[i];
+                float drop = avalancheEdgeBefore[i] - (field.groundY[idx] + field.depth[idx]);
+                if (drop > maxDropNow) maxDropNow = drop;
+            }
+            if (avalancheTimeTo2cm < 0f && maxDropNow >= 0.02f) avalancheTimeTo2cm = avalancheT;
+            if (avalancheT <= 0.5f) avalancheDispAtDeadline = maxDropNow;
+        }
         field.MarkDirtyRect(avalancheCenter.x - 0.8f, avalancheCenter.z - 0.8f,
                             avalancheCenter.x + 0.8f, avalancheCenter.z + 0.8f);
         if (avalancheT >= 0.5f)
         {
             avalancheActive = false;
+            avalancheEndElapsed = avalancheT;
             float maxDrop = 0f;
             for (int i = 0; i < avalancheEdgeCells.Count; i++)
             {
@@ -1063,6 +1131,16 @@ public class SnowProto : MonoBehaviour
         {
             if (!c.active) continue;
             Vector3 p = c.go.transform.position;
+            if (p.y < -3f)
+            {
+                // despawn: volume goes to despawn bucket ONLY (no deposit, no
+                // depositedVolume) -- previously double-counted both buckets,
+                // and unreachable because the floor clamp below snapped it back
+                despawnVolume += c.volume;
+                c.active = false;
+                c.go.SetActive(false);
+                continue;
+            }
             float surf = field.SampleSurface(p.x, p.z);
             float floor = surf + c.radius * 0.72f;
             if (p.y < floor)
@@ -1078,9 +1156,8 @@ public class SnowProto : MonoBehaviour
                 if (v.magnitude < 0.35f) c.restTimer += Time.fixedDeltaTime;
                 else c.restTimer = 0f;
             }
-            if (c.restTimer > 1.5f || p.y < -3f)
+            if (c.restTimer > 1.5f)
             {
-                if (p.y < -3f) despawnVolume += c.volume;
                 DepositVolume(p, c.volume, Mathf.Max(0.16f, c.radius * 2.2f), c.ledgerKind);
                 if (c.ledgerKind == 1) { depositedVolume += c.volume; cumDeposited += c.volume; }
                 c.active = false;
@@ -1094,6 +1171,25 @@ public class SnowProto : MonoBehaviour
         float dt = Time.deltaTime;
         fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / Mathf.Max(dt, 1e-4f), 0.05f);
         if (stressRecording) stressFrameTimes.Add(dt);
+        if (drawCallRecorder.Valid)
+        {
+            long dv = drawCallRecorder.LastValue;
+            if (dv > profilerDrawPeak) profilerDrawPeak = dv;
+            profilerDrawSum += dv; profilerDrawSamples++;
+        }
+        if (gcFrameSampling && gcAllocRecorder.Valid)
+        {
+            long gv = gcAllocRecorder.LastValue;
+            gcRecorderSum += gv; gcRecorderSamples++;
+            if (gv > gcRecorderPeak) gcRecorderPeak = gv;
+        }
+        if (gcFrameSampling)
+        {
+            long nowBytes = GC.GetAllocatedBytesForCurrentThread();
+            long frameBytes = nowBytes - gcLastSampleBytes;
+            if (frameBytes > gcFrameMaxBytes) gcFrameMaxBytes = frameBytes;
+            gcLastSampleBytes = nowBytes;
+        }
         hintTimer = Mathf.Max(0f, hintTimer - dt);
 
         if (!evidenceMode) HandleInput(dt);
@@ -1105,8 +1201,10 @@ public class SnowProto : MonoBehaviour
         double flushMs = cpuWatch.Elapsed.TotalMilliseconds;
         flushMsTotal += flushMs; flushCount++;
         if (flushMs > flushMsMax) flushMsMax = flushMs;
-        if (visibleFrame < 0 && firstRemovalStep >= 0 && field.LastMeshUpdateFrame >= digStartFrame)
-            visibleFrame = field.LastMeshUpdateFrame;
+        // visible = first mesh flush in/after the frame removal first happened;
+        // frame-granular only (sub-frame latency not resolved by this measure)
+        if (visibleFrame < 0 && firstRemovalStep >= 0 && field.LastMeshUpdateFrame == Time.frameCount)
+        { visibleFrame = Time.frameCount; visibleTime = Time.time; }
         field.DecayFresh(dt);
         UpdatePlayerTransform(dt);
         UpdateShovelVisual(dt);
@@ -1116,6 +1214,7 @@ public class SnowProto : MonoBehaviour
     void CheckLedgerSettle()
     {
         if (ledgerSettled || dumpTime < 0f) return;
+        if (digBatch == "stress") return; // overlapping digs violate settle window; ledger rows are isolated digs only
         bool anyCountedActive = false;
         foreach (var c in chunks) if (c.active && c.ledgerKind > 0) { anyCountedActive = true; break; }
         if (phase == DigPhase.Idle && !anyCountedActive &&
@@ -1127,26 +1226,40 @@ public class SnowProto : MonoBehaviour
             float inFlight = 0f;
             foreach (var c in chunks) if (c.active && c.ledgerKind > 0) inFlight += c.volume;
             float roiAfter = RoiVolume();
-            float roiNetLoss = roiVolumeBefore - roiAfter + visualVolumeDelta;
+            // ROI net loss attributable to the dig: raw volume change, with the
+            // visual wrinkle/shear delta INSIDE the ROI cancelled out (it is
+            // decoration, not dug snow) and avalanche transfer across the ROI
+            // boundary excluded (snow still in the field, not in any bucket).
+            // run4 added the GLOBAL visualDelta (incl. dump-point wrinkles
+            // outside ROI, ~-0.062L) -> systematic err ~0.062L same sign.
+            float roiNetLossRaw = roiVolumeBefore - roiAfter;
+            float roiNetLoss = roiNetLossRaw + visualDeltaInside - avalancheCrossNetOut;
             float depositedOutside = depOut[1] + depOut[2];
             float backfillInside = depIn[1] + depIn[2];
             float accounted = loadVolume + inFlight + depositedOutside + despawnVolume;
-            float err = Mathf.Abs(roiNetLoss - accounted);
+            float errSigned = roiNetLoss - accounted;
+            float err = Mathf.Abs(errSigned);
             float tol = Mathf.Max(Mathf.Abs(roiNetLoss) * 0.02f, 0.001f);
             int tickId = Time.frameCount;
             settledRemoved = cumRemoved; settledDeposited = cumDeposited;
+            float splitRatio = removedVolume > 0 ? breakoutChunkVolume / removedVolume : 0f;
             string line = string.Format(CultureInfo.InvariantCulture,
-                "dig seed={14} roiCenter=({15:F2},{16:F2}) roiBounds x[{21:F2},{22:F2}] z[{23:F2},{24:F2}] r=0.80m roiNetLoss={0:F2}L depositedOutsideROI={1:F2}L bladeResidual={2:F2}L backfillInsideROI(notInEquation)={17:F2}L visualDelta={18:F3}L despawnBucket={19:F3}L tick={20} err={3:F3}L tol={4:F3}L {5} depth={6:F1}cm diam={7:F2}m halfDiam={8:F2}m avalancheDisp={9:F1}cm contactStep={10} firstRemovalStep={11} visibleFrame={12} contactFrame={25} visibleLatencyFrames={26} chunkSplitRatio={13:F2}",
-                roiNetLoss * 1000f, depositedOutside * 1000f, loadVolume * 1000f, err * 1000f, tol * 1000f,
-                err <= tol ? "CONSERVATION-OK" : "CONSERVATION-FAIL",
-                lastDigDepth * 100f, lastDigDiam, lastDigHalfDiam, lastAvalancheDisp * 100f,
-                contactStep, firstRemovalStep, visibleFrame,
-                removedVolume > 0 ? breakoutChunkVolume / removedVolume : 0f,
-                digSeed, roiCenter.x, roiCenter.z, backfillInside * 1000f,
-                visualVolumeDelta * 1000f, despawnVolume * 1000f, tickId,
+                "dig batch={0} seed={1} playerPos=({2:F2},{3:F2}) digTarget=roiCenter=({4:F2},{5:F2}) roiBounds x[{6:F2},{7:F2}] z[{8:F2},{9:F2}] r=0.80m roiNetLoss={10:F2}L roiNetLossRaw={11:F2}L depositedOutsideROI={12:F2}L bladeResidual={13:F2}L inFlight={14:F3}L backfillInsideROI(nettedInRoiNetLoss,notAdded)={15:F2}L visualDeltaInside={16:F3}L visualDeltaOutside={17:F3}L avalancheCrossNetOut={18:F3}L despawnBucket={19:F3}L depCellsIn={20} depCellsOut={21} depositSplit=per-cell tick={22} err={23:F3}L errSigned={24:F3}L tol={25:F3}L {26} depth={27:F1}cm diam={28:F2}m halfDiam={29:F2}m avalancheDisp={30:F1}cm avalancheTimeTo2cm={31:F3}s avalancheDispAtOrBefore0.5s={32:F1}cm avalancheEndElapsed={33:F3}s contactStep={34} firstRemovalStep={35} contactFrame={36} visibleFrame={37} visibleLatencyFrames={38} meshUpdateFrame={39} meshUpdateTime={40:F3}s visibleTime={41:F3}s chunkSplitRatio={42:F2} chunkSplitInTarget20-40pct={43}",
+                digBatch, digSeed, digPlayerPos.x, digPlayerPos.z, roiCenter.x, roiCenter.z,
                 roiCenter.x - RoiRadius, roiCenter.x + RoiRadius,
                 roiCenter.z - RoiRadius, roiCenter.z + RoiRadius,
-                contactFrame, (visibleFrame >= 0 && contactFrame >= 0) ? visibleFrame - contactFrame : -1);
+                roiNetLoss * 1000f, roiNetLossRaw * 1000f, depositedOutside * 1000f,
+                loadVolume * 1000f, inFlight * 1000f, backfillInside * 1000f,
+                visualDeltaInside * 1000f, visualDeltaOutside * 1000f,
+                avalancheCrossNetOut * 1000f, despawnVolume * 1000f,
+                depCellsIn, depCellsOut, tickId, err * 1000f, errSigned * 1000f, tol * 1000f,
+                err <= tol ? "CONSERVATION-OK" : "CONSERVATION-FAIL",
+                lastDigDepth * 100f, lastDigDiam, lastDigHalfDiam, lastAvalancheDisp * 100f,
+                avalancheTimeTo2cm, avalancheDispAtDeadline * 100f, avalancheEndElapsed,
+                contactStep, firstRemovalStep, contactFrame, visibleFrame,
+                (visibleFrame >= 0 && contactFrame >= 0) ? visibleFrame - contactFrame : -1,
+                field.LastMeshUpdateFrame, field.LastMeshUpdateTime, visibleTime,
+                splitRatio, (splitRatio >= 0.20f && splitRatio <= 0.40f) ? "YES" : "NO-BELOW-OR-ABOVE-TARGET");
             digLog.AppendLine(line);
             statusLine = line;
             Debug.Log("[SnowProto] " + line);
@@ -1382,24 +1495,35 @@ public class SnowProto : MonoBehaviour
     IEnumerator RunEvidence()
     {
         Directory.CreateDirectory(evidenceDir);
+        long gcTestBefore0 = GC.GetAllocatedBytesForCurrentThread();
+        gcSelfTestKeep = new byte[1024 * 1024];
+        gcSelfTestKeep[0] = 1; gcSelfTestKeep[gcSelfTestKeep.Length - 1] = 2;
+        long gcSelfTestDelta = GC.GetAllocatedBytesForCurrentThread() - gcTestBefore0;
         var report = new StringBuilder();
         report.AppendLine("Snow physics prototype evidence " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         report.AppendLine("target playtest machine: Intel Core i5-14500 / NVIDIA GeForce RTX 4060 (also UHD 770 present; adapter must be proven RTX 4060, not UHD) / MSI PRO B760M-A WIFI / Kingston KF556C36-16 DDR5 RAM capacity/count=unknown (not inferred)");
         report.AppendLine(string.Format("actual adapter this run: graphicsDeviceName={0} graphicsDeviceVersion={1} graphicsDeviceType={2} OS={3} CPU={4} systemMemoryMB={5}",
             SystemInfo.graphicsDeviceName, SystemInfo.graphicsDeviceVersion, SystemInfo.graphicsDeviceType,
             SystemInfo.operatingSystem, SystemInfo.processorType, SystemInfo.systemMemorySize));
+        int qLevel = QualitySettings.GetQualityLevel();
+        string qName = (qLevel >= 0 && qLevel < QualitySettings.names.Length) ? QualitySettings.names[qLevel] : "unknown";
+        double refreshHz = Screen.currentResolution.refreshRateRatio.value;
         report.AppendLine(string.Format(CultureInfo.InvariantCulture,
-            "render settings this run: resolution={0}x{1} fullscreen={2} qualityLevel={3} vSyncCount={4} targetFrameRate={5} screenRefreshRate={6}Hz (perf numbers bind to these; prototype is .exe standalone, not WebGL)",
-            Screen.width, Screen.height, Screen.fullScreen, QualitySettings.GetQualityLevel(),
-            QualitySettings.vSyncCount, Application.targetFrameRate, Screen.currentResolution.refreshRateRatio.value));
+            "render settings this run: resolution={0}x{1} fullscreen={2} qualityLevel={3} qualityName={4} shadowCascades={5} shadowDistance={6}m vSyncCount={7} targetFrameRate={8} screenRefreshRate={9} (0 = unknown/not reported by this display, NOT a real 0Hz; perf numbers bind to these; prototype is .exe standalone, not WebGL)",
+            Screen.width, Screen.height, Screen.fullScreen, qLevel, qName,
+            QualitySettings.shadowCascades, QualitySettings.shadowDistance,
+            QualitySettings.vSyncCount, Application.targetFrameRate,
+            refreshHz > 0 ? refreshHz.ToString("F1", CultureInfo.InvariantCulture) + "Hz" : "0Hz=UNKNOWN"));
+        report.AppendLine("build: developmentBuild=" + Debug.isDebugBuild + " (evidence run on Linux development build so ProfilerRecorder GC counters are live; Windows playtest .exe is a release build)");
         report.AppendLine("perf gate on target machine: avg>=50fps p95<=25ms GC<=1KB/frame. VM (llvmpipe, no GPU) numbers below are reference only, NOT real-device FPS.");
         report.AppendLine("field 40x40m cell=0.04m global (near-field grade everywhere, no moving patch => no patch healing by construction; persistence verified below), chunk 4x4m, near selection = touch rule (chunk rect within 8m of player renders individually, far 2x2 merged super-chunk, both full resolution), rebuild = dirty chunks only (not full patch).");
         report.AppendLine("standard dig definition: flattened fresh snow depth=0.55m radius=1.2m, pitch=24deg down, blade width=0.37m, cycle windup0.22/contact0.26/lift0.26/dump0.20/return0.16s, per-dig RNG seed logged, dig spots spaced > avalanche influence or flattened reset.");
-        report.AppendLine("conservation: ROI net loss (ROI=circle r=0.80m at dig target = pit+avalanche influence, dump deposit area excluded) = blade residual + in-flight chunks + deposited outside ROI + despawn; backfill inside ROI reported separately, not in equation; equal density, compaction coefficient=1 (depth volume = snow volume); three buckets sampled same tick, settle = dump+2s or all deposited, whichever later; chunk split ratio (20-40% target) measured at event time, reported separately.");
+        report.AppendLine("conservation: ROI is FIXED pre-dig geometry: circle r=0.80m centered on digTarget, fixed at StartDig before any removal, never moves during the dig. digTarget = playerPos + forward*dist, dist=clamp(1.35-pitch*0.012,0.85,1.55)=1.06m at pitch=24deg, so roiCenter sits 1.06m ahead of the player position printed as the dig spot (that offset is the reach, not an error). ROI net loss = blade residual + in-flight chunks + deposited outside ROI + despawn bucket. The dump deposit area is NOT excluded by definition: every deposit is split PER CELL against the fixed circle (depCellsIn/depCellsOut in each ledger row); snow landing inside (breakout chunks settling in the pit, dump chunks landing short) is backfillInsideROI, already netted inside roiNetLoss via the before/after volume, so it is reported but NOT added to the accounted side (adding it would double-count). Visual wrinkle/shear delta inside ROI is cancelled out of roiNetLoss (decoration, not dug snow); the outside part is reported separately and not cancelled. Avalanche transfer across the ROI boundary is excluded (still in field). Equal density, compaction coefficient=1; buckets sampled same tick (tick id in row), settle = dump+2s or all deposited, whichever later; chunk split ratio (20-40% target) measured at event time, flagged per row.");
+        report.AppendLine("determinism/measurement resolution: depth/diam/halfDiam are DETERMINISTIC geometry, not seed outcomes: FlushRemovalRemainder forces the designed cut profile (maxDepth=0.20m, lat/along smoothstep) every dig, so depth saturates at the 20.0cm design cap and diam/halfDiam quantize to whole 0.04m cells (0.56m=14 cells, 0.48m=12 cells); zero variance across seeds is expected and is NOT evidence of seed-independence of the whole sim. Seed-dependent quantities: chunk spawn positions/velocities, chunkSplitRatio, backfill/outside split, avalancheDisp (small). Random-point rows are not flattened first, so diam reads larger (pre-existing depth differences inside the snapshot extent) while depth still caps at 20.0cm. visibleLatencyFrames is frame-granular: 0 means first mesh flush happened in the same rendered frame as contact (FixedUpdate removal -> Update flush order), sub-frame latency is not resolved; contactStep/firstRemovalStep give physics-step (1/60s) resolution. meshUpdateFrame/meshUpdateTime stamp the last completed dirty-chunk mesh flush at settle time.");
         report.AppendLine("r10 baseline frozen: SnowVillage-r10-windows.zip sha256 prefix 9be350980d344a6f. Scripted same-camera dig frames below are the prototype side of A/B; r10 frames not capturable in this VM (Windows zip, no Windows), so A/B visual comparison vs r10 is NOT claimed.");
         int worst = field.StaticWorstDrawCalls(out int wNear, out int wSuper);
         report.AppendLine(string.Format(CultureInfo.InvariantCulture,
-            "static worst snow draw calls={0} (near {1} + super {2}) budget<=48", worst, wNear, wSuper));
+            "static worst snow draw calls={0} (near {1} + super {2}) budget<=48 -- budget binds the SNOW SYSTEM ONLY (enabled near+super chunk renderers, 1 material/submesh each), not total profiler draw calls (see profiler breakdown below)", worst, wNear, wSuper));
 
         // ruler pole beside first dig site for scale
         var ruler = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1417,6 +1541,7 @@ public class SnowProto : MonoBehaviour
         evidenceCamLook = new Vector3(0f, 0.25f, -4.94f);
         yield return new WaitForSeconds(0.6f);
         yield return Shot("01-before.png");
+        digBatch = "reference";
         StartDig();
         while (!reachedContact) yield return null;
         yield return new WaitForSeconds(0.13f);
@@ -1442,7 +1567,7 @@ public class SnowProto : MonoBehaviour
 
         // --- 10 standard digs: distribution, not champion dig ---
         var depths = new List<float>(); var diams = new List<float>(); var halfs = new List<float>();
-        var latencies = new List<int>(); int avOk = 0;
+        var latencies = new List<int>(); int avOk = 0; int avDeadlineOk = 0; float avWorstTimeTo2cm = 0f;
         var spots = new List<Vector2>();
         for (int i = 0; i < 10; i++) spots.Add(new Vector2(-10f + (i % 5) * 5f, 0f + (i / 5) * 6f));
         foreach (var s in spots)
@@ -1451,6 +1576,7 @@ public class SnowProto : MonoBehaviour
             FlattenArea(new Vector3(s.x, 0, s.y + 1.06f), 1.2f, 0.55f);
             field.FlushDirty();
             yield return new WaitForSeconds(0.15f);
+            digBatch = "standard";
             StartDig();
             yield return WaitDigDone();
             yield return new WaitForSeconds(0.6f);
@@ -1459,6 +1585,8 @@ public class SnowProto : MonoBehaviour
             latencies.Add(lat);
             bool av = avalancheTriggered && lastAvalancheDisp >= 0.02f;
             if (av) avOk++;
+            if (avalancheTimeTo2cm >= 0f && avalancheTimeTo2cm <= 0.5f) avDeadlineOk++;
+            if (avalancheTimeTo2cm > avWorstTimeTo2cm) avWorstTimeTo2cm = avalancheTimeTo2cm;
             report.AppendLine(string.Format(CultureInfo.InvariantCulture,
                 "standard dig at ({0:F1},{1:F1}) seed={2}: depth={3:F1}cm diam={4:F2}m halfDiam={5:F2}m avalanche triggered={6} disp={7:F1}cm contactStep={8} firstRemovalStep={9} latencySteps={10} visibleFrame={11}",
                 s.x, s.y, digSeed, lastDigDepth * 100f, lastDigDiam, lastDigHalfDiam,
@@ -1467,9 +1595,10 @@ public class SnowProto : MonoBehaviour
         }
         depths.Sort(); diams.Sort(); halfs.Sort(); latencies.Sort();
         report.AppendLine(string.Format(CultureInfo.InvariantCulture,
-            "10 standard digs distribution: depth cm min={0:F1} median={1:F1} max={2:F1} (need >=12 each); diameter m min={3:F2} median={4:F2} max={5:F2} (need 0.45-0.60); halfDiam m min={6:F2} median={7:F2} max={8:F2} (need >=0.40); worst contact latency={9} physics steps (need <=1); avalanche passed {10}/10 (need >=8), avalanche cells/frame peak={11} (cap 768)",
+            "10 standard digs distribution: depth cm min={0:F1} median={1:F1} max={2:F1} (need >=12 each); diameter m min={3:F2} median={4:F2} max={5:F2} (need 0.45-0.60); halfDiam m min={6:F2} median={7:F2} max={8:F2} (need >=0.40); worst contact latency={9} physics steps (need <=1); avalanche passed {10}/10 (need >=8), avalanche >=2cm within 0.5s deadline {11}/10 worstTimeTo2cm={12:F3}s (per-dig avalancheTimeTo2cm/avalancheDispAtOrBefore0.5s in ledger rows; avalancheEndElapsed can exceed 0.5s because the event ends on the first coarse llvmpipe frame past 0.5s, deadline judged by timeTo2cm), avalanche cells/frame peak={13} (cap 768)",
             depths[0], depths[5], depths[9], diams[0], diams[5], diams[9],
-            halfs[0], halfs[5], halfs[9], latencies[latencies.Count - 1], avOk, avalancheCellsPeak));
+            halfs[0], halfs[5], halfs[9], latencies[latencies.Count - 1], avOk,
+            avDeadlineOk, avWorstTimeTo2cm, avalancheCellsPeak));
 
         // --- random 5 points full-area deformation ---
         var rng = new System.Random(777);
@@ -1479,6 +1608,7 @@ public class SnowProto : MonoBehaviour
             float z = -16f + (float)rng.NextDouble() * 32f;
             Teleport(x, z, (float)rng.NextDouble() * 360f, 24f);
             yield return new WaitForSeconds(0.15f);
+            digBatch = "random";
             StartDig();
             yield return WaitDigDone();
             report.AppendLine(string.Format(CultureInfo.InvariantCulture,
@@ -1490,6 +1620,7 @@ public class SnowProto : MonoBehaviour
         FlattenArea(new Vector3(-14f, 0, 13.06f), 1.2f, 0.55f);
         field.FlushDirty();
         yield return new WaitForSeconds(0.2f);
+        digBatch = "persistence";
         StartDig();
         yield return WaitDigDone();
         float depthAtDig = lastDigDepth;
@@ -1583,30 +1714,46 @@ public class SnowProto : MonoBehaviour
         stressFrameTimes.Clear();
         flushMsTotal = 0; flushMsMax = 0; flushCount = 0;
         sweptMsTotal = 0; sweptMsMax = 0; sweptCount = 0;
+        int gcCollectionsBefore = GC.CollectionCount(0) + GC.CollectionCount(1) + GC.CollectionCount(2);
+        int spawnFailBefore = chunkSpawnFailures;
+        stressChunkPeak = 0;
         gcStartBytes = GC.GetAllocatedBytesForCurrentThread();
+        gcLastSampleBytes = gcStartBytes; gcFrameMaxBytes = 0; gcFrameSampling = true;
+        gcRecorderSum = 0; gcRecorderPeak = 0; gcRecorderSamples = 0;
         stressRecording = true;
         float stressStart = Time.time;
         int stressDigs = 0;
         Teleport(-14f, -14f, 20f, 24f);
         while (Time.time - stressStart < 18f)
         {
+            digBatch = "stress";
             StartDig(); stressDigs++;
             yield return WaitPhaseIdle(4f);
             Vector3 from = playerPos;
             Vector3 to = from + new Vector3(2.6f, 0, 2.2f);
             to.x = Mathf.Clamp(to.x, -17f, 17f); to.z = Mathf.Clamp(to.z, -17f, 17f);
             float wt = 0f;
+            Vector3 lastFoot = playerPos;
             while (wt < 0.8f)
             {
                 wt += Time.deltaTime;
                 playerPos = Vector3.Lerp(from, to, wt / 0.8f);
                 field.UpdateTiers(playerPos);
+                if (Vector3.Distance(playerPos, lastFoot) > 0.72f)
+                {
+                    lastFoot = playerPos;
+                    Vector3 fwd2 = new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0, Mathf.Cos(yaw * Mathf.Deg2Rad));
+                    StampFootprint(playerPos + fwd2 * 0.05f, fwd2);
+                    Play(clipSqueak, 0.35f, 0.15f);
+                }
                 yield return null;
             }
             if (playerPos.x > 15f || playerPos.z > 15f) Teleport(-14f, -14f, 20f, 24f);
         }
         stressRecording = false;
+        gcFrameSampling = false;
         long gcBytes = GC.GetAllocatedBytesForCurrentThread() - gcStartBytes;
+        int gcCollections = (GC.CollectionCount(0) + GC.CollectionCount(1) + GC.CollectionCount(2)) - gcCollectionsBefore;
         stressFrameTimes.Sort();
         float sum = 0f; foreach (var f in stressFrameTimes) sum += f;
         float avgMs = stressFrameTimes.Count > 0 ? sum / stressFrameTimes.Count * 1000f : 0f;
@@ -1614,16 +1761,101 @@ public class SnowProto : MonoBehaviour
             ? stressFrameTimes[Mathf.Min(stressFrameTimes.Count - 1, (int)(stressFrameTimes.Count * 0.95f))] * 1000f : 0f;
         int activeChunks = 0; foreach (var c in chunks) if (c.active) activeChunks++;
         report.AppendLine(string.Format(CultureInfo.InvariantCulture,
-            "stress (VM llvmpipe reference only): digs={0} frames={1} avgFrame={2:F2}ms avgFps={3:F1} p95={4:F2}ms gcPerFrame={5:F0}B snowDrawPeak={6} activeChunksAtEnd={7}",
+            "stress (VM llvmpipe reference only): digs={0} frames={1} avgFrame={2:F2}ms avgFps={3:F1} p95={4:F2}ms snowDrawPeak={5} activeChunksAtEnd={6} chunkPoolPeakDuringStress={7}/56 chunkSpawnFailuresDuringStress={8}",
             stressDigs, stressFrameTimes.Count, avgMs, avgMs > 0 ? 1000f / avgMs : 0f, p95Ms,
-            stressFrameTimes.Count > 0 ? (double)gcBytes / stressFrameTimes.Count : 0,
-            field.SnowDrawCallPeak, activeChunks));
+            field.SnowDrawCallPeak, activeChunks, stressChunkPeak, chunkSpawnFailures - spawnFailBefore));
         report.AppendLine(string.Format(CultureInfo.InvariantCulture,
-            "cpu cost breakdown (VM): dirty-chunk rebuild flush avg={0:F3}ms max={1:F3}ms calls={2} (only dirty chunks rebuilt, not full field); swept removal avg={3:F3}ms max={4:F3}ms steps={5}",
-            flushCount > 0 ? flushMsTotal / flushCount : 0, flushMsMax, flushCount,
-            sweptCount > 0 ? sweptMsTotal / sweptCount : 0, sweptMsMax, sweptCount));
-        if (drawCallRecorder.Valid)
-            report.AppendLine("profiler draw calls (last) = " + drawCallRecorder.LastValue);
+            "gc: GC.GetAllocatedBytesForCurrentThread apiSelfTest1MBDelta={0}B (counter {1} on this Mono runtime, so its stress total {2}B is NOT evidence of zero allocation). ProfilerRecorder Memory/'GC Allocated In Frame' (managed allocations as reported by Unity profiler, development build): valid={3} stressTotalAllocated={4}B over {5} sampled frames avgPerFrame={6:F1}B peakFrame={7}B gcCollectionsDuringStress={8}. GC GATE <=1024B/frame NOT ESTABLISHED by this run: VM frames are ~320ms llvmpipe frames containing ~19 fixed steps each and this is a development build (profiler overhead inflates managed allocation); release-build counter is dead on this runtime. Needs target-machine (RTX 4060) measurement at real frame rate before claiming the gate.",
+            gcSelfTestDelta, gcSelfTestDelta > 0 ? "LIVE" : "DEAD-returns-0",
+            gcBytes, gcAllocRecorder.Valid, gcRecorderSum, gcRecorderSamples,
+            gcRecorderSamples > 0 ? (double)gcRecorderSum / gcRecorderSamples : 0,
+            gcRecorderPeak, gcCollections));
+        // profiler draw-call breakdown: what the total actually contains
+        {
+            int snowEn = 0, snowVis = 0, pineEn = 0, pineVis = 0, chunkEn = 0, chunkVis = 0, otherEn = 0, otherVis = 0, castersVis = 0, castersEn = 0;
+            var otherNames = new Dictionary<string, int>();
+            foreach (var r in FindObjectsOfType<Renderer>())
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                string n = r.gameObject.name;
+                bool vis = r.isVisible;
+                bool caster = r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (caster) { castersEn++; if (vis) castersVis++; }
+                if (n.StartsWith("Chunk_") || n.StartsWith("Super_")) { snowEn++; if (vis) snowVis++; }
+                else if (n.StartsWith("Pine") || (r.transform.parent != null && r.transform.parent.name.StartsWith("Pine"))) { pineEn++; if (vis) pineVis++; }
+                else if (n.StartsWith("SnowChunk")) { chunkEn++; if (vis) chunkVis++; }
+                else { otherEn++; if (vis) otherVis++; otherNames[n] = otherNames.TryGetValue(n, out int oc) ? oc + 1 : 1; }
+            }
+            var otherSb = new StringBuilder();
+            foreach (var kv in otherNames) otherSb.AppendFormat("{0}x{1} ", kv.Key, kv.Value);
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "profiler draw calls (Unity ProfilerRecorder Render/'Draw Calls Count', ALL passes incl shadow map + skybox + IMGUI): last={0} peakOverEvidence={1} avgOverEvidence={2:F0} samples={3}. Breakdown at stress end (enabled/isVisible): snowChunks={4}/{5} pineParts={6}/{7} snowChunkPool={8}/{9} other={10}/{11} [{12}] shadowCasters={13}/{14} shadowCascades={15}. Snow system alone is {4} enabled (budget<=48 binds THIS number); the profiler total is dominated by 42 pines x5 parts + shadow-caster redraws per cascade + skybox/IMGUI, none of which is snow-system cost. isVisible includes shadow-camera visibility, so visible counts are an upper bound on camera-pass draws.",
+                drawCallRecorder.Valid ? drawCallRecorder.LastValue : -1, profilerDrawPeak,
+                profilerDrawSamples > 0 ? (double)profilerDrawSum / profilerDrawSamples : 0, profilerDrawSamples,
+                snowEn, snowVis, pineEn, pineVis, chunkEn, chunkVis, otherEn, otherVis,
+                otherSb.ToString().Trim(), castersEn, castersVis, QualitySettings.shadowCascades));
+        }
+        // pool saturation: prove the 56-chunk pool can be filled and refuses beyond
+        {
+            int failBeforeSat = chunkSpawnFailures;
+            int spawnedSat = 0;
+            for (int i = 0; i < 80; i++)
+            {
+                float gx = -6f + (i % 10) * 1.2f, gz = -14f + (i / 10) * 1.2f;
+                var c = SpawnChunk(new Vector3(gx, field.SampleSurface(gx, gz) + 1.6f, gz), Vector3.zero, 0.0003f, 0);
+                if (c == null) break;
+                spawnedSat++;
+            }
+            int activeSat = 0; foreach (var c in chunks) if (c.active) activeSat++;
+            int gcSatCollectionsBefore = GC.CollectionCount(0) + GC.CollectionCount(1) + GC.CollectionCount(2);
+            yield return new WaitForSeconds(1.0f);
+            long gcSatBytes = (GC.CollectionCount(0) + GC.CollectionCount(1) + GC.CollectionCount(2)) - gcSatCollectionsBefore;
+            int activeSatAfterHold = 0; foreach (var c in chunks) if (c.active) activeSatAfterHold++;
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "pool saturation test: spawnedSynthetic={0} activeAtSaturation={1}/56 poolPeakOverall={2}/56 spawnRefusedWhenFull={3} activeAfter1sHold={4} (stress leftovers settle during hold) gcCollectionsDuringHold={5} (synthetic kind=0 chunks, deactivated without deposit afterwards so no synthetic volume enters the field/ledger)",
+                spawnedSat, activeSat, chunkPeakActive,
+                chunkSpawnFailures > failBeforeSat ? "YES" : "NO", activeSatAfterHold, gcSatBytes));
+            foreach (var c in chunks) if (c.active && c.ledgerKind == 0) { c.active = false; c.go.SetActive(false); }
+        }
+        // despawn double-count regression test: synthetic kind=1 chunk below y=-3
+        {
+            int cleared = 0;
+            foreach (var c in chunks) if (c.active) { c.active = false; c.go.SetActive(false); cleared++; }
+            float despawnBefore = despawnVolume, depositedBefore = depositedVolume;
+            float depBefore = depIn[1] + depOut[1] + depIn[2] + depOut[2];
+            var testChunk = SpawnChunk(new Vector3(0f, -4f, 0f), Vector3.zero, 0.001f, 1);
+            yield return new WaitForSeconds(0.5f);
+            float dDespawn = despawnVolume - despawnBefore;
+            float dDeposited = depositedVolume - depositedBefore;
+            float dDep = (depIn[1] + depOut[1] + depIn[2] + depOut[2]) - depBefore;
+            bool despawnPass = testChunk != null && Mathf.Abs(dDespawn - 0.001f) < 1e-6f
+                               && Mathf.Abs(dDeposited) < 1e-6f && Mathf.Abs(dDep) < 1e-6f;
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "despawn regression test: leftoverChunksClearedFirst={5} spawned={0} volume=1.000L at y=-4 despawnBucketDelta={1:F3}L depositedVolumeDelta={2:F3}L depInOutDelta={3:F3}L => {4} (volume must enter despawn bucket only, exactly once)",
+                testChunk != null, dDespawn * 1000f, dDeposited * 1000f, dDep * 1000f,
+                despawnPass ? "PASS" : "FAIL", cleared));
+        }
+        // audio: four synthesized layers + dump, fields per layer, not listened
+        {
+            var clips = new[] { clipScrape, clipCollapse, clipThud, clipSqueak, clipDump };
+            var names = new[] { "scrape(blade contact)", "collapse(avalanche trigger)", "thud(chunk landing vy<-1.2)", "squeak(footstep compaction)", "dump(extra, not one of four)" };
+            for (int i = 0; i < clips.Length; i++)
+            {
+                var clip = clips[i];
+                float peak = 0f;
+                if (clip != null)
+                {
+                    var data = new float[clip.samples * clip.channels];
+                    clip.GetData(data, 0);
+                    foreach (var v in data) peak = Mathf.Max(peak, Mathf.Abs(v));
+                }
+                report.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                    "audio layer {0}: clip={1} duration={2:F2}s sampleRate={3}Hz channels={4} peakAmplitude={5:F3} playCountThisRun={6} sourcePool=8 spatialBlend=0.25 pitchVar=+/-0.08 muted={7} listenedByHuman=NO-UNVERIFIED (headless VM, no audio device check; synthesis parameters only)",
+                    names[i], clip != null ? clip.name : "null", clip != null ? clip.length : 0f,
+                    clip != null ? clip.frequency : 0, clip != null ? clip.channels : 0,
+                    peak, audioPlayCounts[i], muted));
+            }
+        }
         report.AppendLine("dig ledger log:");
         report.AppendLine(digLog.ToString());
         File.WriteAllText(Path.Combine(evidenceDir, "evidence.txt"), report.ToString());

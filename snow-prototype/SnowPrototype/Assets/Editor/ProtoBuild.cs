@@ -82,6 +82,13 @@ public static class ProtoBuild
         Build(BuildTarget.StandaloneLinux64, "Builds/Linux/SnowPrototype.x86_64", false);
     }
 
+    public static void BuildLinuxDev()
+    {
+        // development build for evidence runs: ProfilerRecorder GC counters
+        // are not live in a release player
+        Build(BuildTarget.StandaloneLinux64, "Builds/LinuxDev/SnowPrototype.x86_64", true);
+    }
+
     public static void BuildWindows()
     {
         Build(BuildTarget.StandaloneWindows64, "Builds/Windows/SnowPrototype.exe", false);
