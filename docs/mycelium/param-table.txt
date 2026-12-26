@@ -283,7 +283,7 @@ conflictCheck1400=no-numeric-conflict-with-existing-table-lockTimeStillPending
 #     lockTime 恰一列且非空: 缺列、重複兩列、空 value 一律拒整表, 各一格 fixture;
 #     trim=ASCII space+tab only, 非 ASCII 空白 (如全形空白/NBSP) 視為值的一部分、不剝除。
 # C2 B1 延後排序/上限 (Piggy id1410-1, 依 id1417 改裁): 延後事件保留原 sequenceNumber;
-#   延後佇列 phase=boundary judgment/expiry 之後、player commit 與新到達評估之前,
+#   延後佇列只在 (c) 評估: (a)expiry/resume -> (b)player commit -> (c)deferred, 在新到達評估之前 (id1428-1431 option II),
 #   佇列內依原序 (原 sequenceNumber) 升冪; 同目標新寫入不得搶先套用而倒序覆寫。
 #   deferralCount 初次延後那 tick 記 1; 再延一次記 2; 上限兩 tick: 延滿仍被排除整筆
 #   rejected_excluded_at_cap 消耗、不套用 (id1369/id1380/id1386 定案)。
@@ -291,7 +291,7 @@ conflictCheck1400=no-numeric-conflict-with-existing-table-lockTimeStillPending
 #   re-excluded 每 tick log 恰一筆 deferred_excluded, version+0/dirty=false/duplicate_count 斷言見 fixture。
 #   deferralCount 與延後佇列隨存檔持久化、載入接續計數, 重載不得重置或遺失 (id1418-2)。
 #   fixture: tick N 事件 E (目標 X) 被排除延後 (deferralCount=1); N+1 同目標新事件 F 到達且無排除:
-#     延後佇列先於 player commit 與新到達評估, E 先套用 (版本+1), F 後套用 (版本再+1),
+#     延後佇列在 (c) 評估 (player commit 之後、新到達評估之前), E 先套用 (版本+1), F 後套用 (版本再+1),
 #     log 順序 E applied 在 F applied 之前;
 #     連續排除格: N 延後 (count=1, deferred_excluded 恰一筆, version+0, dirty=false, duplicate_count=0),
 #     N+1 仍排除再延 (count=2, deferred_excluded 恰一筆, version+0, dirty=false, duplicate_count=0),
@@ -394,7 +394,7 @@ ruling1416C4.fixture=migratedSaveLoad-epochUnchanged-validExternalRefStillAccept
 #   不與載入前任何事件 (已套/已拒/佇列中) 重複。
 # [id1372-1/id1374-1/id1380-1 延滿照評估/謂詞重驗] 上限只取消再延不豁免重驗, 「照套」改稱照評估;
 #   序 (a) expiry->resume -> (b) 玩家 commit -> (c) automation (延後動作在 (c) 依原序號同序評估;
-#   延後佇列 phase 另依 id1417 在 boundary judgment/expiry 後、player commit 與新到達之前, 見 C2);
+#   延後佇列 phase 依 id1428-1431 option II 只在 (c): (a)expiry/resume -> (b)player commit 之後、新到達之前, 見 C2);
 #   重驗=precondition 謂詞對套用當下最新狀態評估; 建立時版本隨事件保存供 write-set/log 核對,
 #   版本不一致本身不丟棄, 謂詞不成立才丟棄 log 原因; resume 改狀態使謂詞失效丟棄,
 #   謂詞仍成立刻意允許套用。同實體兩筆延後同 tick 依序號逐筆, 第二筆以第一筆套用後狀態為準。
