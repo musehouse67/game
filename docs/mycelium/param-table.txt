@@ -1,0 +1,312 @@
+# 菌毯小鎮 原型參數表 (parameter table)
+# 狀態: 待 red Onkey 複核鎖版。鎖版前所有量測數字只算診斷 (diagnostic)，不算正式量測。
+lockTime=PENDING
+lockReviewer=red Onkey
+prototype=mycelium-village
+spreadIntervalSec=45
+spreadGrowPerMin=0.06
+spreadCap=14
+spreadGraceSec=60
+epsilonPatches=2
+epsilonRule=only-new-clears-after-grace-start
+epsilonScope=other-single-building-only
+epsilonCounter=reset-at-every-grace-start-no-carryover
+epsilonBoundary.eqEpsilon=trigger
+epsilonBoundary.epsilonMinusDelta=no-trigger
+epsilonBoundary.twoBuildingsHalfEach=not-combined-no-trigger
+epsilonBoundary.preGraceAtLeastEpsilonPostTiny=no-void
+cleanedNeverRegress=true
+scrapeDps=0.85
+sawSeconds=1.4
+reachMeters=3.2
+logHeader=paramTableSha256+lockTime
+logHeaderMismatch=downgrade-to-diagnostic
+epsilonDelta=1
+epsilonDeltaUnit=integer-patch-fixture-min-measurable
+epsilonPerBuilding=deliberately-accepted
+epsilonGlobalCap=none-by-design
+epsilonValueGate=red-Onkey-lock-review
+epsilonBoundary.eventOrder=same-segment-void-A-before-start-B
+areaSplitConservation=cross-building-cleared-area-sum-equals-total
+hashAlgorithm=SHA-256
+hashCanonical=key=value-lines-trimmed-sorted-by-key-LF-joined-trailing-LF-UTF8
+checkerLockRecord=red-lock-record.txt
+checkerTamperNegativeCase=required
+epsilonK=2
+epsilonForm=k-times-delta-k-greater-than-1
+epsilonGate.smallestBuildingPatches=14
+epsilonGate.smallestBuildingShareAt4=0.286-substantive
+epsilonGate.clearEpsilonMinusDeltaTimeSecAt4=approx9.5-vs-grace60-substantive
+epsilonGate.multiBuildingPreClearAt4=3plus3-banked-substantive
+epsilonGate.decision=any-substantive-reduce-epsilon-4-to-2
+epsilonGate.smallestBuildingShareAt2=0.143
+epsilonActor=automation-clears-count-toward-epsilon
+epsilonActorLog=actor-player-or-automation
+epsilonBoundary.automationClearsBDuringAGrace=void
+lockReviewers=red-Onkey-and-Piggy
+automationPauseDuringGrace=same-tick-as-grace-start
+automationCommittedSegment=counts-logged-actor-automation
+automationUncommitted=not-counted-target-retained
+automationResume=auto-on-grace-end-or-void
+checkerCase.cResidualReachable=required
+checkerCase.bAutomation=synthetic-fixture-only
+accumulator=cell-deduped-net-increment-only
+accumulatorCrossBuilding=split-first-then-accumulate
+accumulatorQuantize=only-at-comparison
+accumulatorUnit=integer-micro-delta1000
+epsilonExactEquality=k-times-delta-integer
+checkerCase.subDeltaNetTotal=void
+checkerCase.repeatScrapeSameCell=no-void
+preGraceCommittedClears=retained-not-in-this-round-counter
+tickEventOrder=boundary-judgment-then-player-sequential-commit-then-automation-recheck-pause
+automationPauseDerived=any-grace-active
+automationResumeTiming=next-tick-only
+sequentialCommit=atomic-dedup
+microUnits=cell-delta-epsilon-all-integers-no-quantization-into-accumulator
+crossTickInFlightSegment=atomic-discard-no-split-no-rollback
+checkerRuling5Cases=preCommitRetained,tickOrder,pauseDerivedNextTick,atomicDedup,crossTickDiscard
+resumeBoundary=N-plus-1
+resumeFirstCommit=may-land-at-N-plus-1
+naturalExpiryQuantization=effective-end-first-tick-boundary-after-nominal-expiry
+equalityChoice=k-times-p-mod-q-equals-0-real-segment-reachable
+discardPosition=no-rollback-in-checker
+hashCanonicalSort=full-line-ordinal
+fixedDt=1/60
+graceStartTickBoundary=true
+logNominalExpiryAndEffectiveBoundary=true
+nominalExpiryEqualityCase=effective-end-first-tick-boundary-at-or-after-nominal-expiry
+expiryFixtureAssert=tick-index-equals-start-plus-k
+nPlus1b=no-player-commit-no-new-grace-segment-ready
+epsilonCellModS=0
+fixedPerEntryNetIncrement=s-500micro
+positionSnapshot=tickN-integer-cell-zero-tolerance
+positionOneTickDisplacement=at-least-1-cell
+positionFixtureAssert=quantized-coords-axis-diff-at-least-1
+startBoundaryDefinition=beginning-of-tick-index-at-grace-start
+tickOrigin=first-update-tickcount-zero-increment-per-update
+quantizationFunction=floor-micro-over-deltaMicro
+quantizationOrigin=0-micro
+effectivePhase=tick-minus-startTick
+effectiveIndex=phase
+quantizedEpsilonCase.below=epsilonMicro-minus-1-no-trigger
+quantizedEpsilonCase.equal=epsilonMicro-trigger
+lockGate=missing-fixture-no-lock
+expiryBoundaryPhase=applied-first-before-commits
+expiryFixture=prev-tick-old-state-vs-effective-tick-bc-new-state
+quantizationFloorDiv=integer-micro
+quantizationEpsilonOffset=0
+quantizationBoundaryCases=boundary-and-boundary-minus-1-micro
+canonicalUnit=integer-micro
+floorNegativeSide=math-floor-q-minus-1-example
+sameTickSetApplicationOrder=cells-ascending
+snapshot=side-effect-free
+eventTickKey=unified
+expiryBeforeResume=true
+sequenceNumber=persistent-monotonic
+snapshotPoints=three
+# --- 圓桌 id1387-1392 六點裁定併入鎖版核對清單 (2026-12-26 21:32 CST) ---
+# 對應順序: id1387=(1) id1388=(2) id1389=(3) id1390=(4) id1391=(5) id1392=(6)
+# lockTime 仍為 PENDING; 本段 key=value 行進 canonical hash, # 註解行不進 hash (依 checker canonical 規則)。
+# (1) commit 復活不清同 tick 排除標記; automation 次 tick 才可寫; commit log=applied, 版本+1。
+#     fixture: tick N 目標 X 帶排除標記, commit 復活 X; 同 tick automation 對 X 寫入; tick N+1 automation 再寫。
+#       去向: 復活 applied; 同 tick automation 寫入不得 applied (延至次 tick 評估); N+1 寫入才可 applied。
+#       log: 復活 commit 記 applied (恰一筆); 同 tick 不得出現 automation applied 紀錄。
+#       版本: 復活 commit 版本恰 +1 (不多不少); 同 tick automation 不再 +1。
+#       dirty: 復活後 X dirty=true; 排除標記在 tick N 結束仍為 true (未被復活清除)。
+#       duplicate_count: 本 fixture 單次觸達 =0。
+# (2) 重複目標不做欄位合併; canonical write-set 不同 -> 整筆 rejected_conflicting_duplicate; 相同 -> 去重, 副作用一次。
+#     fixture A (不同): 同目標兩筆 write-set canonical 形式不同 (含僅一欄不同)。
+#       去向: 整筆 rejected_conflicting_duplicate, 無部分欄位落地, 不合併。
+#       log: 記 rejected_conflicting_duplicate; 不得記 applied。
+#       版本: +0。 dirty: false (目標狀態不變)。 duplicate_count: 2 次觸達記 1。
+#     fixture B (相同): 同目標兩筆 canonical write-set 完全相同且為實際變更。
+#       去向: 去重後 applied 一次。 log: applied 恰一筆。
+#       版本: 恰 +1 (非 +2)。 dirty: true (僅一次副作用)。 duplicate_count: 2 次觸達記 1。
+# (3) 舊存檔無墓碑: 有待處理延後事件 -> 拒載; 無待處理 -> 才遷移。
+#     fixture A: 舊存檔缺墓碑欄位且待處理延後事件清單非空。
+#       去向: 載入整體拒絕, 不得部分套用/不得先遷移再丟事件。
+#       log: 記拒載原因 (缺墓碑且有待處理延後事件); 不得記遷移成功。
+#       版本: 既有狀態版本不變 (+0)。 dirty: false (現有狀態未被觸碰)。 duplicate_count: 0/不變。
+#     fixture B: 舊存檔缺墓碑欄位且待處理延後事件清單為空。
+#       去向: 遷移成功, 補上墓碑結構後載入。
+#       log: 記遷移成功。 版本: 實體版本 +0 (遷移非 commit)。
+#       dirty: true (遷移後表示需回存)。 duplicate_count: 0。
+#     更正 (圓桌 id1400 B3): 先前清單中任何「遷移後舊事件到期」的 fixture 描述一律作廢刪除,
+#       不得作鎖版核對依據。依本點, 有待處理延後事件的舊存檔拒載、無待處理才遷移,
+#       因此遷移後不存在待到期的舊事件; 遷移 fixture 只保留上方 A (拒載) 與 B (無待處理才遷移)。
+# (4) 檢查全序: 衝突 -> generation -> 排除 -> 謂詞; 原因碼取第一失敗; 去重只限單次評估。
+#     fixture: 同一目標同時觸發四種失敗, 逐層移除前一失敗重評。
+#       去向: 四次皆 rejected。
+#       log: 每次只記第一失敗原因碼, 依序為衝突碼 -> generation 碼 -> 排除碼 -> 謂詞碼; 不得記後順位原因。
+#       版本: 每次 +0。 dirty: 每次 false。
+#       duplicate_count: 去重僅在單次評估內計算; 同事件在兩次獨立評估各觸達 2 次時, 每次 duplicate_count=1, 不跨評估累加為 2 或 3。
+# (5) 去重後 noop 記 applied_noop, 版本+0; duplicate_count=總觸達-1, 逐目標計算。
+#     fixture: 目標 X 同一 noop write-set 觸達 3 次; 目標 Y 觸達 2 次。
+#       去向: X、Y 各 applied_noop 一次, 無副作用。
+#       log: 每目標恰一筆 applied_noop; 不得記 applied。
+#       版本: X、Y 皆 +0。 dirty: X、Y 皆 false。
+#       duplicate_count: X=3-1=2, Y=2-1=1 (逐目標, 不合併計算)。
+# (6) generation 首次=1; 墓碑=max 已發出 generation; 建立/刪除都更新墓碑; 載入後刪除以實體 generation 更新。
+#     fixture A: 首次建立 X -> 刪除 -> 再建立 -> 再刪除。
+#       去向: 四步皆 applied。
+#       log: 建立/刪除各記 applied; generation 依序 1 -> (刪除) -> 2 -> (刪除), 不重用舊 generation。
+#       版本: 每次 commit 版本 +1 (與 generation 分開計)。
+#       dirty: 每次 true (墓碑需持久化); 墓碑依序更新為 1 -> 1 -> 2 -> 2 (=max 已發出)。
+#       duplicate_count: 0。
+#     fixture B: 載入 generation=5 的既有實體後刪除 (本 session 未發出過該 generation)。
+#       去向: 刪除 applied。 log: 記 applied 並載明 generation=5。
+#       版本: +1。 dirty: true; 墓碑更新為 max(原墓碑, 5), 不得重置為 1 或僅計本 session。
+#       duplicate_count: 0。
+# 衝突核對 (只標記, 不擅改既有數字):
+#   - 六點裁定 vs 既有數字: 未發現數字衝突。automationResumeTiming=next-tick-only / resumeBoundary=N-plus-1 與 (1) 一致;
+#     sequentialCommit=atomic-dedup 與 (2)(5) 去重方向一致; 既有表無 version/duplicate_count/generation 數字可衝突。
+#   - 既有表內部待澄清 (非本次裁定造成, 鎖版前請複核者確認): lockChecklist 同 key 出現多次 (歷次追加, 以最後一行最完整);
+#     lockReviewer=red Onkey 與 lockReviewers=red-Onkey-and-Piggy 並存;
+#     naturalExpiryQuantization=...after-nominal-expiry 與 nominalExpiryEqualityCase=...at-or-after-nominal-expiry
+#     在名義到期恰落在 tick 邊界時字面差一 tick (expiryFixtureAssert=tick-index-equals-start-plus-k 疑為裁定依據, 待確認)。
+#   - sequenceNumber=persistent-monotonic 與 (6) generation 為不同計數, 不得混用 (標記防誤讀, 非衝突)。
+ruling1387.commitReviveClearsSameTickExclusion=false
+ruling1387.automationWriteAfterRevive=next-tick-only
+ruling1387.commitLog=applied
+ruling1387.commitVersionDelta=+1
+ruling1387.fixture=sameTickAutomationNotApplied-exclusionStillTrueAtTickEnd-versionPlus1Once-dirtyTrue-duplicateCount0
+ruling1388.duplicateTargetFieldMerge=never
+ruling1388.differentCanonicalWriteSet=rejected_conflicting_duplicate-whole-entry
+ruling1388.sameCanonicalWriteSet=dedup-side-effect-once
+ruling1388.fixtureDifferent=rejectedConflictingDuplicate-noPartialFields-versionPlus0-dirtyFalse-duplicateCount1of2
+ruling1388.fixtureSame=appliedOnce-versionPlus1Not2-dirtyTrue-duplicateCount1of2
+ruling1389.legacySaveNoTombstoneWithPendingDeferred=reject-load
+ruling1389.legacySaveNoTombstoneNoPending=migrate
+ruling1389.fixtureReject=noPartialApply-versionPlus0-dirtyFalse-duplicateCount0
+ruling1389.fixtureMigrate=migrated-versionPlus0-dirtyTrue-duplicateCount0
+ruling1390.checkOrder=conflict-then-generation-then-exclusion-then-predicate
+ruling1390.reasonCode=first-failure-only
+ruling1390.dedupScope=single-evaluation-only
+ruling1390.fixture=cascadeReasonCodesInOrder-versionPlus0-dirtyFalse-duplicateCountPerEvaluationNotAccumulated
+ruling1391.dedupedNoopLog=applied_noop
+ruling1391.dedupedNoopVersionDelta=+0
+ruling1391.duplicateCount=totalReachesMinus1-perTarget
+ruling1391.fixture=X3reachesDuplicateCount2-Y2reachesDuplicateCount1-appliedNoopOnceEach-dirtyFalse
+ruling1392.generationFirst=1
+ruling1392.tombstone=max-issued-generation
+ruling1392.tombstoneUpdatedOn=create-and-delete
+ruling1392.deleteAfterLoadTombstone=max-of-existing-and-entity-generation
+ruling1392.fixture=gen1-delete-recreateGen2-delete-tombstone1-1-2-2-loadedGen5DeleteTombstoneAtLeast5-dirtyTrue-duplicateCount0
+conflictCheck1387to1392=no-numeric-conflict-with-existing-table
+conflictNote.preExisting=duplicateLockChecklistKeys-lockReviewerVsLockReviewers-expiryAfterVsAtOrAfterWording
+# --- 圓桌 id1400 B 三洞裁定併入鎖版核對清單 (2026-12-26 21:34 CST) ---
+# lockTime 仍為 PENDING; 本段 key=value 行進 canonical hash, # 註解行不進 hash (依 checker canonical 規則)。
+# B1 排除為整筆事件原子單位; 排除標記 tick-scoped, tick 結束失效不殘留。
+#     任一目標被排除 -> 整筆事件延後, 全部目標皆不套用 (含未被排除的目標), 事件未消耗、保留待重新評估,
+#     不得部分套用、不得把未排除目標先行落地、不得把事件丟棄當已處理。
+#     排除標記只在該 tick 內有效, tick 結束即失效, 不殘留到後續 tick, 也不因延後而自動延長。
+#     fixture: tick N 一筆多目標事件, 目標 X 帶排除標記、目標 Y 未被排除 (混合排除);
+#       tick N+1 無 automation 寫入 (不刷新標記); tick N+2 再寫同一事件。
+#       去向: tick N 整筆延後, X 與 Y 皆不套用, 事件未消耗; N+2 再寫時標記已失效, 整筆才可 applied。
+#       log: tick N 記延後/排除一筆, 不得記 applied; N+2 applied 恰一筆。
+#       版本: tick N X、Y 皆 +0; N+2 套用時各恰 +1 (不多不少)。
+#       dirty: tick N X、Y 皆 false; N+2 套用後 true; 排除標記在 tick N 結束後為失效/false, N+1、N+2 不殘留。
+#       duplicate_count: 每次評估單次觸達 =0; 跨 tick 重新評估不累加 (去重只限單次評估, 依 id1390)。
+# B2 canonical write-set = 欄位排序 + 微單位整數 + 剔除 no-op 欄位; 評估收齊全部到達才判定。
+#     欄位順序不同不算不同; 數值先正規化為微單位整數再比較; 與現值相同的欄位 (no-op) 從 write-set 剔除。
+#     {hp:現值} 剔除後 canonical 為 {} , 與 {} 相同, 不得判 conflicting。
+#     空 write-set 記 applied_noop, 版本 +0 (依 id1391 去重後 noop 規則)。
+#     同一目標的評估必須收齊全部到達才判定, 不得在到達未收齊時先行 applied/rejected。
+#     fixture A (no-op 對空): 同目標兩筆到達, 一筆 {hp:現值}、一筆 {}。
+#       去向: canonical 皆為 {}, 去重後 applied_noop 一次, 不得 rejected_conflicting_duplicate。
+#       log: applied_noop 恰一筆。 版本: +0。 dirty: false。 duplicate_count: 2 次觸達記 1。
+#     fixture B (三到達同/異/同): 同目標三筆到達依序為 canonical 相同、不同、相同 (異者剔除 no-op 後仍不同)。
+#       去向: 收齊三筆後才判定; 整目標 rejected_conflicting_duplicate, 無部分欄位落地, 不因兩筆相同而多數決通過。
+#       log: rejected_conflicting_duplicate 恰一筆 (不是三筆, 也不是先到先判的多筆)。
+#       版本: +0。 dirty: false。 duplicate_count: 3 次觸達記 2。
+# B3 刪除/作廢舊「遷移後舊事件到期」fixture; next_generation 逐 id 非全域; generation int64 溢位拒建/拒載不回繞。
+#     舊 fixture 作廢: 依 id1389, 有待處理延後事件的舊存檔拒載、無待處理才遷移,
+#       遷移後不存在待到期的舊事件, 先前清單中與此矛盾的遷移 fixture 描述已於 id1389 段標作廢 (見該段更正)。
+#     next_generation 以 id 為單位各自計數, 不是全域共用計數; 其他 id 的建立/刪除不推進本 id 的 next_generation。
+#     全新 id 首次 generation=1, 含遷移後存檔與空存檔首次建立 (不繼承其他 id 或全域最大值)。
+#     generation 為 int64; 下一個 generation 將溢位 int64 時拒絕建立, 存檔內 generation 超出 int64 時拒絕載入;
+#       兩者皆不得回繞 (wrap) 為負數、0 或 1, 不得截斷後繼續。
+#     fixture 三格:
+#       格一 (逐 id): 既有 id A 已發出 generation 後, 全新 id B 首次建立。
+#         去向: B generation=1; A 的 next_generation 不因 B 建立而改變。 log: B 建立記 applied 並載明 generation=1。
+#         版本: B commit +1。 dirty: true (墓碑/next_generation 需持久化)。 duplicate_count: 0。
+#       格二 (遷移後/空存檔): 遷移後存檔 (無待處理延後事件) 與空存檔, 各首次建立全新 id。
+#         去向: 兩者首次 generation 皆 =1; 不存在遷移後舊事件到期情節 (該 fixture 作廢, 不得驗證其到期行為)。
+#         log: 建立記 applied 並載明 generation=1。 版本: +1。 dirty: true。 duplicate_count: 0。
+#       格三 (int64 溢位): (a) 某 id 下一個 generation 將超出 int64 上限時嘗試建立;
+#         (b) 載入含超出 int64 generation 的存檔。
+#         去向: (a) 拒絕建立, 不回繞、不重用舊 generation; (b) 整體拒載, 不得部分套用、不得截斷/回繞後載入。
+#         log: 各記拒建/拒載原因一筆, 不得記 applied/遷移成功。
+#         版本: 既有狀態皆 +0。 dirty: false (現有狀態未被觸碰)。 duplicate_count: 0。
+# 衝突核對 (只標記, 不擅改既有數字):
+#   - B1 與 id1387 一致 (同 tick 排除不清除、次 tick 才可寫); B1 補明整筆原子與標記 tick 結束失效。
+#   - B2 與 id1388/id1391 一致 (canonical 不同整筆 rejected、相同去重、noop applied_noop 版本+0);
+#     B2 補明 canonical 組成、{hp:現值} 與 {} 相同、收齊全部到達才判定。
+#   - B3 與 id1389/id1392 一致 (有待處理拒載、無待處理才遷移、首次 generation=1);
+#     B3 作廢「遷移後舊事件到期」fixture 並補明 next_generation 逐 id 與 int64 溢位拒建/拒載。
+#   - 未發現與既有數字衝突; lockTime=PENDING 不動, 既有數字未改。
+ruling1400B1.exclusionScope=whole-event-atomic
+ruling1400B1.anyTargetExcluded=whole-event-deferred-none-applied-not-consumed
+ruling1400B1.exclusionMarkerScope=tick-scoped-expires-at-tick-end-no-residual
+ruling1400B1.fixture=multiTargetMixedExclusion-wholeDeferredVersionPlus0DirtyFalse-skipOneTickNoAutomationWrite-rewriteAppliesOnce-duplicateCount0PerEvaluation
+ruling1400B2.canonicalWriteSet=fields-sorted-micro-unit-integers-noop-fields-stripped
+ruling1400B2.hpCurrentValueCanonical=empty-write-set-same-as-empty-not-conflicting
+ruling1400B2.emptyWriteSetLog=applied_noop
+ruling1400B2.emptyWriteSetVersionDelta=+0
+ruling1400B2.evaluationTiming=judge-only-after-all-arrivals-collected
+ruling1400B2.fixtureNoopVsEmpty=canonicalBothEmpty-appliedNoopOnce-versionPlus0-dirtyFalse-duplicateCount1of2
+ruling1400B2.fixtureThreeArrivalsSameDifferentSame=wholeTargetRejectedConflictingDuplicate-oneLogOnly-duplicateCount2-versionPlus0-dirtyFalse-noPartial
+ruling1400B3.legacyMigratedOldEventExpiryFixture=void-deleted
+ruling1400B3.nextGenerationScope=per-id-not-global
+ruling1400B3.brandNewIdFirstGeneration=1-including-after-migration-and-empty-save
+ruling1400B3.generationInt64Overflow=refuse-create-and-refuse-load-no-wraparound
+ruling1400B3.fixturePerId=existingIdNextGenerationUnaffected-newIdFirstGen1-dirtyTrue-duplicateCount0
+ruling1400B3.fixtureMigrationEmptySave=firstGen1-noOldEventExpiryFixture-dirtyTrue-duplicateCount0
+ruling1400B3.fixtureInt64Overflow=createRefused-loadRefused-noWrapNoTruncate-versionPlus0-dirtyFalse-duplicateCount0
+correction1400B3.priorMigrationFixture=oldEventExpiryAfterMigration-void-superseded-by-id1400B3
+conflictCheck1400=no-numeric-conflict-with-existing-table-lockTimeStillPending
+# --- 圓桌 id1406-1410 補縫裁定 (2026-12-26 21:37 CST) ---
+# C1 lockTime/hash (fat dog id1409): 採 (a) lockTime 列排除在 canonical hash 外。
+#   鎖版時只改 lockTime 值, hash 不變; 鎖版時間與 hash 另記於 checkerLockRecord 檔。
+#   canonical 演算法寫死: UTF-8, BOM 剝除; CRLF/CR 正規化為 LF; 空白行忽略;
+#   trim 後以 # 開頭整行忽略 (註解); 行內 # 不剝除, 視為值的一部分;
+#   以第一個 = 切分 key/value, 值可含 =; key/value 各自 trim; 空 key 或空 value 拒絕整表;
+#   重複 key 拒絕整表 (不後蓋前; 本表歷次 lockChecklist 重複行已刪至僅留最終一行);
+#   key 大小寫敏感; 排除 lockTime 一列; 其餘 key=value 全行以 ordinal (bytewise) 排序;
+#   LF 連接加尾 LF 後 SHA-256。任一規則違反 = 表無效, 不得鎖版/量測降診斷。
+#   fixture: 同表只改 lockTime PENDING->時間, hash 不變; 改任一其他值 hash 必變;
+#     重複 key / 空 value 表被拒; CRLF 版與 LF 版 hash 相同; 值含 = 與行內 # 原樣進 hash。
+# C2 B1 延後排序/餓死 (Piggy id1410-1): 延後事件保留原 sequenceNumber, 次 tick 評估順序為
+#   延後佇列 (依原 sequenceNumber 升冪) 先於該 tick 新到達事件; 同目標新寫入不得搶先套用
+#   而使延後事件倒序覆寫——延後事件先評估, 通過則先套用, 新事件再以套用後現值評估。
+#   若次 tick 仍被排除, 再次整筆延後並 deferralCount+1, log 類別 deferred_excluded (每 tick 一筆);
+#   連續延後達 60 tick 記 deferred_starvation_warning 告警一筆, 但不強制套用、不丟棄、不設到期上限
+#   (強制套用違反排除語意); 告警後每再 60 tick 再記一筆。
+#   fixture: tick N 事件 E (目標 X) 被排除延後; N+1 同目標新事件 F 到達且無排除標記:
+#     E 先套用 (版本+1), F 後評估套用 (版本再+1), log 順序 E applied 在 F applied 之前;
+#     連續排除 60 tick: 第 60 tick 出現 starvation warning, E 仍未套用未丟棄, 版本+0。
+# C3 B2 no-op 現值時點 (Piggy id1410-2): 以「評估收齊時快照」為準——全部到達收齊、
+#   本次評估任何套用發生之前, 對每目標取一次現值快照, no-op 剔除與 conflicting 判定
+#   皆用同一快照; 到達時與套用時現值不參與判定。
+#   fixture: 到達時 hp=10, 收齊前 hp 被他筆改為 12, 到達 write-set {hp:12} 與 {}:
+#     以收齊快照 hp=12 剔除為 {} 對 {}, applied_noop, 不得 conflicting。
+# C4 B3 遷移墓碑外參 (Piggy id1410-3): 遷移時 saveEpoch+1 並持久化; 外部參照須帶
+#   (saveEpoch,id,generation), epoch 不符視為 stale 拒認, 不得誤認遷移後同 id 同 generation。
+#   遷移前已刪除 id 無墓碑可補, 以 epoch 隔離而非假裝墓碑存在; 表內明寫此機制。
+#   fixture: 遷移前外部參照 (epoch=E,id=X,gen=1); 遷移後 X 新建 gen=1 (epoch=E+1):
+#     舊參照比對拒認 stale; 新參照 (E+1,X,1) 才認。
+hashExcludesKey=lockTime
+hashCanonicalDetail=utf8-bomStripped-crlfNormalized-blankIgnored-commentLineIgnored-inlineHashLiteral-firstEqualsSplit-keyValueTrimmed-emptyKeyOrValueReject-duplicateKeyReject-caseSensitive-ordinalFullLineSort-lfJoinedTrailingLf
+lockRecordContents=paramTableSha256+lockTime+reviewers
+ruling1409.lockTimeInHash=false-excluded-optionA
+ruling1409.fixture=lockTimeChangeHashUnchanged-otherChangeHashChanges-duplicateKeyRejected-crlfSameHash
+ruling1410B1.deferredOrder=originalSequenceNumber-deferredQueueBeforeNewArrivals
+ruling1410B1.deferredLogCategory=deferred_excluded-perTick
+ruling1410B1.starvation=warningAt60ConsecutiveTicks-thenEvery60-neverForceApplyNeverDropNoExpiryCap
+ruling1410B1.fixture=deferredAppliesBeforeSameTargetNewEvent-logOrderDeferredFirst-versionPlus1EachInOrder-starvationWarningAt60StillPending
+ruling1410B2.noopCurrentValueSnapshot=atEvaluationCollectionComplete-beforeAnyApplyInEvaluation
+ruling1410B2.fixture=arrivalHp10-changedTo12BeforeCollection-writeHp12VsEmpty-appliedNoopNotConflicting
+ruling1410B3.migrationSaveEpoch=incrementAndPersist
+ruling1410B3.externalReference=saveEpoch+id+generation-epochMismatchStaleReject
+ruling1410B3.fixture=preMigrationRefStaleAfterMigration-newEpochRefAccepted
+lockChecklist=id1335+id1337+id1342+id1345+id1346+id1350+id1357+id1361+id1362+id1387+id1388+id1389+id1390+id1391+id1392+id1400+id1409+id1410
