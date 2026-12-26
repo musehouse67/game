@@ -4,6 +4,10 @@
 每格標來源 id 與狀態。狀態用語：`已實作（第一輪，待第二輪驗收重核）`／`證據（第一輪）`／
 `未做`／`待簽核`。第一輪 head：`fb12b5d75ac1199b6bbfdd6c52adc3407840c6e3`
 （branch `feat/fatmonkey-mycelium-realistic-sample`）。
+本修訂併入圓桌 id1721–1723（fat monkey 裁決見 3.13–3.15、3.17–3.19）；
+修訂基準 head `e586f33b129f4c0fe540ca24be1b6f66411d1770`、修訂前清單 blob
+`9aec19f05794e8c970e94092e9e2c6e147431455`。修訂後舊簽核不沿用（0.6），
+重新簽核前不開跑取證；本修訂只改清單，不改腳本、不取證。
 
 ## 正本防竄改與簽核順序（id1710-1，fat monkey 裁決）
 
@@ -12,11 +16,12 @@
 | 0.1 | 清單檔先單獨 commit 推 branch；該 commit 先經 red Onkey／fat dog 逐格對 id1696/1697/1698/1700/1702/1703/1704 原文簽核，才准開跑取證；簽核前不改腳本取證、不開跑兩跑/負測。builder 自抄清單、措辭軟化＋標來源 id 外觀合格不算數。 | id1710-1(a)＋fat monkey 裁決 | 待簽核（本 commit 即此步；簽核前停在此點） |
 | 0.2 | 證據 manifest 釘本清單檔 blob hash＋其 commit，且該 commit 為證據 commit 的 ancestor、兩 commit 間清單 blob 不變（比照先前 config 的 AND 規則）。清單在取證後被改，證據自動失效重跑，不得事後改清單遷就證據。 | id1710-1(b)＋fat monkey 裁決 | 未做（取證時實作） |
 | 0.3 | license 裁定格：fat monkey 已裁（非待裁）——hash 同、license/note 變 → 日期保留（provenance）＋diff 表獨立 flag license/note 變更，不得因日期未變讀成「無變更」。 | id1702 末段、id1703、id1706 末段、id1711 裁決(1)；id1710-1「待裁」已被裁決取代 | 已裁定；腳本/ diff 實作未做（見 5.x） |
-| 0.4 | 正本範圍＝id1696＋1697（裁決前提）＋1698＋1700(a)–(d)＋1702 四洞＋1703 license 裁定格＋1704(ii)(iii)＋1707/1708 codec 與 generation 等價格＋1710 三格＋id1715 三組＋id1717 三組；id1701／1705 皆摘要、不得替代，只照摘要交件視同缺格。之後以本檔 commit 為準，圓桌修訂只改本檔。 | id1704-0、id1706(i)、id1707-1、id1708-1、id1709-1、id1711 裁決(2) | 本檔即正本，待簽核 |
+| 0.4 | 正本範圍＝id1696＋1697（裁決前提）＋1698＋1700(a)–(d)＋1702 四洞＋1703 license 裁定格＋1704(ii)(iii)＋1707/1708 codec 與 generation 等價格＋1710 三格＋id1715 三組＋id1717 三組＋id1721 驗證端獨立重算＋id1722 平台/鎖裁決＋id1723 JSON/字型/集合完整性；id1701／1705 皆摘要、不得替代，只照摘要交件視同缺格。之後以本檔 commit 為準，圓桌修訂只改本檔。 | id1704-0、id1706(i)、id1707-1、id1708-1、id1709-1、id1711 裁決(2) | 本檔即正本，待簽核 |
 | 0.5 | builder 啟動時實讀本清單檔、算其 blob hash 並寫入證據 manifest；與簽核釘選的清單 blob hash 不符即 abort，不得只在證據表事後抄錄 hash 充數。 | id1715 Piggy(1) | 未做 |
 | 0.6 | 簽核訊息須明引清單 commit＋blob hash；清單改版後舊簽核不沿用，須對新 commit/blob 重新簽核才准開跑。 | id1715 Piggy(1) | 未做（本修訂後待重新簽核） |
-| 0.7 | 同時釘 builder 入口檔 blob hash／commit，且該 commit 為證據 commit 的 ancestor（比照 0.2 清單 AND 規則）；驗證端由簽核 commit 獨立重算清單 hash，不採信 builder 自報值。 | id1717 fat dog(1) | 未做 |
-| 0.8 | TOCTOU 防護：清單（及 builder 入口檔）內容從 git object 讀取，或結束前重讀重算 hash，不符即 abort；不得只在啟動時驗一次、其後檔案被換仍照跑。 | id1717 fat dog(1) | 未做 |
+| 0.7 | 同時釘 builder 入口檔 blob hash／commit，且該 commit 為證據 commit 的 ancestor（比照 0.2 清單 AND 規則）；驗證端由簽核 commit 的 git object 獨立重算清單與 builder 入口檔 hash（第 9 節），builder 自報值只作對帳，對不上 fail，不採信自報。 | id1717 fat dog(1)、id1721 | 未做 |
+| 0.8 | TOCTOU 防護二選一寫死採「結束前重讀」路：builder 啟動讀清單（0.5）算 hash，結束前（pointer 翻轉前）重讀清單與 builder 入口檔重算 hash，任一不符 abort 且不翻 pointer；不採 builder 從 git object 讀取路（builder 須可獨立於 repo checkout 執行，git object 獨立重算屬驗證端，見 9.1）。不得只在啟動時驗一次、其後檔案被換仍照跑。 | id1717 fat dog(1)、id1721（二選一寫死） | 未做 |
+| 0.9 | 驗證腳本本身釘 blob hash＋commit；執行時腳本內容從該 commit 的 git object 取（git cat-file／PAT git blobs endpoint），不執行工作樹副本；取回內容 hash 與釘選不符 abort。驗證腳本改版須重新簽核釘選，舊釘選不沿用。 | id1723 | 未做 |
 
 ## 1. 裁決前提（id1696/1697）
 
@@ -44,27 +49,32 @@
 
 ## 3. staging / generation 換入機制與崩潰窗（id1700(b)、1702-2、1704-1、1707-2、1708-2、1709-2、1710-2）
 
-二選一實作，兩條路等價驗收分開，不硬套：generation 目錄＋manifest pointer，或
-staging 成功才換入（兩段 rename）＋crash recovery。選定路徑須在本檔標明。
+選定路徑（id1721–1723 討論與 fat monkey 裁決前提）：generation 目錄＋manifest
+pointer。staging 兩段 rename 路不採，3.5 保留為不採路徑記錄、不列驗收。
+output root 佈局：鎖檔（3.13）、pointer 檔、pointer temp（固定名，3.17）、
+generation 目錄（內含 46 產出＋manifest）；root 層允許清單見 4.7。
 
 | # | 格子 | 來源 | 狀態 |
 |---|---|---|---|
-| 3.1 | 目錄換入不是原子操作：非空目錄不能一次 rename 蓋掉，實作必然兩次 rename（舊目錄移走＋staging 移入／舊 TEX 改名備份→staging 改名就位→刪備份），中間 crash/kill/斷電會留下 TEX 缺失／無 TEX 或雙份／半套，atomic rename 單檔 manifest 救不了。只寫「不得留半套」是願望不是機制。 | id1702-2、id1704-1 | 未做（機制未選定實作） |
-| 3.2 | 若採 generation＋manifest 指向 generation id：舊 generation 保留到新 manifest 落地；驗 pointer 翻轉原子性。 | id1702-2、id1707-2、id1709-2 | 未做 |
+| 3.1 | 目錄換入不是原子操作：非空目錄不能一次 rename 蓋掉，實作必然兩次 rename（舊目錄移走＋staging 移入／舊 TEX 改名備份→staging 改名就位→刪備份），中間 crash/kill/斷電會留下 TEX 缺失／無 TEX 或雙份／半套，atomic rename 單檔 manifest 救不了。只寫「不得留半套」是願望不是機制。 | id1702-2、id1704-1 | 未做（generation 路已選定，機制未實作） |
+| 3.2 | generation＋manifest 指向 generation id：舊 generation 保留到新 manifest 落地；驗 pointer 翻轉原子性。 | id1702-2、id1707-2、id1709-2 | 未做 |
 | 3.3 | generation 路 fsync 順序：新 generation 內檔案與 manifest 先 fsync、pointer 檔 temp+rename 後 fsync parent 目錄；順序反了斷電後 pointer 可能指向未落盤的 generation。pointer temp 檔本身 rename 前也要 fsync（temp 內容落盤）。 | id1708-2(a)、id1709-2、id1710-2 | 未做 |
 | 3.4 | 孤兒 generation 清理不得刪掉舊 manifest 仍指向的那代；清理中斷後重跑要能分辨「可刪的孤兒」與「pointer 已翻但清理未完」，不能靠目錄新舊/時間戳猜。 | id1708-2(b)、id1709-2、id1710-2 | 未做 |
-| 3.5 | 若採兩段 rename 路：寫死換入協議與復原規則（備份目錄命名、啟動時偵測半套狀態是還原舊版還是續完換入、parent 目錄 fsync）；staging 內檔案與 manifest 須在 rename 前 fsync、刪備份順序寫死。 | id1704-1、id1707-2、id1708-2、id1709-2 | 未做 |
+| 3.5 | 若採兩段 rename 路：寫死換入協議與復原規則（備份目錄命名、啟動時偵測半套狀態是還原舊版還是續完換入、parent 目錄 fsync）；staging 內檔案與 manifest 須在 rename 前 fsync、刪備份順序寫死。 | id1704-1、id1707-2、id1708-2、id1709-2 | 不採（generation 路選定，見本節首） |
 | 3.6 | kill-mid-swap 或等價 fixture 實測：證明任一時點舊版或新版至少一套完整可用；只測成功路徑不算閉合。generation 路用 pointer 翻轉原子性＋孤兒 generation 清理/復原的等價 kill fixture。 | id1704-1、id1707-2 | 未做 |
 | 3.7 | kill-mid-swap 只證 process 被殺，斷電一致性靠 fsync 順序斷言，兩者分開驗、不混為一談。 | id1707-2、id1708-2、id1709-2 | 未做 |
-| 3.8 | 單寫者鎖：兩個 builder 同時跑，pointer 翻轉與孤兒清理會互相刪對方剛翻好的那代，fsync 全對也救不了。寫死單例執行＋拿不到鎖 exit 非零，或明示不支援併發並在啟動斷言擋下。 | id1710-2(a)＋fat monkey 裁決（單寫者鎖，拿不到鎖 exit 非零） | 未做 |
+| 3.8 | 單寫者鎖：兩個 builder 同時跑，pointer 翻轉與孤兒清理會互相刪對方剛翻好的那代，fsync 全對也救不了。寫死單例執行＋拿不到鎖 exit 非零，或明示不支援併發並在啟動斷言擋下。 | id1710-2(a)＋fat monkey 裁決（單寫者鎖，拿不到鎖 exit 非零） | 未做（機制見 3.13–3.15、3.17–3.19） |
 | 3.9 | generation 身分自證：manifest 內須含自己的 generation id，pointer 指向的目錄名與 manifest 內 id 不一致即 fail-closed；只靠目錄名/時間戳分辨孤兒不算。 | id1710-2(b)＋fat monkey 裁決 | 未做 |
-| 3.10 | preflight 須在任何下載/寫檔前驗完全部呼叫點授權表；manifest atomic 須 temp 檔同檔案系統＋rename，失敗時舊 TEX＋舊 manifest 保持可用且一致，staging 換入失敗不得留半套。 | id1700(b) | 部分已實作（第一輪 preflight 46 產出＋manifest temp 同目錄 fsync+rename）；「失敗時舊 TEX＋舊 manifest 一致」未做（待 3.x 機制） |
+| 3.10 | preflight 須在任何下載/寫檔前驗完全部呼叫點授權表；manifest atomic 須 temp 檔同檔案系統＋rename，失敗時舊 TEX＋舊 manifest 保持可用且一致，generation／pointer 翻轉失敗不得留半套（舊 generation 保持可用）。 | id1700(b) | 部分已實作（第一輪 preflight 46 產出＋manifest temp 同目錄 fsync+rename）；「失敗時舊 TEX＋舊 manifest 一致」未做（待 3.x 機制） |
 | 3.11 | pointer 同時釘 manifest hash（不只指向 generation id）；讀取端驗 hash，不符 fail-closed，不得照用該 generation。 | id1715 Piggy(2) | 未做 |
 | 3.12 | generation id 唯一性：用 uuid，或單調序＋nonce；禁用時間戳當唯一性來源（同秒/時鐘回撥會撞）。 | id1715 Piggy(2) | 未做 |
-| 3.13 | 單寫者鎖（3.8）機制寫死：OS advisory lock、持 fd 全程、綁 canonical output root；拿不到鎖 exit 非零，且不碰 pointer、不碰孤兒清理。負測須真併發兩跑（同時啟動兩 builder），非先後跑。 | id1715 Piggy(2) | 未做 |
-| 3.14 | 鎖機制寫死目標平台：Windows 用 msvcrt／LockFileEx 語意，並在 Windows 做真併發負測；Linux 上鎖測試通過不算 Windows 閉合。 | id1717 fat dog(2) | 未做 |
-| 3.15 | canonical output root 處理 Windows 大小寫、symlink／junction 別名：同一實體目錄經不同別名路徑啟動的兩跑，須落到同一把鎖，不得各拿各的。 | id1717 fat dog(2) | 未做 |
+| 3.13 | 單寫者鎖（3.8）機制寫死（fat monkey 裁決）：POSIX `flock(2)` advisory lock（`fcntl.flock` LOCK_EX\|LOCK_NB），鎖檔固定名 `.fetch-textures.lock` 放 output root 內，fd 全程持有至 pointer 翻轉與孤兒清理完成；拿不到鎖 exit 非零，且不碰 pointer、不碰孤兒清理、不寫 generation。flock 語意範圍僅及此：同機、支援 flock 的本機 FS、守規矩的 builder 進程之間；不宣稱擋非合作進程、不宣稱跨機。負測須真併發兩跑同時啟動（一跑持鎖、另一跑 exit 非零且零寫入，以 root 快照比對），非先後跑。 | id1715 Piggy(2)、id1722 fat monkey 裁決 | 未做 |
+| 3.14 | builder 平台二選一裁決：builder 不支援 Windows。啟動第一步做平台檢查，Windows（`os.name=="nt"`／`sys.platform` 為 win32）即 raise，時點在任何寫入、建目錄、下載、建鎖檔之前；不實作 msvcrt／LockFileEx 路。負測：以平台注入／mock 模擬 Windows，驗 raise 且檔案系統零變更（快照比對：不建 output root、不建鎖檔、不寫任何檔）；文件與證據明標不支援 Windows，不得以 Linux 鎖測試宣稱 Windows 閉合。 | id1717 fat dog(2) 提問、id1722 fat monkey 裁決（二選一採不支援） | 未做 |
+| 3.15 | canonical output root（POSIX 範圍）：root 路徑先 realpath 解析 symlink 別名再推導鎖檔路徑，同一實體目錄經 symlink 別名啟動的兩跑落同一鎖檔、同一把鎖，不得各拿各的；大小寫別名在 case-insensitive FS 上指向同一 inode 時 flock 自然同鎖，casefold 碰撞檢查另見 4.1。Windows junction／大小寫別名不適用（3.14 不支援 Windows）。 | id1717 fat dog(2)、id1722 fat monkey 裁決 | 未做 |
 | 3.16 | pointer 釘的是 manifest 原始 bytes 的 hash，hash 演算法與編碼寫死；讀取端先驗 hash、驗過才解析 manifest，不得先解析後驗。 | id1717 fat dog(2) | 未做 |
+| 3.17 | 鎖檔永不刪除／替換：鎖檔一經建立永不 unlink／rename／換 inode（持鎖中刪檔會讓後來者建新 inode、各拿各的鎖）；孤兒 generation 清理掃描排除鎖檔與 pointer temp 固定名，禁止以萬用字元掃刪 output root。鎖檔跑完後保留（殘留鎖檔≠仍持鎖，flock 隨 fd 關閉／進程死亡釋放）；pointer temp crash 殘留下次持鎖跑可覆寫重用，清理不得刪。 | id1722 fat monkey 裁決 | 未做 |
+| 3.18 | 負測（清理後鎖仍有效）：一跑持鎖執行孤兒清理後、釋放鎖前，第二進程啟動仍被擋（exit 非零、零寫入），且清理前後鎖檔 inode 相同，證明清理未刪／未換鎖檔。 | id1722 fat monkey 裁決 | 未做 |
+| 3.19 | flock 不可靠 FS：支援範圍明文排除 NFS／SMB／CIFS 等 flock 語意不可靠的網路 FS；啟動偵測（statvfs f_type／mount 資訊）到已知不可靠類型即 raise（fail-closed，時點在 generation 寫入與 pointer 翻轉前；root 不存在時先查最近既存祖先、建 root 後再查一次）。偵測不到的類型不宣稱保證；證據表記錄 output root 的 FS type 原文。 | id1722 fat monkey 裁決 | 未做 |
 
 ## 4. 檔集合相等定義（id1702-4、1704(iii)、1706(iii)）
 
@@ -72,8 +82,11 @@ staging 成功才換入（兩段 rename）＋crash recovery。選定路徑須在
 |---|---|---|---|
 | 4.1 | 集合比對加 casefold 後無重複檢查：Linux case-sensitive 通過的兩檔（只差大小寫）到 Windows 會互相覆蓋。 | id1702-4、id1703 | 未做 |
 | 4.2 | manifest path 一律正規化為 POSIX 分隔符再比。 | id1702-4、id1703 | 未做 |
-| 4.3 | 集合定義逐項寫死：symlink 算不算檔、跟不跟隨目標；空目錄、.meta、.part／暫存檔、manifest 本體（若在 TEX 內，自引用 hash 與集合成員身分如何處理）在不在集合內；路徑正規化（分隔符、大小寫碰撞、Unicode NFC/NFD）在 Windows 與 Linux 結論可能不同，逐項寫明。 | id1704-3、id1706(iii) | 未做 |
+| 4.3 | 集合定義逐項寫死：symlink 算不算檔、跟不跟隨目標；空目錄、.meta、.part／暫存檔、manifest 本體（若在 TEX 內，自引用 hash 與集合成員身分如何處理）在不在集合內；路徑正規化（分隔符、大小寫碰撞、Unicode NFC/NFD）在 Windows 與 Linux 結論可能不同，逐項寫明。 | id1704-3、id1706(iii) | 未做（symlink／非 regular／空目錄已由 4.6 寫死 fail，manifest 身分見 4.5，root 層見 4.7） |
 | 4.4 | 負例 fixture：多一個孤兒 .meta／symlink／空目錄時斷言必須 FAIL，否則集合相等只是口號。 | id1704-3、id1706(iii) | 未做 |
+| 4.5 | 期望路徑集合推導：期望集合＝46 產出路徑＋manifest 路徑，由簽核清單所釘來源推導（簽核 commit 內 builder 入口檔 blob 的產出表／簽核 config，驗證端自行讀 git object 推導）；不得以 generation 內 manifest 自報清單或 builder 自報清單當期望集合（多塞檔再改 manifest 即可自洽，不算完整性）。manifest 本體在 generation 內屬期望集合成員，其 hash 由 pointer 釘（3.16），不自引用入 manifest。 | id1723 | 未做 |
+| 4.6 | 集合完整性 exact-set：驗證端遞迴枚舉 generation 目錄（lstat、不跟隨 symlink），與 4.5 期望集合 exact-set 比對：多檔、少檔、symlink（含指向 regular file 或目錄者）、非 regular file（目錄佔檔位、fifo／socket／device）、空目錄、.meta／.part／暫存檔混入，任一即 fail；路徑經 NFC 正規化＋POSIX 分隔符＋casefold 無碰撞（4.1／4.2）後比對。 | id1723（併 4.3／4.4 定義） | 未做 |
+| 4.7 | output root 層枚舉：root 僅允許鎖檔、pointer 檔、pointer temp 固定名、generation 目錄；其他任何條目（多檔、symlink、非 regular）fail。鎖檔／pointer 須為 regular file 且非 symlink。pointer temp 殘留須在證據表明列（crash 殘留），不得默默忽略或當 pointer 用；鎖檔／pointer／temp 不屬 generation exact-set（4.6），分開驗。 | id1723、id1722 | 未做 |
 
 ## 5. localMtimeDate / 基線 fail-closed（id1700(c)、1702 末段、1703）
 
@@ -83,6 +96,8 @@ staging 成功才換入（兩段 rename）＋crash recovery。選定路徑須在
 | 5.2 | 基線 fail-closed：有指定基線但檔案缺失／JSON 壞掉／path 重複一律 raise；只有明示 init／bootstrap／無基線模式才全寫新日期。 | id1700(c) | 未做 |
 | 5.3 | hash 同但 license/note 變：日期保留（provenance，非授權核查日），diff 表獨立 flag license/note 變更。fat monkey 已裁，照此寫死（非待裁）。 | id1702 末段、id1703、id1711 裁決(1) | 已裁定；實作未做 |
 | 5.4 | 舊日期字串原樣保留並驗格式（+08、YYYY-MM-DD），不重新格式化洗掉。 | id1700(c)、id1704-0 | 未做 |
+| 5.5 | JSON 嚴格性（產生端保證＋驗證端拒絕）：所有 JSON（manifest、基線 manifest、pointer 若為 JSON）產生端保證無 duplicate key（dict 建構＋序列化 `allow_nan=False`）、UTF-8 無 BOM、無 NaN／Infinity／-Infinity；驗證端解析以 object_pairs_hook 拒任一層 duplicate key、拒 BOM 前綴、parse_constant 拒 NaN／Infinity／-Infinity，任一出現即 fail，不得以預設 json.loads 默默後蓋前或接受常數。 | id1723 | 未做 |
+| 5.6 | JSON 負測 fixture：duplicate key、BOM、NaN、Infinity 各一 fixture，驗證端必須 fail；產生端 fixture 證明序列化不產出上述四者。 | id1723 | 未做 |
 
 ## 6. 時鐘、排序、版本/codec 釘選（id1702-1、1704(ii)、1706(ii)、1707-3、1708-3、1709-3、1710-3）
 
@@ -94,9 +109,10 @@ staging 成功才換入（兩段 rename）＋crash recovery。選定路徑須在
 | 6.4 | 環境釘選二選一寫明：(a) 腳本啟動即斷言 Python/Pillow/numpy 版本與釘選值相符、不符 raise；或 (b) 明標可重現範圍僅限該釘選環境。記錄版本≠強制。 | id1704-2、id1706(ii) | 未做 |
 | 6.5 | codec 層：Pillow 版本≠底層 libjpeg encoder 版本，不同 wheel/系統函式庫下 fungal JPEG bytes 可漂移。啟動斷言或「僅限釘選環境」標示須含 codec 版本（Pillow features 的 jpg 版本，PNG 另計 zlib）。 | id1707-3、id1709-3 | 未做 |
 | 6.6 | 只記版本號仍可能歧義（libjpeg-turbo 與 mozjpeg、wheel 內建與系統函式庫，版本字串相同不保證 encoder 相同）：斷言/標示含 Pillow features jpg 版本字串原文＋zlib 版本，證據表原樣抄錄不改寫；只比版本號、放行不同 encoder 實作，可重現宣稱不成立。 | id1708-3、id1709-3 | 未做 |
-| 6.7 | fungal 繪製若用到字型或 numpy RNG：字型檔 hash 與 RNG 演算法名（Generator 種類）屬輸入，一併記，seed 數字本身不夠。 | id1708-3、id1709-3 | 未做（現腳本用 random.Random(2027)、無字型/numpy RNG；須在證據明標此事實） |
+| 6.7 | fungal 繪製若用到字型或 numpy RNG：字型檔 hash 與 RNG 演算法名（Generator 種類）屬輸入，一併記，seed 數字本身不夠。「無文字繪製／無字型」為條件式主張，不得由入口綁定（builder 入口 blob 釘選、import 清單、docstring／呼叫點表）背書；證明方式見 6.10 擇一寫死。現腳本用 random.Random(2027)、無 numpy RNG 之事實亦須證據支撐，不只明標。 | id1708-3、id1709-3、id1723 | 未做 |
 | 6.8 | 宣稱範圍二選一寫死：fat monkey 裁 (a) 宣稱縮小到「同一釘選環境兩跑 byte-identical」，證據表照抄版本字串原文；不宣稱跨環境可重現（同字串不同 encoder 仍可能）。(b) 跨環境宣稱（encoder 參數全集 JPEG quality/subsampling/optimize/progressive、PNG compress_level/optimize、ICC/EXIF 去留＋numpy 版本＋PYTHONHASHSEED/排序確定性＋字型 hash/Generator 種類輸入全集）不採。 | id1710-3＋fat monkey 裁決（縮小宣稱） | 已裁定；證據抄錄未做 |
 | 6.9 | fungal 輸入 lichen hash 記錄；JPEG quality/subsampling 記錄。 | id1698-2、id1700(d) | 未做（quality=88 在腳本內，subsampling 未明示記錄） |
+| 6.10 | 字型條件式證明二選一寫死採產出端斷言路（不採依賴閉包證明路）：繪製期間安裝 runtime guard，PIL 文字繪製／字型載入 API（ImageDraw.text*、ImageFont.truetype／load_default 等實際入口）一經呼叫即 raise；guard 安裝事實與零呼叫結果入證據。guard 觸發即該跑 fail（字型 hash 要求隨之啟動，須修清單重簽才准改走字型路）；guard 未安裝或被繞過的跑，「無字型」主張不成立。 | id1723（二選一寫死） | 未做 |
 
 ## 7. 三方逐檔 diff 表（id1700(d)、1702-3）
 
@@ -115,14 +131,23 @@ staging 成功才換入（兩段 rename）＋crash recovery。選定路徑須在
 | 8.2 | 負測：基線日期≠run date、hash 未變→保留舊日期（不然保留邏輯沒被測到）。 | id1702-1、id1703 | 未做 |
 | 8.3 | 負測：孤兒檔集合斷言 FAIL（見 4.4）。 | id1704-3 | 未做 |
 | 8.4 | 負測：preflight 空 license raise（下載前、未建任何目錄/檔案）。 | id1696-3(a) 衍生、第一輪負測 | 證據（第一輪已測）；第二輪重跑時重測 |
-| 8.5 | byte-identical 比對範圍定義：46 產出＋manifest 正規化後比對；正規化僅排除明列欄位（generation id／run date），不得整檔排除 manifest 或任一產出。 | id1715 Piggy(3) | 未做 |
+| 8.5 | byte-identical 比對範圍定義：46 產出＋manifest 正規化後比對；pointer 檔明列不在比對內（內含 generation id／manifest hash，兩跑必然不同），鎖檔亦不在比對內。pointer 排除比對≠免驗，每跑 pointer 另依 3.11／3.16／9.3 驗。正規化僅排除明列欄位（generation id／run date），不得整檔排除 manifest 或任一產出。 | id1715 Piggy(3)、id1723 | 未做 |
 | 8.6 | 兩跑各自擷取環境指紋（版本字串原文＋字型 hash）並互比；指紋不一致時 byte-identical 結論不成立，不得只比產出 bytes。 | id1715 Piggy(3) | 未做 |
 | 8.7 | 正規化排除列逐項寫精確 JSON path＋型別＋固定值；禁 wildcard、禁子樹排除（不得以一條規則整段抹掉未知欄位差異）。 | id1717 fat dog(3) | 未做 |
-| 8.8 | 字型 fallback 關閉，或留實際載入字型的證據（實際載入檔 hash）；不得只記指定字型名、實際卻 fallback 到別的字型。 | id1717 fat dog(3) | 未做 |
-| 8.9 | 產出內嵌時間欄位（PNG metadata 等）逐項明定禁止／固定值／排除其一；未明定的內嵌時間欄位造成兩跑 bytes 差，不得事後以正規化掩蓋。 | id1717 fat dog(3) | 未做 |
+| 8.8 | 字型 fallback：依 6.10 產出端斷言，文字繪製／字型載入呼叫即 raise，無 fallback 空間；若日後改走字型路（修清單重簽），須關閉 fallback 或留實際載入字型檔 hash 證據，不得只記指定字型名、實際卻 fallback 到別的字型。 | id1717 fat dog(3)、id1723 | 未做 |
+| 8.9 | 產出內嵌時間欄位 allowlist 掃描斷言：逐檔掃描全部 PNG／JPEG 產出的 chunk／segment 序列並入證據，每個 chunk／segment 須在 allowlist 內，未知者 fail（不得忽略）。PNG allowlist：IHDR／PLTE／tRNS／gAMA／cHRM／sRGB／pHYs／IDAT／IEND；tIME／tEXt／iTXt／zTXt／eXIf／iCCP 等時間、文字或 ICC chunk 出現即 fail。JPEG allowlist：SOI／APP0（僅 JFIF 識別）／DQT／DHT／SOF／SOS／EOI；APP1（Exif／XMP）／APP2（ICC）／其他 APPn／COM 出現即 fail。未明定欄位造成兩跑 bytes 差，不得事後以正規化掩蓋；allowlist 增刪須修清單重簽。 | id1717 fat dog(3)、id1723 | 未做 |
+
+## 9. 驗證端獨立重算（id1721）
+
+| # | 格子 | 來源 | 狀態 |
+|---|---|---|---|
+| 9.1 | 驗證端由簽核 commit 的 git object 讀清單 blob、獨立重算其 hash 與簽核釘選比對；builder 自報清單 hash 只作對帳，對不上 fail。清單讀取路二選一寫死見 0.8（builder 結束前重讀；git object 重算屬驗證端）。 | id1721 | 未做 |
+| 9.2 | 驗證端獨立重算 generation 實檔 46 檔 bytes＋sha256（逐檔，非合計），與 manifest 條目及三方 diff 表對帳；builder 自報 bytes／hash 只作對帳，任一對不上 fail（非警告）。 | id1721 | 未做 |
+| 9.3 | 驗證端由 pointer 釘選重算 manifest 原始 bytes hash（3.16），驗過才以 5.5 嚴格 JSON 解析；pointer 指向的 generation id 與 manifest 內 id 一致（3.9）一併重驗。 | id1721、id1723 | 未做 |
+| 9.4 | 驗證結論引用簽核 commit＋清單 blob＋驗證腳本 blob（0.9）＋generation id；任一釘選缺失或對不上，驗證結論不成立，不得以 builder 證據表自述替代。 | id1721、id1723 | 未做 |
 
 ## 未驗項（不因本清單改判）
 
-zip hash 外部閉合／texel／v1.4／Windows／FPS／音效未驗，pingu 方向裁決未定
+zip hash 外部閉合／texel／v1.4／遊戲 Windows 實機／FPS／音效未驗（builder 不支援 Windows 為 id1722 裁決，與遊戲 Windows 未驗分開，不得混讀），pingu 方向裁決未定
 （id1696–1710 一致維持）。整體維持「授權判定邏輯閉合、資產可重現／失敗狀態
 未閉合」，等清單簽核＋新 head＋三方表＋兩跑證據實抓再改判。
