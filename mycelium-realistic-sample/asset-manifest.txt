@@ -1,21 +1,293 @@
-菌毯小鎮 realistic-sample 資產授權清單 (2026-12-26)
-全部外部紋理來自 Poly Haven (https://polyhaven.com)，授權 CC0 1.0
-(公眾領域，無需署名，可商用/再散布)。付費資產：無。
-下載經 Poly Haven 官方 API (api.polyhaven.com/files/<id>)，檔案 md5
-與 API 公布值逐一核對吻合。
+菌毯小鎮 mycelium-realistic-sample 資產授權清單（逐檔版，2026-12-27 補齊）
+外部紋理/HDRI 全部來自 Poly Haven，授權 CC0 1.0（公眾領域，無需署名，可商用/再散布）。付費資產：無。
+授權頁：https://polyhaven.com/license
+normal 慣例：nor_gl（OpenGL Y+，Unity 原生，不轉換）。
+下載方式：tools/fetch_textures.py 經 Poly Haven 官方 API（api.polyhaven.com/files/<slug>）下載；
+downloadDate 依本機實檔 mtime（Asia/Taipei）填寫——直下載檔 mtime 即下載寫入時間；
+derived/procedural 檔為本機生成時間。bytes/md5/sha256 於 2026-12-27 對本機實檔重算。
+注意：舊版 asset-manifest.txt 的 slug 有誤（weathered_brown_planks/painted_plaster_wall/stone_wall_04/
+roof_slates_02/cobblestone_floor_04/bark_brown_02），本版依 fetch_textures.py 與實檔 hash 核對更正。
+fungal_diff.jpg 於 2026-12-27T00:27+08:00 重新生成（zip 打包 00:42 前），bytes/hash 與
+evidence-v3/asset-manifest.json（2026-12-26T23:47+08:00 生成）所載舊值不同，本版為現行實檔值。
 
-wood    = weathered_brown_planks  (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
-plaster = painted_plaster_wall    (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
-stone   = stone_wall_04           (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
-roof    = roof_slates_02          (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
-road    = cobblestone_floor_04    (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
-ground  = forest_ground_04        (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
-bark    = bark_brown_02           (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
-lichen  = lichen_rock             (diff 2k / nor_gl 1k / rough 1k / ao 1k) CC0
-sky     = kloofendal_overcast_puresky (hdri 1k) CC0
+file=Assets/Resources/tex/wood_diff.jpg
+  slug=brown_planks_05 map=Diffuse 2k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/brown_planks_05
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_05/brown_planks_05_diff_2k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:46+08:00 bytes=1286160 md5=b08d56fd6d43e482405f2b8c09d4b531 sha256=1d6c8a69eec94d89a071f533dc71f99744c8091eb4c6097eb80c04769d964aca
+file=Assets/Resources/tex/wood_nor.jpg
+  slug=brown_planks_05 map=nor_gl 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/brown_planks_05
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_planks_05/brown_planks_05_nor_gl_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:47+08:00 bytes=467650 md5=d3b6fecab50b18994a0f63057478f8b8 sha256=e03e5caae3ac7e950bb639df83f9983a4e510cab695a9c93049536b98ad1b9f7
+file=Assets/Resources/tex/wood_rough.jpg
+  slug=brown_planks_05 map=Rough 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/brown_planks_05
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_planks_05/brown_planks_05_rough_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:47+08:00 bytes=92792 md5=992bead698db846407f048c756fb0b78 sha256=9153152164e5a41cc7f890c6ca88af46ade75fc5e05b240bd2273c049c892f4f
+file=Assets/Resources/tex/wood_ao.jpg
+  slug=brown_planks_05 map=AO 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/brown_planks_05
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_planks_05/brown_planks_05_ao_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:49+08:00 bytes=418121 md5=c11bbb45cecb0bb2bace862dd80e429c sha256=a4f26a64837faf62d79fdf4b58bfc8443fb726ee7bfe790d9126f8278a28da1a
+file=Assets/Resources/tex/wood_smooth.png
+  slug=brown_planks_05 map=derived smoothness pack kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/brown_planks_05
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:49+08:00 bytes=71741 md5=fed3e4585653c9488716e554134e0cda sha256=a55fdc47c1b9f285d72baefbe2ffc8d2997733cd41494a274fa0da817dde3575
+  note=A=1-roughness(1k->512), RGB=0 metallic
+file=Assets/Resources/tex/plaster_diff.jpg
+  slug=damaged_plaster map=Diffuse 2k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/damaged_plaster
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/damaged_plaster/damaged_plaster_diff_2k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:52+08:00 bytes=3392885 md5=3f3ff6dab4400dd6fca7b3512741bd4e sha256=7bb34e3829bac09d9bc7d667998e7d02b19ffda50b8be3452f9edfdfedb3012f
+file=Assets/Resources/tex/plaster_nor.jpg
+  slug=damaged_plaster map=nor_gl 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/damaged_plaster
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_nor_gl_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:53+08:00 bytes=959148 md5=f51f2fb57309e9d1974b9841f9b605ea sha256=9d2e4c261211c951fc424fe695483596e821f86b13d1d05485551ef0240d6b67
+file=Assets/Resources/tex/plaster_rough.jpg
+  slug=damaged_plaster map=Rough 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/damaged_plaster
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_rough_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:54+08:00 bytes=421151 md5=bbdad97a6d7c74e24b58b6e398e8eb19 sha256=595b9cc69e163687c27681f73fae4a34f5f82ecd70a1ce3867fc8026a0db76cb
+file=Assets/Resources/tex/plaster_ao.jpg
+  slug=damaged_plaster map=AO 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/damaged_plaster
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damaged_plaster/damaged_plaster_ao_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:55+08:00 bytes=488395 md5=c7b9d2269caa02e3641ea0d889d3a5a7 sha256=0ba66b4332444c076629206fe0442207224ca3259ef969842910bf5d3495b0e5
+file=Assets/Resources/tex/plaster_smooth.png
+  slug=damaged_plaster map=derived smoothness pack kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/damaged_plaster
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:56+08:00 bytes=167651 md5=0fbbd9de4913ece4fd10d9c616cc4c07 sha256=fda5c3b65bff128b33ab3ad7b73b7a150282f2b5e905d49e85c80dc0d4c0fe5b
+  note=A=1-roughness(1k->512), RGB=0 metallic
+file=Assets/Resources/tex/stone_diff.jpg
+  slug=mossy_stone_wall map=Diffuse 2k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/mossy_stone_wall
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_stone_wall/mossy_stone_wall_diff_2k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:47:59+08:00 bytes=3808852 md5=1f0ff600e455874379c78ab97c7680b4 sha256=4c41e62e3c6b0af73b89bd3c9c46c55f3723a36789475d3ff76fe112d89d45e2
+file=Assets/Resources/tex/stone_nor.jpg
+  slug=mossy_stone_wall map=nor_gl 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/mossy_stone_wall
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_nor_gl_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:01+08:00 bytes=1282621 md5=e7e6c0318498ddb0bc0ece957ee2d86d sha256=e159e429269bc933743ee47051b4081261e6131e994242bf26e05ab0a0df4542
+file=Assets/Resources/tex/stone_rough.jpg
+  slug=mossy_stone_wall map=Rough 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/mossy_stone_wall
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_rough_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:02+08:00 bytes=476684 md5=eb4161cf6559120bbcd02a24c799c02c sha256=06b19bedb07c6f81acdd8a461e73e7c3d5bfa0afedba8b4e9bda9cb50fb0b1fb
+file=Assets/Resources/tex/stone_ao.jpg
+  slug=mossy_stone_wall map=AO 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/mossy_stone_wall
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_ao_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:03+08:00 bytes=693435 md5=f1c2f0c314ec2d2134f21e06042de3ae sha256=51ecda5ff50e1d3d43261b2af1fd758d29dcbd102b8595cf19e3f49628c498bc
+file=Assets/Resources/tex/stone_smooth.png
+  slug=mossy_stone_wall map=derived smoothness pack kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/mossy_stone_wall
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:04+08:00 bytes=176724 md5=1ea3f040dc0ed4f1df708c8e1497ca12 sha256=3ff4410ef6e5e4bf73c68b827e1f36089968c109460f5bab166c42cd6b9527ce
+  note=A=1-roughness(1k->512), RGB=0 metallic
+file=Assets/Resources/tex/roof_diff.jpg
+  slug=grey_roof_tiles map=Diffuse 2k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/grey_roof_tiles
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles/grey_roof_tiles_diff_2k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:06+08:00 bytes=2039152 md5=304912638959851b052610a992e05274 sha256=f0ccddb07c8b21cd7825fd2c4cdf04cff23ec9fc52a92578122036ccf22a8a90
+file=Assets/Resources/tex/roof_nor.jpg
+  slug=grey_roof_tiles map=nor_gl 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/grey_roof_tiles
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles/grey_roof_tiles_nor_gl_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:07+08:00 bytes=522186 md5=95003919cdb2fcb2f499594bdf0ee827 sha256=99546fdc2978d0950a2c61fe94dbd4230bb7825944bb4e4e7ad586839fdc721d
+file=Assets/Resources/tex/roof_rough.jpg
+  slug=grey_roof_tiles map=Rough 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/grey_roof_tiles
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles/grey_roof_tiles_rough_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:08+08:00 bytes=260780 md5=19961a96ab55dfe97dd76981c59ccb1a sha256=edc3185b560a71b2b5f5f568710b8674da41becb39ca374f5e8efeca15b5794f
+file=Assets/Resources/tex/roof_ao.jpg
+  slug=grey_roof_tiles map=AO 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/grey_roof_tiles
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles/grey_roof_tiles_ao_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:09+08:00 bytes=251878 md5=4d7618d7458c157702f3a5ef846bd3df sha256=41b2c8e7f8120082725923e8262852ce44aee90f568acc6bf08616588e9edebb
+file=Assets/Resources/tex/roof_smooth.png
+  slug=grey_roof_tiles map=derived smoothness pack kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/grey_roof_tiles
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:09+08:00 bytes=195294 md5=0911c206216569f733ccda9f651a7010 sha256=dda54b6f596d93cd878f037033d9c6b297d657f87959726e0c0b6281d8a7c762
+  note=A=1-roughness(1k->512), RGB=0 metallic
+file=Assets/Resources/tex/road_diff.jpg
+  slug=mossy_cobblestone map=Diffuse 2k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/mossy_cobblestone
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_diff_2k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:13+08:00 bytes=4620918 md5=e6434e35cfcddd0787452ed4684f77cd sha256=4acb993f218c8af7ca79b20a0709e1ac31818a5cad88fd5fc2ef4cadfb9cf89e
+file=Assets/Resources/tex/road_nor.jpg
+  slug=mossy_cobblestone map=nor_gl 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/mossy_cobblestone
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_cobblestone/mossy_cobblestone_nor_gl_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:14+08:00 bytes=980112 md5=3bcd336a29c8eb273b8d54e8953eb5f3 sha256=32a128c921cf0311798ebb6c6a766db900a10419233c87cc52f8d226b2aa4cc0
+file=Assets/Resources/tex/road_rough.jpg
+  slug=mossy_cobblestone map=Rough 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/mossy_cobblestone
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_cobblestone/mossy_cobblestone_rough_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:15+08:00 bytes=527666 md5=82ded64e16b3bba9f2cbae34ab9e28b0 sha256=d94a7085a300e9dda0725ca935e03fdb2f9f152c6f443ee02f695b3a64287cd6
+file=Assets/Resources/tex/road_ao.jpg
+  slug=mossy_cobblestone map=AO 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/mossy_cobblestone
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_cobblestone/mossy_cobblestone_ao_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:16+08:00 bytes=685815 md5=6fe702d6034a4f75e917e8de77b44bb2 sha256=ec836c09e0e6616c0e20a0f9e83e9526197771560bb9131132d48302f4852d01
+file=Assets/Resources/tex/road_smooth.png
+  slug=mossy_cobblestone map=derived smoothness pack kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/mossy_cobblestone
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:17+08:00 bytes=178683 md5=268d65ff479ad4a528e9255474e194dc sha256=bbc2e1babade172d3a18e2d2c2173658216d4bdf2a0cef4238d5791ede27449a
+  note=A=1-roughness(1k->512), RGB=0 metallic
+file=Assets/Resources/tex/ground_diff.jpg
+  slug=forest_ground_04 map=Diffuse 2k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/forest_ground_04
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_04/forest_ground_04_diff_2k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:19+08:00 bytes=4529321 md5=f6ce9c8af4316c2627a4b3fbab8ad944 sha256=24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6
+file=Assets/Resources/tex/ground_nor.jpg
+  slug=forest_ground_04 map=nor_gl 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/forest_ground_04
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_nor_gl_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:21+08:00 bytes=1326812 md5=a010a0802c2d9a930c6f00d3b1f196d2 sha256=9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151
+file=Assets/Resources/tex/ground_rough.jpg
+  slug=forest_ground_04 map=Rough 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/forest_ground_04
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_rough_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:22+08:00 bytes=627507 md5=b5c7ba5c16f00261e9a765d52cf7e0ac sha256=89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed
+file=Assets/Resources/tex/ground_ao.jpg
+  slug=forest_ground_04 map=AO 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/forest_ground_04
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_ao_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:24+08:00 bytes=831864 md5=289bfcedb4676de2632c678a35eeea63 sha256=d948c7578a122fdb592d9fda5de01746a9f567e0f2981bc7f89d3358422d0ad1
+file=Assets/Resources/tex/ground_smooth.png
+  slug=forest_ground_04 map=derived smoothness pack kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/forest_ground_04
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:24+08:00 bytes=219561 md5=09c9bcbb6bcb03d724c2f1e91ee939dc sha256=1aa3948cdcc871e8a55fb3e126ede663c80f2d78870192d2e292137bbd71ed8c
+  note=A=1-roughness(1k->512), RGB=0 metallic
+file=Assets/Resources/tex/bark_diff.jpg
+  slug=bark_brown_01 map=Diffuse 2k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/bark_brown_01
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_01/bark_brown_01_diff_2k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:27+08:00 bytes=2667267 md5=844daf37120a327bb77ac907102d69c0 sha256=0cdd066f34d357fdbf7eb99159e668a6dc346bb7fd093a9e27058eb827d09b9a
+file=Assets/Resources/tex/bark_nor.jpg
+  slug=bark_brown_01 map=nor_gl 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/bark_brown_01
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_01/bark_brown_01_nor_gl_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:28+08:00 bytes=1226534 md5=8ae9907be7ce562c11aab619615d30d4 sha256=9d1537b3429579436a62890bb7c5050a0172a15ce768787eacde81c5ccefc9cc
+file=Assets/Resources/tex/bark_rough.jpg
+  slug=bark_brown_01 map=Rough 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/bark_brown_01
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_01/bark_brown_01_rough_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:29+08:00 bytes=201307 md5=b7a1aa42ecf0b30aba7f587769d13910 sha256=4e7f62508cf77faebfeee15ffb571ff02c45c18d5174aa19fcb8b98506359c5c
+file=Assets/Resources/tex/bark_ao.jpg
+  slug=bark_brown_01 map=AO 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/bark_brown_01
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_01/bark_brown_01_ao_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:30+08:00 bytes=536964 md5=71b89b5ff3947eec31970e6f137dd986 sha256=665069474c3a28d170bbdaf508a8e88c5bfa3fe3823716280038ad2d0c81a198
+file=Assets/Resources/tex/bark_smooth.png
+  slug=bark_brown_01 map=derived smoothness pack kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/bark_brown_01
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:30+08:00 bytes=169475 md5=b950c73060175ead627707f2745cff01 sha256=3ed356fe382c62fe4ec5055efb340237d6751514b6028f2896bdd5a5e4ea7b26
+  note=A=1-roughness(1k->512), RGB=0 metallic
+file=Assets/Resources/tex/lichen_diff.jpg
+  slug=lichen_rock map=Diffuse 2k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/lichen_rock
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:33+08:00 bytes=4010129 md5=5625c90a7b55058b7d89e180376a7cda sha256=f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96
+file=Assets/Resources/tex/lichen_nor.jpg
+  slug=lichen_rock map=nor_gl 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/lichen_rock
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_nor_gl_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:35+08:00 bytes=1259569 md5=93783a7b605a162b4be4600f561ea408 sha256=a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c
+file=Assets/Resources/tex/lichen_rough.jpg
+  slug=lichen_rock map=Rough 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/lichen_rock
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_rough_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:36+08:00 bytes=573955 md5=29bc56b1e789e65d7fa821d31b775f4b sha256=13a12b95d951f6fa4407d210fc97244274ff73583b60208eff651f3779c01a2e
+file=Assets/Resources/tex/lichen_ao.jpg
+  slug=lichen_rock map=AO 1k jpg kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/lichen_rock
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_ao_1k.jpg
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:37+08:00 bytes=708601 md5=36a39151f6a7fcb5c74806707725432f sha256=35049236b288d4b7be8b4132255c1b293043ff59d25e88737177ab3eabcb98fe
+file=Assets/Resources/tex/lichen_smooth.png
+  slug=lichen_rock map=derived smoothness pack kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/lichen_rock
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:37+08:00 bytes=214056 md5=ba54646abf09fc63644760513965bbb9 sha256=678dbbdeeca8dd3830d202b1602458b8b0934c1ccd227cb950120991d0a5cdf9
+  note=A=1-roughness(1k->512), RGB=0 metallic
+file=Assets/Resources/tex/overcast_sky.hdr
+  slug=kloofendal_overcast_puresky map=hdri 1k hdr kind=Poly Haven 直下載
+  sourcePage=https://polyhaven.com/a/kloofendal_overcast_puresky
+  downloadUrl=https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_overcast_puresky_1k.hdr
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:39+08:00 bytes=1174053 md5=d5c53f6432193893e7dc17eb65e67409 sha256=5f98aa01d43a49cd899299751a978b3e5559a76300198b5dd2d9c68ecc4ad130
+file=Assets/Resources/tex/fungal_diff.jpg
+  slug=lichen_rock map=derived albedo 1k kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/lichen_rock
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-27 fileMtime=2026-12-27T00:27:33+08:00 bytes=558766 md5=a484271a277ac856b23ad6d5fc3ada8f sha256=a643259099857d52bce978eb74d8821b17c0608a3dff7083b812ef39b5a38ee7
+  note=lichen_rock diff desaturated 0.45, violet tint, 2k->1k
+file=Assets/Resources/tex/fungal_nor.jpg
+  slug=lichen_rock map=nor_gl 1k (copy) kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/lichen_rock
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:41+08:00 bytes=1259569 md5=93783a7b605a162b4be4600f561ea408 sha256=a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c
+  note=same bytes as lichen_nor.jpg
+file=Assets/Resources/tex/fungal_smooth.png
+  slug=lichen_rock map=derived smoothness kind=derived/procedural（自製）
+  sourcePage=https://polyhaven.com/a/lichen_rock
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:41+08:00 bytes=171496 md5=0bbf0ee9922627fda1cd0721da49a74b sha256=54921a266a65596fcb53fb6d715b4ae91ee3ffe015200913d8cf928b3e3b325c
+  note=1-roughness blended with procedural moisture blotches (wet sheen variation)
+file=Assets/Resources/tex/residue.png
+  slug=(none, procedural) map=procedural kind=derived/procedural（自製）
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:42+08:00 bytes=154652 md5=c8fdd90c5b77824abdd628a84ec35797 sha256=19c70fdfda8d5c0c03eb2c9c17ac3432b9ba11ed36d7223eedf32bd24b83a677
+  note=generated by tools/fetch_textures.py: damp stain + hyphae ghost threads
+file=Assets/Resources/tex/peelmask.png
+  slug=(none, procedural) map=procedural kind=derived/procedural（自製）
+  license=CC0 1.0 licenseUrl=https://polyhaven.com/license
+  downloadDate=2026-12-26 fileMtime=2026-12-26T23:48:42+08:00 bytes=163456 md5=728539f244ff9fea6e28db538035fad4 sha256=df1cc5cb0b68f8dcf0ac600148f75b17de0b9143f26b8d07495666cf100b3261
+  note=generated: two-octave value noise for irregular peel front + filament fringe
 
-自製 (procedural, 本專案生成):
-fungal_diff/nor/smooth = lichen_rock 底圖再製 + 程式菌絲脈絡/孢子點
-residue.png / peelmask.png = 程式生成
-*_smooth.png = 由對應 rough 圖反轉打包 (Standard shader smoothness)
-音效 = 全合成 (Synth)，無外部音檔。
+自製資產（無外部來源）：
+- fungal_diff.jpg / fungal_nor.jpg / fungal_smooth.png：lichen_rock 底圖再製（去飽和+紫灰染色/法線複用/濕潤光澤），程式生成。
+- residue.png / peelmask.png：程式生成（damp stain+hyphae ghost threads / value noise 剝離前緣）。
+- *_smooth.png：由對應 rough 圖反轉打包（A=1-roughness，RGB=0 metallic）。
+- 音效：全合成（MyceliumProto.cs Synth()），無外部音檔：scrape/saw/snap/wither/wet-tear/spore-sand/pop/wind-drip-creak/water。
+- 菌絲層 shader（MyceliumLayer.shader）與場景/模型：本專案程式生成，無外部模型檔。

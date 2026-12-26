@@ -1,0 +1,56 @@
+菌毯小鎮 mycelium-realistic-sample BUILD-INFO（身分鏈，2026-12-27 補齊）
+本檔為真實感樣板專屬；docs/mycelium/BUILD-INFO.txt 是 round2 歷史紀錄，未覆蓋。
+本 commit 只補身分鏈文件/證據，不改樣板 code/玩法/參數表/zip。
+
+sourceCommit=096d460153572724e41ff8546f81f9398eb17743
+branch=feat/fatmonkey-mycelium-realistic-sample
+zipFile=mycelium-realistic-sample-windows.zip
+zipBytes=67261271
+zipSha256=4a84d181bb161fb7b1fc9fbc40ef5801b0ea812241df01c3db03792109b812af
+zipInRepo=false（zip 本體不在 repo，僅以檔名/bytes/sha256 鎖定身分）
+paramTableSha256Canonical=4216f1516239940a7c8fd38bd0b216af9acdfce63f17977f66f9591ce10816dc
+paramTableCanonical=full-line-ordinal
+paramTableLockTime=2026-12-26T22:05:53+08:00
+assetManifest=mycelium-realistic-sample/asset-manifest.txt（逐檔 slug/來源頁/授權頁/下載日期/bytes/md5/sha256，nor_gl）
+
+selftestLog=mycelium-realistic-sample/evidence-realistic/selftest.log bytes=224639 sha256=e894aa1ae6d319d32b237c35beeae75b26170308137bcad7c851a1fa5a673301
+selftestParamHeader=[Mycelium] PARAM-HEADER hashAlg=SHA256 canonical=full-line-ordinal paramTableSha256=4216f1516239940a7c8fd38bd0b216af9acdfce63f17977f66f9591ce10816dc lockTime=2026-12-26T22:05:53+08:00 measurementClass=formal
+selftestMill=[MyceliumSelftest] mill done=True cleaned=42 spreadOntoCleanedBlocked=2 spawned=2 cleanedTotal=42 cleanedScraped=25 cleanedWithered=17 cleanedSawedNodes=2 denominatorInitial=54 denominatorCurrent=56 tickStart=0 tickEnd=376 tickDuration=376 elapsedSec=118.2 seed=20261226
+selftestDone=[MyceliumSelftest] DONE second reset ok player=(8.60, 1.70, 8.50) cleanedTotal=10 cleanedScraped=1 cleanedWithered=9 cleanedSawedNodes=1 denominatorInitial=54 denominatorCurrent=55 spawned=1 spreadAttempts=2 spreadOntoCleanedBlocked=1 tickEnd=27 seed=20261226
+
+screenshots=mycelium-realistic-sample/evidence-realistic/（22 張 PNG）
+  01-spawn-first-frame.png bytes=1291085 sha256=f039cfd03880aacafd5b4001c54363744833b1e520c7a31c377a8513bb9ecfb5
+  01b-spawn-framing.png bytes=2002491 sha256=fa6fe6399900f20cfcc802a03c851b602f650bbbf1a2e7ffc1b751c6fb4e23ed
+  02-peel-midframe-closeup.png bytes=1799327 sha256=688e498e793acd61c10f723a7873468c5b247b1811ec21156e7a5a708b2ea91e
+  02a-peel-before.png bytes=1770738 sha256=72168fdf9c28bdbb98f99f88ece1e7f33ce465955d6a452d7052c818da15fa30
+  02b-peeled-reveal-residue.png bytes=1775426 sha256=e3f05c6f6f7c7049455465c4ac9c03b20a65a0650d08a6ada6cb7e5bf051167a
+  03-node-closeup.png bytes=1650404 sha256=8361ef20850797514aef95a54c5ef36d351e30ec87304dbc118445eea1eca439
+  04-wither-wave.png bytes=1591766 sha256=d8502a841012a41730a5c5fe64a5c99ac52c55f93a83a92320185519ed938f8b
+  05-house-lit.png bytes=1432715 sha256=0db66659b735971a8b00c07e3f2e71abfb4dd7bd981e5c92eec4ec57c49016bc
+  05b-house-settled.png bytes=1420484 sha256=373527895f82d91cda684f25ea0ba245f092e1d950148478f63566baafd1f5a0
+  06-mill-turning.png bytes=1475945 sha256=e9fffd6778249c3b939b7bb405becafe8bd04af085719d21eeca33760425bb60
+  07-after-reset.png bytes=1290720 sha256=af9df77285ff6c6e799cc0586a799b010aa701073088a6e2a30780fb6307e426
+  08-after-second-reset.png bytes=1290759 sha256=225aece9a3a8c90d66666fcb12d7151d1e57eed17148f61df1e190304d4bfd43
+  v3-01-street-panorama-post-on.png bytes=1249093 sha256=11e81bd5ca2d3023038c6da49333063ac0dcada511a0375a3938ba8449a43f4e
+  v3-01b-street-panorama-post-off-neutral.png bytes=1269729 sha256=0b9eec626530f375798ea98ccc54ae4880c92e96eba2f622a761ed7304f558ec
+  v3-02-wall-1p5m-uncleaned.png bytes=1614803 sha256=991109b77945e62f4c53a3e9d8c94235aa3d9ca3896b8ef6e491db3c406bf144
+  v3-03-wall-1p5m-peeling.png bytes=1691271 sha256=7ac4845d927ab7221a570086f99131711acc586f75d3227b6355b330f28b3064
+  v3-04-wall-1p5m-revealed-residue.png bytes=1677267 sha256=019e3de0c11020c5c0a2358a103d520c20ee889832dd58ddbb9bc2b5805347e9
+  v3-05-ab-A-circular-erase-mid.png bytes=1508644 sha256=5eae5732e54a1a3de94d768fc1adcc255d25cfea6710e604ae489ebbe98d6f42
+  v3-06-ab-B-peel-front-done.png bytes=1485669 sha256=5cd2815b0392ce512320912565ccfdbd3d884a19719041ce6e3def083b3fc9ac
+  v3-07-ground-oblique-uncleaned.png bytes=2022891 sha256=7aa080f7c5861d01c09cc6da8c024b7a9209cd087cb82cd267ad872c16453b82
+  v3-08-ground-oblique-peeling.png bytes=2027923 sha256=69b8d54e4faf1911d324fc05a9de80dbd97e17e986bbfc514c6f21a5380519d7
+  v3-09-ground-oblique-revealed.png bytes=2015373 sha256=9eb0e4128f1260c71529d6152fd3a4d26fdd96fe850851dcbc6bc6b163f62d05
+
+誠實缺口（未達標，待全面套用修）：
+1. 屋頂光滑板面（roof 讀起來像平滑板，未達瓦片質感）
+2. 天空平（overcast HDRI 天空層次不足）
+3. 枯樹枝條（枝條形態/密度未達標）
+4. 菌索像木樁（node/菌索讀起來像木樁，未達菌絲束質感）
+
+未驗項：
+- Windows 實機未跑（.exe/zip 未在 Windows 驗證開啟與遊玩）
+- RTX 4060 FPS 未測（無真實裝置效能數據）
+- 音效未聽（全合成音效未經人耳驗證）
+- zip 本體不在 repo（身分以 bytes+sha256 鎖定，內容未入版控）
+- 紋理原檔不在 repo（依 asset-manifest.txt 逐檔 URL/hash 重下載核對）
