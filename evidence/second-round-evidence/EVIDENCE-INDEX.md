@@ -10,7 +10,7 @@
 - **transient write 選 (b)：「未偵測到持久變更」**（寫死）。此句只表示未偵測到持久變更，不宣稱 transient write 從未發生、也不宣稱零寫入。
 - 零資產 bytes：白名單全為文字證據檔；紋理/HDR/PNG/JPEG 資產 bytes 一律不進 repo（見 SHA256SUMS 逐項分類）。
 - **repo 路徑**：`evidence/second-round-evidence/`（沿用 repo 既有 `evidence/<topic>/` 慣例；index/evidence-report 未寫明預定路徑）。
-- **脫敏副本（圓桌 id1817–1820 裁定 (iii)）**：`run1-builder.json`、`run2-builder.json` 及掃描命中的 `negtests-stdout.txt`、`negtests/results.json`、`pixel-check/pixel-check-report.json` 在 repo 內是**脫敏副本**，不是原釘版檔；原釘版檔不在 repo。只把 home 目錄使用者名段（絕對路徑中家目錄後的單一 path segment；pattern 類別，本文不寫該段字面值）換成固定佔位符 `<HOME_USER>`，其餘 byte 不動。逐檔替換處數、byte 範圍、新舊 hash 全碼對照見「脫敏對照」節。原檔完整性只能靠本 index 記錄的原 hash 對帳，**不得宣稱 repo 內可重算原檔**。
+- **脫敏副本（圓桌 id1817–1820 裁定 (iii)）**：`run1-builder.json`、`run2-builder.json` 及掃描命中的 `negtests-stdout.txt`、`negtests/results.json`、`pixel-check/pixel-check-report.json` 在 repo 內是**脫敏副本**，不是原釘版檔；原釘版檔不在 repo。只把 home 目錄使用者名段（絕對路徑中家目錄後的單一 path segment；pattern 類別，本文不寫該段字面值）換成固定佔位符 `<HOME_USER>`，其餘 byte 不動（「替換範圍外 byte 不變」為 builder 自證，見「脫敏對照」可核性分工）。逐檔替換處數、byte 範圍、新舊 hash 全碼對照見「脫敏對照」節。原檔完整性只能靠本 index 記錄的原 hash 對帳，**不得宣稱 repo 內可重算原檔**。
 - **脫敏宣稱降級**：凡只靠絕對路徑出處成立的格維持 inconclusive，不因脫敏副本進 repo 轉 pass；其餘欄位照副本核。92 格仍 builder 自報、15 格 inconclusive 不解套（見上）。
 - **負對照 v2 口徑降格**：只宣稱「比對核心偵測得到 1 element 變更」，不擴大宣稱範圍（詳見 pixel-check/negative-control-v2.md）。
 
@@ -114,6 +114,11 @@ PY
 ```
 
 注：此指令只驗白名單 32 檔（不含 index 自身），不要求資產/gen/fixture 檔存在；SHA256SUMS 全量驗證在資產不進 repo 時必然缺檔，不得把缺檔讀成證據失敗，也不得把子集通過讀成全量通過。
+
+### 數字兩問（寫死）
+
+1. **白名單 33 檔 vs 子集驗證 32/32，少的那 1 檔是哪檔？** 少的是本檔 `EVIDENCE-INDEX.md` 自身。白名單共 33 檔（上表逐列，含本 index）；子集指令的 `expected` 字典只列其餘 32 檔。原因：本 index 若把自身 sha256 寫進自己，寫入動作本身就改變本檔 bytes 與其 sha256，無法自引釘選（不存在可用的自洽固定點寫法）；本檔完整性以 git commit/blob 為準，其餘 32 檔以子集指令全碼 hash 驗。故 32/32 不是漏驗一檔證據，而是 33 檔白名單扣掉無法自引的 index 自身。
+2. **逐格重算性 A72/B20/C15 合計 107，為何大於 92 格？** 分母不同，且三類互斥、不可重疊。evidence-report.md 逐格表原始判定只有 pass / inconclusive 兩種，共 107 格（92 pass + 15 inconclusive，逐列實數、格號無重複）；A/B/C 是本 index 在「逐格可獨立重算 vs 僅對帳」節對這 107 格加的重算性分類，每格恰屬一類：A=可獨立重算（72 格，皆 pass）、B=僅對帳（20 格，皆 pass）、C=inconclusive 不解套（15 格，皆 inconclusive）。故 A+B=72+20=92，恰等於 pass 格數；A+B+C=107，恰等於逐格表總格數。107 > 92 不是多算，而是 92 只是 pass 子集、107 是含 15 格 inconclusive 的全表。92 仍為 builder 自報，A/B 只描述重算路徑存在與否。
 
 ## SHA256SUMS.txt 167 項逐項分類（進 repo 21 / 不進 repo 146）
 
@@ -491,7 +496,7 @@ A=可獨立重算（腳本/清單/baseline 在 repo；凡需下載者以 downloa
 | 11.6 | inconclusive | C inconclusive（不解套，僅對帳其原因欄） |
 | 11.7 | inconclusive | C inconclusive（不解套，僅對帳其原因欄） |
 
-合計：A 72 格、B 20 格、C 15 格（共 107）。像素格（8.9 strip 等價部分）另有 pixel-check 重算路徑，見上。
+合計：A 72 格、B 20 格、C 15 格（共 107）。三類互斥、每格恰屬一類（定義見本節首段）：A+B=92 恰為 evidence-report.md 的 pass 格數（builder 自報），C=15 恰為 inconclusive 格數，A+B+C=107 恰為逐格表總格數（92 pass + 15 inconclusive）；107 大於 92 是因分母含 inconclusive 格，非重疊多算。像素格（8.9 strip 等價部分）另有 pixel-check 重算路徑，見上。
 
 ## 腳本預設輸出路徑與寫入副作用（查原碼）
 
@@ -506,15 +511,82 @@ A=可獨立重算（腳本/清單/baseline 在 repo；凡需下載者以 downloa
 
 ## 脫敏對照（裁定 (iii)：脫敏副本＋新 hash 全碼重釘）
 
-佔位符固定為 `<HOME_USER>`；pattern 類別：home 目錄使用者名段（絕對路徑中家目錄後的單一 path segment），本文不寫該段字面值、不複製路徑原文。只換該段，其餘 byte 不動。本地驗證：副本把佔位符還原為原段後，hash 等於下表原 hash（5/5 檔通過；還原只在本地驗，不把原文寫進任何進 repo 檔案）。byte 範圍為 0-based、左閉右開。
+佔位符固定為 `<HOME_USER>`；pattern 類別：home 目錄使用者名段（絕對路徑中家目錄後的單一 path segment），本文不寫該段字面值、不複製路徑原文。只換該段（「替換範圍外 byte 不變」為 builder 自證，見下可核性分工）。
 
-| 檔案 | 替換處數 | byte 範圍 | 原 hash（全碼） | 副本 hash（全碼） | 原 bytes → 副本 bytes |
-|---|---:|---|---|---|---:|
-| run1-builder.json | 1 | 原[171,176)→副本[171,182) | `5cff51097c82894741e3a35a968dec3d5256e7462093ec9d39c9b538d08aa273` | `620c04ac093efebc7fd895119f0dc0447e796b2771916d01c3e14edd3832c5ad` | 3149 → 3155 |
-| run2-builder.json | 1 | 原[171,176)→副本[171,182) | `68c044ba7c2c8130c657a2fab246f7eb9bb58d28e7d628c2292718d8d49690f4` | `5cf54dec66eb2204975eda2f7759dd58a99bd643bfffac15ec798ec01c42cda2` | 3149 → 3155 |
-| negtests-stdout.txt | 1 | 原[2559,2564)→副本[2559,2570) | `8962162c7391e138d49e6733ac99c2addcc64d932fb882c3a149001df8b7589c` | `29460272b3ed0c1156c7e8d058fe4ffa0412e73efe7d2b7c6c874afa51e30f4d` | 2630 → 2636 |
-| negtests/results.json | 8 | 原[30,35)→副本[30,41)；原[143,148)→副本[149,160)；原[237,242)→副本[249,260)；原[3568,3573)→副本[3586,3597)；原[4157,4162)→副本[4181,4192)；原[14578,14583)→副本[14608,14619)；原[15592,15597)→副本[15628,15639)；原[21398,21403)→副本[21440,21451) | `b6c6243ba2fc5e007c194920324cc1b5c2d0748209c2abbd4739a039ad683013` | `93c768a128eeb1f32cc22e77e68e39f3307e4b5f7bf54d8ec55ea41281573f07` | 21470 → 21518 |
-| pixel-check/pixel-check-report.json | 1 | 原[109,114)→副本[109,120) | `f0a9aeab85b1eaa86631cb49c4f64e92538ddb280b2f8edd12c6aa2a52e9155b` | `778f092dcf02eddd8b588e6bf8b64d18bfeff0299e9d18401dab431a9b1b481e` | 91474 → 91480 |
+**撤銷舊條件（寫死）**：「副本還原佔位符後 hash 等於原 hash」**不再列為 reviewer 已核條件**，也不得讀成 reviewer 可核——還原需要原段字面值，知道該值即未脫敏。改以下列可核版為準。
+
+**可核性分工（寫死）**：
+
+- **builder 自證**（原檔不在 repo，reviewer 無從以 repo 內容重算，逐欄標明）：原檔 byte 長度、原檔 sha256（全碼）、原檔座標範圍、「替換範圍外 byte 不變」、佔位符在原檔零出現（見佔位符硬條件）。
+- **reviewer 已核範圍僅四項**：(1) 副本 byte 長度、(2) 副本 sha256（全碼）、(3) 副本申報範圍內 byte 恰等佔位符、(4) 長度差算術（每處帶號長度差與總和對帳）。除此四項外，下表任何欄位不得讀成 reviewer 已核；佔位符起點集合相等另以可重跑檢查呈現（見下），不擴大此四項宣稱。
+
+**座標慣例（寫死）**：所有 byte 範圍皆 0-based 半開區間 `[start,end)`，長度 = `end-start`。前置檢查（逐檔逐處核過）：原檔範圍與副本範圍各自依 start 遞增排序、互不重疊、且落在各自檔長之內；申報處數 = 替換處數；每處副本範圍長度恰等佔位符 byte 長度（11，見下）；每處帶號長度差 = 副本範圍長度 − 原檔範圍長度；各處長度差總和 = 副本長度 − 原檔長度。
+
+| 檔案 | 處數 | 原檔長度（builder 自證） | 副本長度（reviewer 已核範圍） | 逐處範圍：原檔範圍（builder 自證）→ 副本範圍 | 每處帶號長度差 | 總和 = 副本長度 − 原檔長度 | 原檔 sha256 全碼（builder 自證） | 副本 sha256 全碼（reviewer 已核範圍） |
+|---|---:|---:|---:|---|---:|---:|---|---|
+| run1-builder.json | 1 | 3149 | 3155 | [171,176) → [171,182) | 11−5=+6 | +6 = 3155−3149 | `5cff51097c82894741e3a35a968dec3d5256e7462093ec9d39c9b538d08aa273` | `620c04ac093efebc7fd895119f0dc0447e796b2771916d01c3e14edd3832c5ad` |
+| run2-builder.json | 1 | 3149 | 3155 | [171,176) → [171,182) | 11−5=+6 | +6 = 3155−3149 | `68c044ba7c2c8130c657a2fab246f7eb9bb58d28e7d628c2292718d8d49690f4` | `5cf54dec66eb2204975eda2f7759dd58a99bd643bfffac15ec798ec01c42cda2` |
+| negtests-stdout.txt | 1 | 2630 | 2636 | [2559,2564) → [2559,2570) | 11−5=+6 | +6 = 2636−2630 | `8962162c7391e138d49e6733ac99c2addcc64d932fb882c3a149001df8b7589c` | `29460272b3ed0c1156c7e8d058fe4ffa0412e73efe7d2b7c6c874afa51e30f4d` |
+| negtests/results.json | 8 | 21470 | 21518 | [30,35) → [30,41)；[143,148) → [149,160)；[237,242) → [249,260)；[3568,3573) → [3586,3597)；[4157,4162) → [4181,4192)；[14578,14583) → [14608,14619)；[15592,15597) → [15628,15639)；[21398,21403) → [21440,21451) | 每處 11−5=+6（共 8 處） | +48 = 21518−21470 | `b6c6243ba2fc5e007c194920324cc1b5c2d0748209c2abbd4739a039ad683013` | `93c768a128eeb1f32cc22e77e68e39f3307e4b5f7bf54d8ec55ea41281573f07` |
+| pixel-check/pixel-check-report.json | 1 | 91474 | 91480 | [109,114) → [109,120) | 11−5=+6 | +6 = 91480−91474 | `f0a9aeab85b1eaa86631cb49c4f64e92538ddb280b2f8edd12c6aa2a52e9155b` | `778f092dcf02eddd8b588e6bf8b64d18bfeff0299e9d18401dab431a9b1b481e` |
+
+#### 佔位符三件（寫死）
+
+1. **字面值**：`<HOME_USER>`，純 ASCII，byte 長度 11，hex `3c484f4d455f555345523e`。
+2. **無 border**：佔位符 byte 序列的真前綴與真後綴逐 k=1..10 全不等（下表逐列；亦可由下方可重跑檢查輸出複核）。無 border 保證佔位符的任兩次出現不可能部分重疊，起點掃描不會因重疊漏計/重計。
+
+   | k | 真前綴（前 k bytes） | 真後綴（後 k bytes） | 相等？ |
+   |---:|---|---|---|
+   | 1 | `<` | `>` | 否 |
+   | 2 | `<H` | `R>` | 否 |
+   | 3 | `<HO` | `ER>` | 否 |
+   | 4 | `<HOM` | `SER>` | 否 |
+   | 5 | `<HOME` | `USER>` | 否 |
+   | 6 | `<HOME_` | `_USER>` | 否 |
+   | 7 | `<HOME_U` | `E_USER>` | 否 |
+   | 8 | `<HOME_US` | `ME_USER>` | 否 |
+   | 9 | `<HOME_USE` | `OME_USER>` | 否 |
+   | 10 | `<HOME_USER` | `HOME_USER>` | 否 |
+
+3. **所有起始位置掃描起點集合 = 申報副本範圍起點集合（集合相等）**：掃描定義為對副本每個起始位置 i（0 ≤ i ≤ 副本長度−11，步進 1，允許重疊候選）逐一比對 11 bytes 是否恰等佔位符，收集全部命中起點。逐檔結果（掃描起點集合 vs 申報副本範圍起點集合）：
+
+   | 檔案 | 掃描起點集合 | 申報副本範圍起點集合 | 集合相等？ |
+   |---|---|---|---|
+   | run1-builder.json | {171} | {171} | 是 |
+   | run2-builder.json | {171} | {171} | 是 |
+   | negtests-stdout.txt | {2559} | {2559} | 是 |
+   | negtests/results.json | {30, 149, 249, 3586, 4181, 14608, 15628, 21440} | {30, 149, 249, 3586, 4181, 14608, 15628, 21440} | 是 |
+   | pixel-check/pixel-check-report.json | {109} | {109} | 是 |
+
+   即副本中佔位符的每一次出現都恰在申報替換範圍、無範圍外多餘出現，申報範圍也無一處不是佔位符（配合前置檢查：每處副本範圍長度恰等 11）。
+
+**硬條件（builder 自證）**：佔位符 `<HOME_USER>` 在 5 檔原檔中以所有起始位置掃描（同上定義）零出現（逐檔命中起點集合皆為空集 {}）。原檔不在 repo，此項只能 builder 自證；其作用是保證副本中掃到的每處佔位符必來自替換、非原檔既有文字。
+
+**可重跑檢查（在證據目錄根執行；只讀副本，不需原段字面值）**：
+
+```bash
+python3 - <<'EOF'
+import pathlib
+ph = b"<HOME_USER>"
+assert len(ph) == 11 and ph.hex() == "3c484f4d455f555345523e"
+for k in range(1, len(ph)):
+    print("border k", k, ph[:k], ph[-k:], "equal" if ph[:k] == ph[-k:] else "not-equal")
+    assert ph[:k] != ph[-k:]
+declared = {
+    "run1-builder.json": [171],
+    "run2-builder.json": [171],
+    "negtests-stdout.txt": [2559],
+    "negtests/results.json": [30, 149, 249, 3586, 4181, 14608, 15628, 21440],
+    "pixel-check/pixel-check-report.json": [109],
+}
+for rel, starts in declared.items():
+    data = pathlib.Path(rel).read_bytes()
+    found = [i for i in range(len(data) - len(ph) + 1) if data[i:i + len(ph)] == ph]
+    print(rel, "scan starts", found, "declared starts", starts, "set-equal", set(found) == set(starts))
+    assert set(found) == set(starts) and len(found) == len(starts)
+print("placeholder checks OK")
+EOF
+```
 
 宣稱降級：repo 內是脫敏副本、原釘版檔不在 repo；凡只靠絕對路徑出處成立的格維持 inconclusive，不因副本進 repo 轉 pass；其餘欄位照副本核。原檔完整性只能靠上表原 hash 對帳，不得宣稱 repo 內可重算原檔。
 
