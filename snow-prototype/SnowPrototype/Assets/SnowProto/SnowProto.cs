@@ -100,6 +100,7 @@ public class SnowProto : MonoBehaviour
     bool evidenceMode; string evidenceDir;
     string buildCommit = "UNKNOWN (not passed via -buildCommit)";
     string zipSha256 = "UNKNOWN (not passed via -zipSha256)";
+    string zipFile = "UNKNOWN (not passed via -zipFile)";
     bool evidenceCamActive; Vector3 evidenceCamPos; Vector3 evidenceCamLook;
     List<float> stressFrameTimes = new List<float>();
     long gcStartBytes; bool stressRecording;
@@ -147,6 +148,7 @@ public class SnowProto : MonoBehaviour
             if (args[i] == "-evidence") { evidenceMode = true; evidenceDir = args[i + 1]; }
             if (args[i] == "-buildCommit") buildCommit = args[i + 1];
             if (args[i] == "-zipSha256") zipSha256 = args[i + 1];
+            if (args[i] == "-zipFile") zipFile = args[i + 1];
         }
         foreach (var a in args) if (a == "-f9selftest") f9SelfTest = true;
         if (evidenceMode) Screen.SetResolution(1280, 720, false);
@@ -1823,7 +1825,7 @@ public class SnowProto : MonoBehaviour
             QualitySettings.vSyncCount, Application.targetFrameRate,
             refreshHz > 0 ? refreshHz.ToString("F1", CultureInfo.InvariantCulture) + "Hz" : "0Hz=UNKNOWN"));
         report.AppendLine("build: developmentBuild=" + Debug.isDebugBuild + " (evidence run on Linux development build so ProfilerRecorder GC counters are live; Windows playtest .exe is a release build)");
-        report.AppendLine("prototype build identity: sourceCommit=" + buildCommit + " (local snow-prototype commit whose code built both this LinuxDev evidence player and the Windows playtest zip; the evidence files themselves are committed after the run, so the commit that adds them differs and is not the build identity) windowsZip=snow-prototype-windows.zip windowsZipSha256=" + zipSha256 + " evidenceGeneration=LinuxDev player run with -evidence <dir> -buildCommit <sourceCommit> -zipSha256 <sha256> on llvmpipe (see adapter line above); the r10 zip sha prefix below is the frozen baseline, NOT this prototype's identity");
+        report.AppendLine("prototype build identity: sourceCommit=" + buildCommit + " (local snow-prototype commit whose code built both this LinuxDev evidence player and the Windows playtest zip; the evidence files themselves are committed after the run, so the commit that adds them differs and is not the build identity) windowsZip=" + zipFile + " windowsZipSha256=" + zipSha256 + " evidenceGeneration=LinuxDev player run with -evidence <dir> -buildCommit <sourceCommit> -zipSha256 <sha256> on llvmpipe (see adapter line above); the r10 zip sha prefix below is the frozen baseline, NOT this prototype's identity");
         report.AppendLine("perf gate on target machine: avg>=50fps p95<=25ms GC<=1KB/frame. VM (llvmpipe, no GPU) numbers below are reference only, NOT real-device FPS.");
         report.AppendLine("field 40x40m cell=0.04m global (near-field grade everywhere, no moving patch => no patch healing by construction; persistence verified below), chunk 4x4m, near selection = touch rule (chunk rect within 8m of player renders individually, far 2x2 merged super-chunk, both full resolution), rebuild = dirty chunks only (not full patch).");
         report.AppendLine("standard dig definition: flattened fresh snow depth=0.55m radius=1.2m, pitch=24deg down, blade width=0.37m, cycle windup0.22/contact0.26/lift0.26/dump0.20/return0.16s, per-dig RNG seed logged, dig spots spaced > avalanche influence or flattened reset.");
