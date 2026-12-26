@@ -1,0 +1,28 @@
+hashParamCheckVersion=hash-param-check 1.0.0 (2026-12-26 round2)
+hashParamCheckSha256=91d70ea0e3fec01fa0a839f93965291ce83179d48294b1cb8ec6d02c63d80afc
+checkerVersion=epsilon-checker 2.0.0 (2026-12-26 round2)
+checkerSha256=25ccdb3fa1bef660acfb79cb676494e830f88149f019f5d9534dfcb2a3d2649f
+canonicalHash(locked table)= 4216f1516239940a7c8fd38bd0b216af9acdfce63f17977f66f9591ce10816dc
+expected paramTableSha256= 4216f1516239940a7c8fd38bd0b216af9acdfce63f17977f66f9591ce10816dc
+match= True
+fixture lockTimeChangeHashUnchanged= True
+fixture otherValueChangeHashChanges= True
+fixture crlfSameHash= True
+fixture duplicateKeyReject = True ( duplicate key in param table: reject whole table )
+fixture emptyValueReject = True ( empty value in param table: reject whole table )
+fixture lockTimeMissingReject = True ( lockTime must be exactly one non-empty line: reject whole table )
+fixture lockTimeDuplicateExactlyOneBranch = True ( lockTime exactly-one violated (duplicate lockTime lines): reject whole table )
+param spreadIntervalSec: locked=45 code SpreadIntervalSec=45 match=True
+param spreadGrowPerMin: locked=0.06 code SpreadGrowPerMin=0.06 match=True
+param spreadCap: locked=14 code SpreadCap=14 match=True
+param spreadGraceSec: locked=60 code SpreadGraceSec=60 match=True
+param epsilonPatches: locked=2 code EpsilonPatches=2 match=True
+param scrapeDps: locked=0.85 code ScrapeDps=0.85 match=True
+param sawSeconds: locked=1.4 code SawSeconds=1.4 match=True
+param reachMeters: locked=3.2 code Reach=3.2 match=True
+param epsilonK: locked=2 code EpsilonK=2 match=True
+param accumulatorUnit: locked= integer-micro-delta1000 code DeltaMicro= 1000 (no match assertion)
+param cleanedNeverRegress: locked= true code rule log=cleaned-never-regress, spread blocked onto cleaned (no match assertion; see player log spreadOntoCleanedBlocked under spread pressure)
+kvLinesTotal= 266
+claimScope: implemented subset 9 match assertions; accumulatorUnit/cleanedNeverRegress no match assertion; remaining 255 keys unimplemented unchecked
+claimScopeZh: 已實作子集 9 項斷言吻合；accumulatorUnit／cleanedNeverRegress 無 match 斷言；其餘 255 key 未實作未核

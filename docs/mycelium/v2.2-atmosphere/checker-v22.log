@@ -1,0 +1,42 @@
+epsilon boundary eqEpsilon: got=True expected=True PASS
+epsilon boundary epsilonMinusDelta: got=False expected=False PASS
+epsilon boundary twoHalvesNotCombined: got=False expected=False PASS
+epsilon boundary preAtLeastEpsilonPostTiny: got=False expected=False PASS
+epsilon boundary eventOrderVoidABeforeStartB: events=[('start-grace', '0'), ('void-grace', '0'), ('start-grace', '2'), ('start-grace', '0'), ('void-grace', '0'), ('start-grace', '0'), ('void-grace', '0'), ('start-grace', '0'), ('void-grace', '0'), ('start-grace', '0'), ('start-grace', '0'), ('start-grace', '0'), ('start-grace', '0'), ('void-grace', '0'), ('start-grace', '0'), ('start-grace', '0'), ('start-grace', '0')] PASS
+area split arithmetic (split-sum check only, not physical conservation): total=92.3558 PASS
+epsilon boundary automationClearsBDuringAGraceVoids: PASS
+ruling4 cResidualReachableAfterResume: PASS
+ruling4 bCaseLabeledSynthetic: PASS
+ruling4 subDeltaNetTotalVoid: PASS
+ruling4 repeatScrapeNoVoid: PASS
+ruling4 automationPauseSameTick: PASS
+ruling4 automationUncommittedRetained: PASS
+ruling5 preCommitRetainedNotCounted: PASS
+ruling5 tickOrder: PASS
+ruling5 pauseDerivedNextTickResume: PASS
+ruling5 atomicDedup: PASS
+ruling5 crossTickAtomicDiscard: PASS
+ruling6 expiryQuantized: PASS
+ruling6 equalityReachable: PASS
+ruling6 discardPositionNoRollback: PASS
+ruling6 resumeNPlus1FirstCommit: PASS
+ruling7 expiryEqualityStartPlusK: PASS
+ruling7 nPlus1b: PASS
+ruling7 epsilonCellModS: PASS
+ruling7 positionAxisDiff: PASS
+ruling8 definitionsPinned: PASS
+ruling8 quantizedEpsilonTwoCases: PASS
+ruling9 expiryBoundaryFirst: PASS
+ruling9 floorDivEpsilon0: PASS
+ruling10 floorNegative: PASS
+ruling10 sameTickSnapshot: PASS
+ruling11 eventTickExpiryBeforeResume: PASS
+checkerVersion=epsilon-checker 2.0.0 (2026-12-26 round2)
+checkerSha256=25ccdb3fa1bef660acfb79cb676494e830f88149f019f5d9534dfcb2a3d2649f
+round2 spreadRealTrigger spawned>0 blocked>0 creepBackSucceeded=0 cleanedRegressed=0: ('2', '4', '2', '2', '0', '0') PASS
+round2 witheredCauseChain count=27 executor!=player origin in sawActions=['18', '2', '32']: PASS
+round2 verbBoundaryFields zone/effect_zones/cause-split scrapedLines=23: PASS
+round2 verbBoundaryFixture positive+negative: PASS
+round2 identityChain secondResetAlive+stateHashEqualsInitial+exitCodeTail: PASS
+tamper negative case (mutated table hash differs): PASS
+measurementClass: formal
