@@ -1,0 +1,11 @@
+SnowPrototype/Library/
+SnowPrototype/Builds/
+SnowPrototype/Temp/
+SnowPrototype/obj/
+SnowPrototype/Logs/
+*.log
+evidence/run1/
+evidence/run2/
+evidence/run3/
+SnowPrototype/Assets/Resources/build-info.txt
+SnowPrototype/Assets/Resources/build-info.txt.meta
