@@ -57,3 +57,22 @@ r10 逐幀圖在 VM 無法擷取（Windows zip），不宣稱已做視覺 A/B �
   （Linux development build）量測，gate ≤1KB/幀在 VM 未成立、待實機量。
 - 證據跑 Linux development build（release player 的 GC counter 在此 Mono runtime 回 0）；
   Windows .exe 仍為 release build。聲音四層欄位補齊、未實聽標 UNVERIFIED。
+
+## run6 證據（圓桌 id1073/1074/1075/1077，下一版證據一次補齊）
+- 只改印出/說明、未改物理/記帳邏輯：ledger 全部帳目 operands 與 err/errSigned/tol
+  印 F6（L），檔案本身可逐列重算殘差。F6 下 err 非全零：17 列
+  0.000011–0.000108L（float 噪聲量級）；用印出值重算 roiNetLoss 與 errSigned，
+  與印出值差 ≤8e-6L（各 operand 捨入）。
+- evidence 檔頭補：守恆兩條累加路徑（TrackVisualDelta 逐 cell vs RoiVolume 積分差）、
+  depositedOutside=depOut[1]+depOut[2] 逐 cell actualVol、ROI 外約 −0.062L 為
+  dump 皺褶固定參數 AddWrinkles(dumpPoint,0.55,0.006,0.13) 的確定性幾何、
+  結算條件要求無 active chunk 故 inFlight=0 是結算條件而非在途量測、
+  tol=1.000L 為 0.001m³ floor（約 roiNetLoss 4–5%，偏鬆，未收緊、只明標）、
+  err≈0 是帳本閉合/漏損偵測、非獨立物理守恆證明。
+- prototype build 識別寫進檔頭：sourceCommit 85cb145dc1f9c504611f7de7e05a312d074b068f
+  （建 LinuxDev 證據 player 與 Windows zip 的 code commit；證據檔本身後 commit）、
+  snow-prototype-windows.zip sha256
+  e0884853d5daea29f716b7745b3f536418eb1d7b4ce858a84c3c90d90eea6615
+  （Windows release 重 build 後重打包；舊 zip 為 run5 前 build，已取代）。
+- 未宣稱簽核：GC gate NOT ESTABLISHED、chunkSplit 1/17 未達（standard seed=24757
+  ratio=0.18）、聲音未實聽 UNVERIFIED、Windows/RTX 4060 未實機驗、llvmpipe 僅參考。
