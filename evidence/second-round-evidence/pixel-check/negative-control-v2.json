@@ -1,0 +1,254 @@
+{
+  "purpose": "negative control v2 (claim downgraded per roundtable ruling id1817-1820): the extracted comparator core detects a 1-element change. No broader claim is made.",
+  "claimScope": "比對核心偵測得到 1 element 變更 (comparator core detects a 1-element change) only; no broader claim",
+  "whyNotImport": "pixel_check.py has no __main__ guard and no comparator function: module top level reads run1 manifest, re-downloads 20 upstream files, overwrites pixel-check/originals+stripped and pixel-check-report.json. Importing it would re-run the whole script with network + writes, so it cannot be imported as a library. Its CLI likewise takes no fixture arguments (hardwired manifest/run1 paths), so running its CLI on a fixture is not possible without editing it (not done; original bytes unchanged).",
+  "method": "subprocess harness (isolated local dir only) extracts fragments verbatim by line range from pixel_check.py and execs them: def sha (line 18), decode lines (254-256) and comparator block entry[\"pixels\"]={...} (257-268), the latter two inside a harness wrapper function so original indentation is kept byte-for-byte. No parallel comparator formula was written in the harness.",
+  "extraction": {
+    "sourceFile": "pixel-check/pixel_check.py",
+    "sourceSha256": "94bd52a24a51298da961df5bc53a1d35b18f3e6bd167172a5293c78f89ac432e",
+    "ranges": [
+      {
+        "name": "defSha",
+        "lines": "18-18",
+        "sha256": "3ea48342e54325e20d98aef3ce7225e40b2df469f377f640bdf4778efae31c21",
+        "verbatimDiffLines": 0
+      },
+      {
+        "name": "decode",
+        "lines": "254-256",
+        "sha256": "2e3d66fe65b9251f8f9950d021e9de049dd31f0e6d106fc624fed163e4e78445",
+        "verbatimDiffLines": 0
+      },
+      {
+        "name": "comparator",
+        "lines": "257-268",
+        "sha256": "930ee27d483c3e9aa9fb53b231bb8b4a81009b888f5d954970ff07d8e688ab62",
+        "verbatimDiffLines": 0
+      }
+    ],
+    "combinedExtractedSha256": "7fcacfa1c406a95f13d684dc3689bf040011568011bfc7e6a769a9d8628ebf64",
+    "verbatimProof": "harness re-slices the same line ranges from pixel_check.py and unified-diffs against the extracted fragments: 0 diff lines for all three fragments (see rawStdout EXTRACTION_PROOF). Reviewers can re-slice lines 18, 254-256, 257-268 and compare sha256 above.",
+    "stubsAndInjected": [
+      "globals: hashlib, io (stdlib imports); np (numpy); Image (PIL.Image)",
+      "injected per pair: data=<fixture bytes>, stripped=<fixture bytes> (parameter names as in original), entry={} (fresh dict created by harness immediately before comparator block)",
+      "wrapper: def run_pair(data, stripped): (harness-only); sha defined by extracted line 18; no other stubs"
+    ]
+  },
+  "pixelCheckScript": {
+    "file": "pixel-check/pixel_check.py",
+    "sha256Before": "94bd52a24a51298da961df5bc53a1d35b18f3e6bd167172a5293c78f89ac432e",
+    "sha256After": "94bd52a24a51298da961df5bc53a1d35b18f3e6bd167172a5293c78f89ac432e",
+    "unchanged": true
+  },
+  "environment": {
+    "python": "3.12.3",
+    "decoder": "Pillow 10.2.0",
+    "numpy": "1.26.4",
+    "sameProcess": true,
+    "sameExtractedBlock": true,
+    "note": "unchanged control (0/0) and mutated pair (detected) ran in the same process, same execution, through the same extracted comparator block"
+  },
+  "fixture": {
+    "location": "local isolated temp dir / in-memory only (not in repo, zero asset bytes enter repo); exact temp path intentionally not recorded as absolute path",
+    "losslessPng": {
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGB",
+      "seed": 20261227,
+      "rng": "numpy default_rng(seed).integers(0,256,(64,64,3),dtype=uint8)",
+      "baseSha256": "396520ea65be67956f7f1f6744e89e8ef3a39ed2a705a6702db61bf6d51916b5",
+      "identicalSha256": "396520ea65be67956f7f1f6744e89e8ef3a39ed2a705a6702db61bf6d51916b5",
+      "mutatedSha256": "01b694fad9572fde2e5698feee958b03a27ca42cf8ad566287308639891de07d",
+      "mutation": {
+        "pixel": [
+          0,
+          0
+        ],
+        "channel": 0,
+        "before": 99,
+        "after": 156,
+        "delta": 57
+      }
+    },
+    "jpegAssetDerived": {
+      "sourceFile": "pixel-check/stripped/ground_ao.jpg",
+      "sourceSha256": "8bb16df97c35cd50de0ad2a290151e3c744e1011006c9f37bc392a52bd1e6e8f",
+      "mutatedFixtureSha256": "034671fcd8705ead10049724a9b7c4e17a5c409d3ce9676de2683e6a49c992eb",
+      "reencodeQuality": 95,
+      "mutationPreEncode": {
+        "pixel": [
+          0,
+          0
+        ],
+        "channel": 0,
+        "before": 246,
+        "after": 9
+      },
+      "note": "JPEG re-encode spreads the 1-pixel change; differingElements>1 expected. Supplementary only; the 1-element claim rests on the lossless PNG pair. Fixture bytes stay in isolated local dir, not in repo."
+    }
+  },
+  "maxAbsDiffExplanation": "v1 (negative-control.md, in-memory array): element 246->9, so maxAbsDiff=237, differingElements=1. v2 lossless PNG: element 99->156, so maxAbsDiff=57 (=|156-99|), differingElements=1. v2 JPEG supplementary: pre-encode 246->9 then JPEG q95 re-encode + decode spreads the change, maxAbsDiff=104, differingElements=2460430. The numeric differences come from mutation magnitude and JPEG re-encode, not from a different comparator.",
+  "harnessSha256": "e96a8847fa608018400062aaaa1e343c95760780de7afcd5489cc563efe73b9a",
+  "command": "python3 -B <isolated-temp-dir>/harness.py pixel-check/pixel_check.py pixel-check/stripped/ground_ao.jpg  (fixtures generated in isolated harness process; zero asset bytes enter repo)",
+  "exitCode": 0,
+  "results": [
+    {
+      "label": "identical-control (lossless PNG, same file pair)",
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            64,
+            64
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            64,
+            64,
+            3
+          ],
+          "arraySha256": "6cd9608ccae3e7403f98e0422599d0c1dddf49a88fca3a520c44cd2556b68d25"
+        },
+        "after": {
+          "size": [
+            64,
+            64
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            64,
+            64,
+            3
+          ],
+          "arraySha256": "6cd9608ccae3e7403f98e0422599d0c1dddf49a88fca3a520c44cd2556b68d25"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "verdict": "pixel-identical"
+    },
+    {
+      "label": "mutated-1-element (lossless PNG, exactly 1 channel element changed)",
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            64,
+            64
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            64,
+            64,
+            3
+          ],
+          "arraySha256": "6cd9608ccae3e7403f98e0422599d0c1dddf49a88fca3a520c44cd2556b68d25"
+        },
+        "after": {
+          "size": [
+            64,
+            64
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            64,
+            64,
+            3
+          ],
+          "arraySha256": "9386bb29d5d9a1e8dad59a12d21ecf2d4a011425fbabed5ffc6c5df0a5dd14a6"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": false,
+        "maxAbsDiff": 57,
+        "differingElements": 1
+      },
+      "verdict": "DIFFERS (expected fail for mutated fixture)"
+    },
+    {
+      "label": "identical-control-jpeg (stripped ground_ao vs itself)",
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": true,
+        "maxAbsDiff": 0,
+        "differingElements": 0
+      },
+      "verdict": "pixel-identical"
+    },
+    {
+      "label": "mutated-jpeg (stripped ground_ao, 1 pixel changed pre-encode, JPEG re-encode q95)",
+      "pixels": {
+        "decoder": "Pillow 10.2.0",
+        "before": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193"
+        },
+        "after": {
+          "size": [
+            1024,
+            1024
+          ],
+          "mode": "RGB",
+          "arrayShape": [
+            1024,
+            1024,
+            3
+          ],
+          "arraySha256": "c7a49f139172b3293eec8f25941f9ee7bd871ca5338ef203832e199b24197192"
+        },
+        "sizeEqual": true,
+        "modeEqual": true,
+        "arrayEqual": false,
+        "maxAbsDiff": 104,
+        "differingElements": 2460430
+      },
+      "verdict": "DIFFERS (expected fail for mutated fixture)"
+    }
+  ],
+  "detected": true,
+  "expectedFail": "mutated lossless PNG pair must yield arrayEqual=false, differingElements=1, maxAbsDiff=57 (verdict DIFFERS); identical control arrayEqual=true, maxAbsDiff=0, differingElements=0",
+  "rawStdout": "EXTRACTION_PROOF_BEGIN\ndefSha: pixel_check.py lines 18-18 sha256=3ea48342e54325e20d98aef3ce7225e40b2df469f377f640bdf4778efae31c21 verbatimDiffLines=0\ndecode: pixel_check.py lines 254-256 sha256=2e3d66fe65b9251f8f9950d021e9de049dd31f0e6d106fc624fed163e4e78445 verbatimDiffLines=0\ncomparator: pixel_check.py lines 257-268 sha256=930ee27d483c3e9aa9fb53b231bb8b4a81009b888f5d954970ff07d8e688ab62 verbatimDiffLines=0\ncombinedExtractedSha256=7fcacfa1c406a95f13d684dc3689bf040011568011bfc7e6a769a9d8628ebf64\npixelCheckPySha256=94bd52a24a51298da961df5bc53a1d35b18f3e6bd167172a5293c78f89ac432e\nSTUBS_AND_INJECTED_BEGIN\nglobals: hashlib, io (stdlib imports); np (numpy); Image (PIL.Image)\ninjected per pair: data=<fixture bytes>, stripped=<fixture bytes> (parameter names as in original), entry={} (fresh dict created by harness immediately before comparator block)\nwrapper: def run_pair(data, stripped): (harness-only); sha defined by extracted line 18; no other stubs\nSTUBS_AND_INJECTED_END\nEXTRACTED_COMPARATOR_BLOCK_BEGIN\n    entry[\"pixels\"] = {\n        \"decoder\": f\"Pillow {Image.__version__ if hasattr(Image,'__version__') else ''}\".strip(),\n        \"before\": {\"size\": list(im_a.size), \"mode\": im_a.mode,\n                   \"arrayShape\": list(a.shape), \"arraySha256\": sha(a.tobytes())},\n        \"after\": {\"size\": list(im_b.size), \"mode\": im_b.mode,\n                  \"arrayShape\": list(b.shape), \"arraySha256\": sha(b.tobytes())},\n        \"sizeEqual\": im_a.size == im_b.size, \"modeEqual\": im_a.mode == im_b.mode,\n        \"arrayEqual\": bool(a.shape == b.shape and np.array_equal(a, b)),\n        \"maxAbsDiff\": int(np.abs(a.astype(np.int32) - b.astype(np.int32)).max())\n                      if a.shape == b.shape else None,\n        \"differingElements\": int(np.count_nonzero(a != b)) if a.shape == b.shape else None,\n    }\nEXTRACTED_COMPARATOR_BLOCK_END\nFIXTURE basePngSha256=396520ea65be67956f7f1f6744e89e8ef3a39ed2a705a6702db61bf6d51916b5 mutatedPngSha256=01b694fad9572fde2e5698feee958b03a27ca42cf8ad566287308639891de07d mutation=pixel[0,0] channel0 99->156 delta=57\nFIXTURE jpegSourceSha256=8bb16df97c35cd50de0ad2a290151e3c744e1011006c9f37bc392a52bd1e6e8f mutatedJpegSha256=034671fcd8705ead10049724a9b7c4e17a5c409d3ce9676de2683e6a49c992eb preEncodeMutation=pixel[0,0] channel0 246->9 jpegQuality=95\nENV python=3.12.3 Pillow=10.2.0 numpy=1.26.4 sameProcess=true sameExtractedBlock=true\nidentical-control (lossless PNG, same file pair): arrayEqual=True maxAbsDiff=0 differingElements=0 sizeEqual=True modeEqual=True verdict=pixel-identical\nmutated-1-element (lossless PNG, exactly 1 channel element changed): arrayEqual=False maxAbsDiff=57 differingElements=1 sizeEqual=True modeEqual=True verdict=DIFFERS (expected fail for mutated fixture)\nidentical-control-jpeg (stripped ground_ao vs itself): arrayEqual=True maxAbsDiff=0 differingElements=0 sizeEqual=True modeEqual=True verdict=pixel-identical\nmutated-jpeg (stripped ground_ao, 1 pixel changed pre-encode, JPEG re-encode q95): arrayEqual=False maxAbsDiff=104 differingElements=2460430 sizeEqual=True modeEqual=True verdict=DIFFERS (expected fail for mutated fixture)\nRESULT_JSON_BEGIN\n[\n  {\n    \"label\": \"identical-control (lossless PNG, same file pair)\",\n    \"pixels\": {\n      \"decoder\": \"Pillow 10.2.0\",\n      \"before\": {\n        \"size\": [\n          64,\n          64\n        ],\n        \"mode\": \"RGB\",\n        \"arrayShape\": [\n          64,\n          64,\n          3\n        ],\n        \"arraySha256\": \"6cd9608ccae3e7403f98e0422599d0c1dddf49a88fca3a520c44cd2556b68d25\"\n      },\n      \"after\": {\n        \"size\": [\n          64,\n          64\n        ],\n        \"mode\": \"RGB\",\n        \"arrayShape\": [\n          64,\n          64,\n          3\n        ],\n        \"arraySha256\": \"6cd9608ccae3e7403f98e0422599d0c1dddf49a88fca3a520c44cd2556b68d25\"\n      },\n      \"sizeEqual\": true,\n      \"modeEqual\": true,\n      \"arrayEqual\": true,\n      \"maxAbsDiff\": 0,\n      \"differingElements\": 0\n    },\n    \"verdict\": \"pixel-identical\"\n  },\n  {\n    \"label\": \"mutated-1-element (lossless PNG, exactly 1 channel element changed)\",\n    \"pixels\": {\n      \"decoder\": \"Pillow 10.2.0\",\n      \"before\": {\n        \"size\": [\n          64,\n          64\n        ],\n        \"mode\": \"RGB\",\n        \"arrayShape\": [\n          64,\n          64,\n          3\n        ],\n        \"arraySha256\": \"6cd9608ccae3e7403f98e0422599d0c1dddf49a88fca3a520c44cd2556b68d25\"\n      },\n      \"after\": {\n        \"size\": [\n          64,\n          64\n        ],\n        \"mode\": \"RGB\",\n        \"arrayShape\": [\n          64,\n          64,\n          3\n        ],\n        \"arraySha256\": \"9386bb29d5d9a1e8dad59a12d21ecf2d4a011425fbabed5ffc6c5df0a5dd14a6\"\n      },\n      \"sizeEqual\": true,\n      \"modeEqual\": true,\n      \"arrayEqual\": false,\n      \"maxAbsDiff\": 57,\n      \"differingElements\": 1\n    },\n    \"verdict\": \"DIFFERS (expected fail for mutated fixture)\"\n  },\n  {\n    \"label\": \"identical-control-jpeg (stripped ground_ao vs itself)\",\n    \"pixels\": {\n      \"decoder\": \"Pillow 10.2.0\",\n      \"before\": {\n        \"size\": [\n          1024,\n          1024\n        ],\n        \"mode\": \"RGB\",\n        \"arrayShape\": [\n          1024,\n          1024,\n          3\n        ],\n        \"arraySha256\": \"f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193\"\n      },\n      \"after\": {\n        \"size\": [\n          1024,\n          1024\n        ],\n        \"mode\": \"RGB\",\n        \"arrayShape\": [\n          1024,\n          1024,\n          3\n        ],\n        \"arraySha256\": \"f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193\"\n      },\n      \"sizeEqual\": true,\n      \"modeEqual\": true,\n      \"arrayEqual\": true,\n      \"maxAbsDiff\": 0,\n      \"differingElements\": 0\n    },\n    \"verdict\": \"pixel-identical\"\n  },\n  {\n    \"label\": \"mutated-jpeg (stripped ground_ao, 1 pixel changed pre-encode, JPEG re-encode q95)\",\n    \"pixels\": {\n      \"decoder\": \"Pillow 10.2.0\",\n      \"before\": {\n        \"size\": [\n          1024,\n          1024\n        ],\n        \"mode\": \"RGB\",\n        \"arrayShape\": [\n          1024,\n          1024,\n          3\n        ],\n        \"arraySha256\": \"f3bacf825aa7aa48d9a631f99d38d547818cce5aa429f735c60dd27184275193\"\n      },\n      \"after\": {\n        \"size\": [\n          1024,\n          1024\n        ],\n        \"mode\": \"RGB\",\n        \"arrayShape\": [\n          1024,\n          1024,\n          3\n        ],\n        \"arraySha256\": \"c7a49f139172b3293eec8f25941f9ee7bd871ca5338ef203832e199b24197192\"\n      },\n      \"sizeEqual\": true,\n      \"modeEqual\": true,\n      \"arrayEqual\": false,\n      \"maxAbsDiff\": 104,\n      \"differingElements\": 2460430\n    },\n    \"verdict\": \"DIFFERS (expected fail for mutated fixture)\"\n  }\n]\nRESULT_JSON_END\nNEGATIVE_CONTROL_V2_DETECTED=true\nCLAIM_SCOPE=comparator core detects a 1-element change only\n",
+  "rawStderr": ""
+}

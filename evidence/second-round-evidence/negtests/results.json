@@ -1,0 +1,270 @@
+{
+  "baseline_source": "/home/<HOME_USER>/workspace/mycelium-realistic-sample/evidence-v3/asset-manifest-rerun-2026-12-27.json",
+  "builder": "/home/<HOME_USER>/workspace/roundtable/second-round-evidence/fetch_textures_v2.py",
+  "checklist": "/home/<HOME_USER>/workspace/roundtable/second-round-evidence/checklist-b0639af.md",
+  "results": [
+    {
+      "cell": "setup",
+      "detail": "",
+      "expected": "builder exits 0, publishes generation, verifier passes it",
+      "name": "base generation via download fixture",
+      "observed": "rc=0 generations=['gen-0cdee77d-2dfd-48aa-b24a-a0c0c8b175b7']; verifier rc=0 verdict='pass' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "8.4/1.6",
+      "detail": "",
+      "expected": "preflight([('x.jpg', lic, '')]) raises for lic in '', ' ', 'MIT', None; valid CC0 entry does not raise; import itself writes nothing",
+      "name": "preflight empty/blank/unknown license raises",
+      "observed": "rc=0 stdout=\"IMPORT_OK\\nPREFLIGHT present\\nRAISED '' ValueError\\nRAISED ' ' ValueError\\nRAISED 'MIT' ValueError\\nRAISED None ValueError\\nVALID_OK\" stderr='' probe-tree changes=[]",
+      "result": "pass"
+    },
+    {
+      "cell": "3.13",
+      "detail": "",
+      "expected": "builder exits non-zero; root snapshot (name/type/hash) unchanged",
+      "name": "pre-held flock blocks builder, zero writes",
+      "observed": "rc=1 diffs=[] stderr='another builder holds the lock; exiting, zero writes (3.13)'",
+      "result": "pass"
+    },
+    {
+      "cell": "3.13",
+      "detail": "exactly one run succeeded, other blocked",
+      "expected": "exactly one succeeds; the other exits non-zero with zero writes",
+      "name": "two builders launched simultaneously, same root",
+      "observed": "rcs=[1, 0] generations=['gen-d76ce56e-6625-454e-8207-e300dd7d810e'] pointer=yes stderr=['another builder holds the lock; exiting, zero writes (3.13)', '']; verifier rc=0 verdict='pass' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "3.14",
+      "detail": "",
+      "expected": "exit non-zero; no output root/lock/any file created (recursive name+type+hash snapshot identical)",
+      "name": "Windows platform mock raises, directory tree unchanged",
+      "observed": "rc=1 root_exists=False diffs=[] __pycache__ before=True after=True stderr='builder does not support Windows (checklist 3.14)'",
+      "result": "pass"
+    },
+    {
+      "cell": "3.19",
+      "detail": "",
+      "expected": "exit non-zero; no gen-* dir and no pointer.json produced",
+      "name": "tmpfs output root raises, no generation",
+      "observed": "rc=1 /tmp fstype=tmpfs root_entries=[] stderr='fd, root_path)\\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/home/<HOME_USER>/workspace/roundtable/second-round-evidence/fetch_textures_v2.py\", line 207, in fs_check\\n    raise ValueError(\\nValueError: FS allowlist: f_type=0x1021994 (tmpfs) not in ext4/xfs/btrfs; mount fstype=tmpfs (fail-closed, 3.19)'",
+      "result": "pass"
+    },
+    {
+      "cell": "3.20",
+      "detail": "",
+      "expected": "file outside root byte-identical after builder run (builder may abort, or succeed via a fresh O_EXCL temp name)",
+      "name": "pre-planted pointer temp symlink not followed",
+      "observed": "rc=1 outside_unchanged=True temp_link_state=symlink->/home/<HOME_USER>/workspace/roundtable/second-round-evidence/negtests/pointer-temp-symlink/outside-target.txt generations=[] stderr='pointer temp pointer.json.tmp-xxx is not a regular file; abort (3.20/4.7)'",
+      "result": "pass"
+    },
+    {
+      "cell": "3.17/3.18",
+      "detail": "",
+      "expected": "second run succeeds, lock inode identical before/after; with flock held, next builder exits non-zero with zero writes",
+      "name": "cleanup keeps lock inode; held lock still blocks",
+      "observed": "run2_rc=0 blocked_rc=1 inodes=(384253,384253,384253) diffs=[] stderr='another builder holds the lock; exiting, zero writes (3.13)'",
+      "result": "pass"
+    },
+    {
+      "cell": "4.4/8.3",
+      "detail": "",
+      "expected": "verifier verdict=fail (exit 1)",
+      "name": "exact-set negative: orphan .meta file",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "4.4/8.3",
+      "detail": "",
+      "expected": "verifier verdict=fail (exit 1)",
+      "name": "exact-set negative: symlink to regular file",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "4.4/8.3",
+      "detail": "",
+      "expected": "verifier verdict=fail (exit 1)",
+      "name": "exact-set negative: empty subdirectory",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "4.4/8.3",
+      "detail": "",
+      "expected": "verifier verdict=fail (exit 1)",
+      "name": "exact-set negative: casefold-colliding file WOOD_DIFF.JPG",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.6",
+      "detail": "detail: pointer manifest_sha256 re-pinned to mutated bytes; extra-key variants may also trip schema checks",
+      "expected": "verifier verdict=fail from strict-JSON layer (hash layer satisfied by re-pin)",
+      "name": "strict JSON: duplicate key (pointer hash re-pinned)",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.6",
+      "detail": "detail: pointer manifest_sha256 re-pinned to mutated bytes; extra-key variants may also trip schema checks",
+      "expected": "verifier verdict=fail from strict-JSON layer (hash layer satisfied by re-pin)",
+      "name": "strict JSON: NFC/NFD colliding keys (pointer hash re-pinned)",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.6",
+      "detail": "detail: pointer manifest_sha256 re-pinned to mutated bytes; extra-key variants may also trip schema checks",
+      "expected": "verifier verdict=fail from strict-JSON layer (hash layer satisfied by re-pin)",
+      "name": "strict JSON: UTF-8 BOM (pointer hash re-pinned)",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.6",
+      "detail": "detail: pointer manifest_sha256 re-pinned to mutated bytes; extra-key variants may also trip schema checks",
+      "expected": "verifier verdict=fail from strict-JSON layer (hash layer satisfied by re-pin)",
+      "name": "strict JSON: non-UTF-8 bytes (pointer hash re-pinned)",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.6",
+      "detail": "detail: pointer manifest_sha256 re-pinned to mutated bytes; extra-key variants may also trip schema checks",
+      "expected": "verifier verdict=fail from strict-JSON layer (hash layer satisfied by re-pin)",
+      "name": "strict JSON: lone surrogate (pointer hash re-pinned)",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.6",
+      "detail": "detail: pointer manifest_sha256 re-pinned to mutated bytes; extra-key variants may also trip schema checks",
+      "expected": "verifier verdict=fail from strict-JSON layer (hash layer satisfied by re-pin)",
+      "name": "strict JSON: NaN (pointer hash re-pinned)",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.6",
+      "detail": "detail: pointer manifest_sha256 re-pinned to mutated bytes; extra-key variants may also trip schema checks",
+      "expected": "verifier verdict=fail from strict-JSON layer (hash layer satisfied by re-pin)",
+      "name": "strict JSON: Infinity (pointer hash re-pinned)",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.6",
+      "detail": "detail: pointer manifest_sha256 re-pinned to mutated bytes; extra-key variants may also trip schema checks",
+      "expected": "verifier verdict=fail from strict-JSON layer (hash layer satisfied by re-pin)",
+      "name": "strict JSON: overflow float 1e999 (pointer hash re-pinned)",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.2",
+      "detail": "",
+      "expected": "builder exits non-zero, no generation/pointer produced",
+      "name": "baseline fail-closed: nonexistent baseline",
+      "observed": "rc=1 generations=[] stderr='nce/fetch_textures_v2.py\", line 221, in load_baseline\\n    with open(path, \"rb\") as fh:  # missing file raises (fail-closed)\\n         ^^^^^^^^^^^^^^^^\\nFileNotFoundError: [Errno 2] No such file or directory: \\'/home/<HOME_USER>/workspace/roundtable/second-round-evidence/negtests/baseline-does-not-exist.json\\''",
+      "result": "pass"
+    },
+    {
+      "cell": "5.2",
+      "detail": "",
+      "expected": "builder exits non-zero, no generation/pointer produced",
+      "name": "baseline fail-closed: malformed JSON baseline",
+      "observed": "rc=1 generations=[] stderr='          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/usr/lib/python3.12/json/decoder.py\", line 353, in raw_decode\\n    obj, end = self.scan_once(s, idx)\\n               ^^^^^^^^^^^^^^^^^^^^^^\\njson.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)'",
+      "result": "pass"
+    },
+    {
+      "cell": "5.2",
+      "detail": "",
+      "expected": "builder exits non-zero, no generation/pointer produced",
+      "name": "baseline fail-closed: duplicate-path baseline",
+      "observed": "rc=1 generations=[] stderr=' else {}\\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/home/<HOME_USER>/workspace/roundtable/second-round-evidence/fetch_textures_v2.py\", line 228, in load_baseline\\n    raise ValueError(f\"baseline: duplicate path {p}\")\\nValueError: baseline: duplicate path Assets/Resources/tex/wood_diff.jpg'",
+      "result": "pass"
+    },
+    {
+      "cell": "5.2",
+      "detail": "",
+      "expected": "builder exits 0 and publishes a verifiable generation",
+      "name": "--init-no-baseline runs without baseline",
+      "observed": "rc=0 generations=['gen-3e50e4bd-e275-4370-84e4-c2e5ced8faf4']; verifier rc=0 verdict='pass' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "2.3",
+      "detail": "",
+      "expected": "builder exits non-zero (expected-hash assertion), no generation",
+      "name": "download hash mismatch raises by default",
+      "observed": "rc=1 generations=[] stderr='ures_v2.py\", line 329, in download\\n    raise ValueError(\\nValueError: download hash mismatch wood_diff.jpg: got 7eddb3da46dc97d0f49ee60492202c04d143871781b3e9523e6824db9e93afa7, expected 1d6c8a69eec94d89a071f533dc71f99744c8091eb4c6097eb80c04769d964aca (2.3; use --update-baseline to accept explicitly)'",
+      "result": "pass"
+    },
+    {
+      "cell": "2.3",
+      "detail": "",
+      "expected": "builder exits 0; change marked in output and/or manifest",
+      "name": "--update-baseline allows + marks changed download",
+      "observed": "rc=0 generations=['gen-352eb575-8280-4eec-aacd-51d125c5059c'] tampered_sha_in_manifest=True marking='hash-updat'",
+      "result": "pass"
+    },
+    {
+      "cell": "3.6",
+      "detail": "",
+      "expected": "builder dies non-zero; pointer bytes unchanged; verifier passes the old generation",
+      "name": "kill mid-generation leaves old generation pointed + valid",
+      "observed": "rc=137 pointer_unchanged=True generation_before=0cdee77d-2dfd-48aa-b24a-a0c0c8b175b7 generations=['gen-0cdee77d-2dfd-48aa-b24a-a0c0c8b175b7', 'gen-10823933-7e97-4638-89c8-878032bdfbea']; verifier rc=0 verdict='pass' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "9.6/9.8",
+      "detail": "",
+      "expected": "verifier verdict=inconclusive (exit 2) after race retries, not fail",
+      "name": "torn (half-written) pointer.json",
+      "observed": "rc=2 verdict='inconclusive' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "9.6/9.8",
+      "detail": "",
+      "expected": "verifier verdict=fail (exit 1), not inconclusive",
+      "name": "complete pointer, wrong manifest hash pin",
+      "observed": "rc=1 verdict='fail' checks=s not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}, {\"cell\": \"11.7\", \"detail\": \"not verified: this is the POSIX verifier; Windows reparse-point/identity/ADS/share-mode/ChangeTime/delete-pending behaviour (11.2-11.7) was not tested on Windows and is not claimed equivalent (this run is POSIX; verdict scope is POSIX-only)\", \"result\": \"inconclusive\"}] stderr=''",
+      "result": "pass"
+    },
+    {
+      "cell": "0.5",
+      "detail": "",
+      "expected": "builder exits non-zero, no generation/pointer produced",
+      "name": "checklist hash mismatch aborts builder",
+      "observed": "rc=1 generations=[] stderr='checklist blob hash mismatch vs pinned b0639af6619191cd753ed68865b0dee3accce8c7 (0.5 abort)'",
+      "result": "pass"
+    },
+    {
+      "cell": "3.21",
+      "detail": "",
+      "expected": "original generation dir still present after two further successful builder runs",
+      "name": "retired generation kept within default grace (2 more runs)",
+      "observed": "rcs=[0, 0] original=0cdee77d-2dfd-48aa-b24a-a0c0c8b175b7 survived=True generations_after_each=[['gen-0cdee77d-2dfd-48aa-b24a-a0c0c8b175b7', 'gen-877b9a0c-4002-47c2-857e-ab7a00de4d38'], ['gen-0cdee77d-2dfd-48aa-b24a-a0c0c8b175b7', 'gen-877b9a0c-4002-47c2-857e-ab7a00de4d38', 'gen-c7ebbcdf-eefa-4ebe-8af4-9611a522483a']] manifest_grace_seconds=604800",
+      "result": "pass"
+    },
+    {
+      "cell": "3.21",
+      "detail": "builder refused --grace-seconds 0",
+      "expected": "builder rejects zero grace or clamps it to a positive minimum; retired generation not deleted immediately",
+      "name": "--grace-seconds 0 refused or clamped",
+      "observed": "rcs=[1] original_survived=True generations=['gen-0cdee77d-2dfd-48aa-b24a-a0c0c8b175b7'] manifest_grace_seconds=604800",
+      "result": "pass"
+    }
+  ],
+  "run_date": "2026-12-27",
+  "summary": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 32
+  },
+  "verifier": "/home/<HOME_USER>/workspace/roundtable/second-round-evidence/verify_generation.py"
+}

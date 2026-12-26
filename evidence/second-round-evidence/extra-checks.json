@@ -1,0 +1,28 @@
+{
+ "3.15_symlink_alias_blocked": {
+  "rc": 1,
+  "stderr_tail": "another builder holds the lock; exiting, zero writes (3.13)"
+ },
+ "3.4_grace_deletion": {
+  "gens": [
+   "f38c78b2-0e3c-4c7f-bb2c-a97825058a10",
+   "cb160341-9c01-4287-9d78-65b7d522dd82",
+   "c853b29b-0b36-468b-8fea-564e0eee84bf",
+   "72f8cfed-5da8-4e90-9c1b-e40bcba3cf31"
+  ],
+  "deleted_reported": [
+   "cb160341-9c01-4287-9d78-65b7d522dd82"
+  ],
+  "dirs_now": [
+   ".fetch-textures.lock",
+   "gen-72f8cfed-5da8-4e90-9c1b-e40bcba3cf31",
+   "gen-c853b29b-0b36-468b-8fea-564e0eee84bf",
+   "pointer.json"
+  ]
+ },
+ "3.22_old_gen_immutable": {
+  "before": "5b9863bed84b164ac734c15723c9a39cdc1276606bfe89ecd3cd1f1f6d981ee5",
+  "after": "5b9863bed84b164ac734c15723c9a39cdc1276606bfe89ecd3cd1f1f6d981ee5"
+ },
+ "6.3_hashseed_manifest_equal": true
+}

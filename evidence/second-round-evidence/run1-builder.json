@@ -1,0 +1,118 @@
+{
+ "generation_id": "bf5392b1-99e0-4af2-9520-cdf775a55ef6",
+ "manifest_sha256": "b97b9d00da5808fea3acf85f5574241351778fca66322aa3ad52f2b9f3d6579f",
+ "output_root": "/home/<HOME_USER>/workspace/roundtable/second-round-evidence/run1",
+ "files": 46,
+ "total_bytes": 46936660,
+ "fungal_diff": {
+  "file": "Assets/Resources/tex/fungal_diff.jpg",
+  "slug": "lichen_rock",
+  "map": "derived albedo 1k",
+  "license": "自製/專案所有，無外部授權",
+  "licenseUrl": "",
+  "assetUrl": "https://polyhaven.com/a/lichen_rock",
+  "downloadUrl": "",
+  "note": "lichen_rock diff desaturated 0.45, violet tint, 2k->1k, + deterministic procedural pale hyphae threads/spore dots (seed 2027, in-script); 底圖 Poly Haven CC0. Script output != previously packaged 558766-byte fungal_diff.jpg (its extra step was not in script); next packaging must use script output, update manifest, re-run visual/QA on this file",
+  "localMtimeDate": "2026-12-27",
+  "bytes": 452948,
+  "sha256": "4c15d7d13e804d6d9b3c7095c73546562b45493c181a24adfbc4e628be749796"
+ },
+ "diff_flags": [
+  {
+   "file": "Assets/Resources/tex/fungal_nor.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/ground_ao.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/ground_diff.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/ground_nor.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/ground_rough.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_ao.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_diff.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_nor.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/lichen_rough.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_ao.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_diff.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_nor.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/plaster_rough.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/road_ao.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/road_diff.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/road_nor.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/road_rough.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/stone_ao.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/stone_diff.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/stone_nor.jpg",
+   "flag": "hash changed"
+  },
+  {
+   "file": "Assets/Resources/tex/stone_rough.jpg",
+   "flag": "hash changed"
+  }
+ ],
+ "expected_hash_changes": [],
+ "stale_temps_cleaned": [],
+ "orphans_deleted": [],
+ "orphans_kept_grace": [],
+ "font_open_events": 0,
+ "filesystem": {
+  "f_type_hex": "0x9123683e",
+  "mount_fstype": "btrfs",
+  "mount_source": "/dev/mapper/rv",
+  "lock_semantics": "verified",
+  "durability": "verified"
+ }
+}

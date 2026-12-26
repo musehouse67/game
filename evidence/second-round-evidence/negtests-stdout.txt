@@ -1,0 +1,34 @@
+setup      base generation via download fixture                          PASS
+8.4/1.6    preflight empty/blank/unknown license raises                  PASS
+3.13       pre-held flock blocks builder, zero writes                    PASS
+3.13       two builders launched simultaneously, same root               PASS
+3.14       Windows platform mock raises, directory tree unchanged        PASS
+3.19       tmpfs output root raises, no generation                       PASS
+3.20       pre-planted pointer temp symlink not followed                 PASS
+3.17/3.18  cleanup keeps lock inode; held lock still blocks              PASS
+4.4/8.3    exact-set negative: orphan .meta file                         PASS
+4.4/8.3    exact-set negative: symlink to regular file                   PASS
+4.4/8.3    exact-set negative: empty subdirectory                        PASS
+4.4/8.3    exact-set negative: casefold-colliding file WOOD_DIFF.JPG     PASS
+5.6        strict JSON: duplicate key (pointer hash re-pinned)           PASS
+5.6        strict JSON: NFC/NFD colliding keys (pointer hash re-pinned)  PASS
+5.6        strict JSON: UTF-8 BOM (pointer hash re-pinned)               PASS
+5.6        strict JSON: non-UTF-8 bytes (pointer hash re-pinned)         PASS
+5.6        strict JSON: lone surrogate (pointer hash re-pinned)          PASS
+5.6        strict JSON: NaN (pointer hash re-pinned)                     PASS
+5.6        strict JSON: Infinity (pointer hash re-pinned)                PASS
+5.6        strict JSON: overflow float 1e999 (pointer hash re-pinned)    PASS
+5.2        baseline fail-closed: nonexistent baseline                    PASS
+5.2        baseline fail-closed: malformed JSON baseline                 PASS
+5.2        baseline fail-closed: duplicate-path baseline                 PASS
+5.2        --init-no-baseline runs without baseline                      PASS
+2.3        download hash mismatch raises by default                      PASS
+2.3        --update-baseline allows + marks changed download             PASS
+3.6        kill mid-generation leaves old generation pointed + valid     PASS
+9.6/9.8    torn (half-written) pointer.json                              PASS
+9.6/9.8    complete pointer, wrong manifest hash pin                     PASS
+0.5        checklist hash mismatch aborts builder                        PASS
+3.21       retired generation kept within default grace (2 more runs)    PASS
+3.21       --grace-seconds 0 refused or clamped                          PASS
+
+summary: {'pass': 32, 'fail': 0, 'inconclusive': 0}  -> /home/<HOME_USER>/workspace/roundtable/second-round-evidence/negtests/results.json
