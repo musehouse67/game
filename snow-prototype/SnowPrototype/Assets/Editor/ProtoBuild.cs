@@ -47,8 +47,25 @@ public static class ProtoBuild
         AssetDatabase.SaveAssets();
     }
 
+    // run7: embed build identity. SNOW_SOURCE_COMMIT is set by the build shell
+    // to the local snow-prototype code commit being built; the generated file
+    // is gitignored (not committed) and printed in the session log at startup,
+    // so Player.log sourceCommit can be checked against BUILD-INFO.txt in the
+    // zip and the PR commit message. Unset env => UNKNOWN, never invented.
+    static void WriteBuildInfo()
+    {
+        string commit = System.Environment.GetEnvironmentVariable("SNOW_SOURCE_COMMIT");
+        if (string.IsNullOrEmpty(commit)) commit = "UNKNOWN (SNOW_SOURCE_COMMIT not set at build time)";
+        Directory.CreateDirectory("Assets/Resources");
+        File.WriteAllText("Assets/Resources/build-info.txt",
+            "sourceCommit=" + commit + "\nunityVersion=" + Application.unityVersion + "\n");
+        AssetDatabase.ImportAsset("Assets/Resources/build-info.txt", ImportAssetOptions.ForceUpdate);
+        Debug.Log("[ProtoBuild] build-info sourceCommit=" + commit);
+    }
+
     static void Configure()
     {
+        WriteBuildInfo();
         EnsureAlwaysIncludedShaders();
         PlayerSettings.companyName = "fat monkey";
         PlayerSettings.productName = "SnowPrototype";

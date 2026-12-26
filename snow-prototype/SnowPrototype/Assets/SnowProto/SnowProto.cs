@@ -106,6 +106,17 @@ public class SnowProto : MonoBehaviour
     int stepSide = 1;
     string statusLine = "";
 
+    // run7 instrumentation only (logging/measurement; no physics/feel/visual change)
+    string embeddedSourceCommit = "UNKNOWN (no embedded build-info)";
+    bool f9SelfTest;
+    const int MeasureCapacity = 36000; // 10 min at 60fps, 5 min at 120fps
+    readonly float[] measureDt = new float[MeasureCapacity];
+    int measureCount; bool measuring; int measureWindow;
+    long measureGcSum, measureGcPeak; int measureGcSamples;
+    long measureDrawPeak; bool measureDrawValid;
+    int measureStartW, measureStartH; bool measureStartFullscreen; int measureStartVSync;
+    string measuringLabel = "";
+
     void Start()
     {
         Debug.developerConsoleVisible = false;
@@ -119,6 +130,7 @@ public class SnowProto : MonoBehaviour
             if (args[i] == "-buildCommit") buildCommit = args[i + 1];
             if (args[i] == "-zipSha256") zipSha256 = args[i + 1];
         }
+        foreach (var a in args) if (a == "-f9selftest") f9SelfTest = true;
         if (evidenceMode) Screen.SetResolution(1280, 720, false);
 
         // environment
@@ -165,7 +177,95 @@ public class SnowProto : MonoBehaviour
         lastPlayerPos = playerPos;
         try { drawCallRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"); } catch { }
         try { gcAllocRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame"); } catch { }
+        LogSession();
+        if (f9SelfTest) StartCoroutine(F9SelfTest());
         if (evidenceMode) StartCoroutine(RunEvidence());
+    }
+
+    // ---------- run7 instrumentation: session log + F9 measurement window ----------
+    void LogSession()
+    {
+        var bi = Resources.Load<TextAsset>("build-info");
+        if (bi != null)
+        {
+            foreach (var line in bi.text.Split('\n'))
+                if (line.StartsWith("sourceCommit=")) embeddedSourceCommit = line.Substring("sourceCommit=".Length).Trim();
+        }
+        int qLevel = QualitySettings.GetQualityLevel();
+        string qName = (qLevel >= 0 && qLevel < QualitySettings.names.Length) ? QualitySettings.names[qLevel] : "unknown";
+        double refreshHz = Screen.currentResolution.refreshRateRatio.value;
+        Debug.Log(string.Format(CultureInfo.InvariantCulture,
+            "[SnowProto] session graphicsDeviceName={0} graphicsDeviceVersion={1} graphicsDeviceType={2} OS={3} CPU={4} systemMemoryMB={5} resolution={6}x{7} fullscreen={8} qualityLevel={9} qualityName={10} vSyncCount={11} targetFrameRate={12} screenRefreshRate={13} developmentBuild={14} sourceCommit={15} buildCommitArg={16}",
+            SystemInfo.graphicsDeviceName, SystemInfo.graphicsDeviceVersion, SystemInfo.graphicsDeviceType,
+            SystemInfo.operatingSystem, SystemInfo.processorType, SystemInfo.systemMemorySize,
+            Screen.width, Screen.height, Screen.fullScreen, qLevel, qName,
+            QualitySettings.vSyncCount, Application.targetFrameRate,
+            refreshHz > 0 ? refreshHz.ToString("F1", CultureInfo.InvariantCulture) + "Hz" : "0Hz=UNKNOWN",
+            Debug.isDebugBuild, embeddedSourceCommit, buildCommit));
+    }
+
+    IEnumerator F9SelfTest()
+    {
+        // headless sanity only: exercises the same ToggleMeasure path as F9
+        yield return new WaitForSecondsRealtime(2f);
+        ToggleMeasure();
+        yield return new WaitForSecondsRealtime(5f);
+        ToggleMeasure();
+        Debug.Log("[SnowProto] f9selftest done");
+        Application.Quit();
+    }
+
+    void ToggleMeasure()
+    {
+        if (!measuring)
+        {
+            measureWindow++;
+            measureCount = 0;
+            measureGcSum = 0; measureGcPeak = 0; measureGcSamples = 0;
+            measureDrawPeak = 0; measureDrawValid = drawCallRecorder.Valid;
+            measureStartW = Screen.width; measureStartH = Screen.height;
+            measureStartFullscreen = Screen.fullScreen;
+            measureStartVSync = QualitySettings.vSyncCount;
+            measuringLabel = "MEASURING window " + measureWindow + " ... press F9 to stop  量測中，按 F9 結束";
+            measuring = true;
+            Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                "[SnowProto] measure START window={0} resolution={1}x{2} fullscreen={3} vSyncCount={4} targetFrameRate={5} gcRecorderValid={6} drawRecorderValid={7}",
+                measureWindow, measureStartW, measureStartH, measureStartFullscreen,
+                measureStartVSync, Application.targetFrameRate, gcAllocRecorder.Valid, drawCallRecorder.Valid));
+        }
+        else
+        {
+            measuring = false;
+            int n = measureCount;
+            double sum = 0; float maxMs = 0f;
+            for (int i = 0; i < n; i++) { sum += measureDt[i]; float ms = measureDt[i] * 1000f; if (ms > maxMs) maxMs = ms; }
+            double avgMs = n > 0 ? sum / n * 1000.0 : 0;
+            float p95Ms = 0f;
+            if (n > 0)
+            {
+                Array.Sort(measureDt, 0, n); // after recording stops; in-place, no alloc
+                int idx = Mathf.Clamp((int)Math.Ceiling(0.95 * n) - 1, 0, n - 1);
+                p95Ms = measureDt[idx] * 1000f;
+            }
+            string gcPart;
+            if (!gcAllocRecorder.Valid)
+                gcPart = "gcStatus=INVALID_NO_COUNTER gcAvgPerFrameBytes=INVALID gcPeakFrameBytes=INVALID";
+            else if (measureGcSum == 0 && !Debug.isDebugBuild)
+                gcPart = "gcStatus=INVALID_RELEASE_ZERO gcAvgPerFrameBytes=INVALID gcPeakFrameBytes=INVALID (release Mono GC counter known dead, run5/6 evidence; zero readings are not evidence of zero allocation)";
+            else
+                gcPart = string.Format(CultureInfo.InvariantCulture,
+                    "gcStatus=VALID gcSamples={0} gcAvgPerFrameBytes={1:F1} gcPeakFrameBytes={2}",
+                    measureGcSamples, measureGcSamples > 0 ? (double)measureGcSum / measureGcSamples : 0, measureGcPeak);
+            Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                "[SnowProto] measure END window={0} frames={1} durationSec={2:F2} avgFps={3:F1} avgMs={4:F2} p95Ms={5:F2} maxMs={6:F2} {7} drawCallsPeakProfiler={8} snowDrawCallsPeak={9} startResolution={10}x{11} startFullscreen={12} startVSyncCount={13} endResolution={14}x{15} endFullscreen={16} endVSyncCount={17} capacity={18} truncated={19}",
+                measureWindow, n, sum, avgMs > 0 ? 1000.0 / avgMs : 0, avgMs, p95Ms, maxMs,
+                gcPart,
+                measureDrawValid ? measureDrawPeak.ToString(CultureInfo.InvariantCulture) : "INVALID",
+                field.SnowDrawCallPeak,
+                measureStartW, measureStartH, measureStartFullscreen, measureStartVSync,
+                Screen.width, Screen.height, Screen.fullScreen, QualitySettings.vSyncCount,
+                MeasureCapacity, n >= MeasureCapacity));
+        }
     }
 
     // ---------- scene dressing (minimal orientation only) ----------
@@ -1175,6 +1275,21 @@ public class SnowProto : MonoBehaviour
     void Update()
     {
         float dt = Time.deltaTime;
+        if (measuring && measureCount < MeasureCapacity)
+        {
+            measureDt[measureCount++] = dt;
+            if (gcAllocRecorder.Valid)
+            {
+                long gv = gcAllocRecorder.LastValue;
+                measureGcSum += gv; measureGcSamples++;
+                if (gv > measureGcPeak) measureGcPeak = gv;
+            }
+            if (drawCallRecorder.Valid)
+            {
+                long dv = drawCallRecorder.LastValue;
+                if (dv > measureDrawPeak) measureDrawPeak = dv;
+            }
+        }
         fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / Mathf.Max(dt, 1e-4f), 0.05f);
         if (stressRecording) stressFrameTimes.Add(dt);
         if (drawCallRecorder.Valid)
@@ -1290,6 +1405,7 @@ public class SnowProto : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F11))
             Screen.fullScreen = !Screen.fullScreen;
         if (Input.GetKeyDown(KeyCode.F2)) showFps = !showFps;
+        if (Input.GetKeyDown(KeyCode.F9)) ToggleMeasure();
         if (Input.GetKeyDown(KeyCode.M)) muted = !muted;
         if (Input.GetKeyDown(KeyCode.R)) ResetSnow();
         if (locked)
@@ -1434,8 +1550,10 @@ public class SnowProto : MonoBehaviour
         Label(new Rect(16, 12, 700, 24), "SNOW PHYSICS PROTOTYPE  雪物理裸原型");
         if (hintTimer > 0f || !locked)
             Label(new Rect(16, 38, 900, 48),
-                "Click to lock mouse | WASD move, Shift sprint | Left click / E shovel | F11 fullscreen | F2 FPS | M mute | R reset snow\n點滑鼠鎖定視角，左鍵/E 鏟雪，往右邊倒雪堆。Esc 解鎖。");
-        if (showFps)
+                "Click to lock mouse | WASD move, Shift sprint | Left click / E shovel | F11 fullscreen | F2 FPS | F9 measure | M mute | R reset snow\n點滑鼠鎖定視角，左鍵/E 鏟雪，往右邊倒雪堆。F9 開始/結束量測。Esc 解鎖。");
+        if (measuring)
+            Label(new Rect(16, Screen.height - 58, 900, 24), measuringLabel);
+        else if (showFps)
             Label(new Rect(16, Screen.height - 58, 900, 24),
                 string.Format(CultureInfo.InvariantCulture, "FPS {0:F0}   snow draw calls {1} (peak {2})   blade load {3:F1} L",
                     fpsSmooth, field.SnowDrawCalls, field.SnowDrawCallPeak, loadVolume * 1000f));

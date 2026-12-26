@@ -76,3 +76,34 @@ r10 逐幀圖在 VM 無法擷取（Windows zip），不宣稱已做視覺 A/B �
   （Windows release 重 build 後重打包；舊 zip 為 run5 前 build，已取代）。
 - 未宣稱簽核：GC gate NOT ESTABLISHED、chunkSplit 1/17 未達（standard seed=24757
   ratio=0.18）、聲音未實聽 UNVERIFIED、Windows/RTX 4060 未實機驗、llvmpipe 僅參考。
+
+## run7 instrumentation（只加 log/量測，雪物理/手感/視覺 code 不動）
+- 開場 session log 一行 `[SnowProto] session ...`：graphicsDeviceName/Version/Type、
+  OS、CPU、systemMemoryMB、解析度、fullscreen、qualityLevel/Name、vSyncCount、
+  targetFrameRate、screen refreshRate、developmentBuild、sourceCommit。
+  sourceCommit 機制：build 時 shell 以 `SNOW_SOURCE_COMMIT=<本機 code commit 全值>`
+  執行 ProtoBuild，產生 gitignored 的 `Assets/Resources/build-info.txt` 嵌入 player；
+  zip 內 `BUILD-INFO.txt` 寫同一全值，Player.log session 行可與之核對。
+  未設 env 時印 UNKNOWN，不編造身分。
+- F9 量測窗 toggle：START/END 各 log 一行；窗內預配置 `float[36000]` 記 frame dt，
+  量測中零配置（無 List 擴容、無字串格式化；HUD 顯示預建 MEASURING 標籤，
+  不跑 FPS format）。END 行含 window 編號、frames、duration、avgFps、avgMs、
+  p95Ms、maxMs、GC（ProfilerRecorder Valid 與否；release 全零讀數標
+  `INVALID_RELEASE_ZERO`、無 counter 標 `INVALID_NO_COUNTER`，不編數字）、
+  draw call peak（profiler 總數 + 雪系統 peak）、開始/結束解析度/fullscreen/vSync。
+  evidence 模式行為不變；`-f9selftest` 為 headless sanity 專用（自動開/關一窗後退出）。
+- 預設狀態實查：Standalone 預設 quality=5 Ultra，Ultra 的 vSyncCount=1；
+  `Application.targetFrameRate=120` 寫死於 Start。run sheet 見 `啟動說明.txt`
+  （固定路線兩窗、環境欄、回傳整份 Player.log：
+  `%USERPROFILE%\AppData\LocalLow\fat monkey\SnowPrototype\Player.log`，
+  company/product 已核對 ProjectSettings：fat monkey / SnowPrototype）。
+- run7 build 身分：sourceCommit=1556dd6834072dc3b23f165c94c3f61ec654f4fe，
+  snow-prototype-windows.zip sha256=
+  06411adc184ea4d033f75606f02221d1906857ab86d9c59fa26f2f4cdfed7ccb
+  （zip 內含 BUILD-INFO.txt；sha 本身在 zip 外交付）。run6 zip 備份為
+  snow-prototype-windows-run6.zip（sha256 e0884853…6615）。
+- run7 sanity（LinuxDev/llvmpipe，僅參考、非實機效能）：`-f9selftest` 自動開/關
+  一窗，session/measure START/END log 實際印出且 sourceCommit 與 BUILD-INFO 一致；
+  `-evidence evidence/run7` 17 列 ledger、err 0.000002–0.000151L、0 FAIL、
+  chunkSplit 仍 1/17 未達（seed=24757）。Windows 未實跑、RTX 4060 未實機、
+  聲音未實聽，皆待 pingu 實機 Player.log。
