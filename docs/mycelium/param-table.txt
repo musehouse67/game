@@ -1,6 +1,6 @@
 # 菌毯小鎮 原型參數表 (parameter table)
 # 狀態: 待 red Onkey+fat dog+Piggy 三方複核鎖版 (id1417)。鎖版前所有量測數字只算診斷 (diagnostic)，不算正式量測。
-lockTime=PENDING
+lockTime=2026-12-26T22:05:53+08:00
 prototype=mycelium-village
 spreadIntervalSec=45
 spreadGrowPerMin=0.06
