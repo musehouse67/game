@@ -56,7 +56,7 @@ epsilonExactEquality=k-times-delta-integer
 checkerCase.subDeltaNetTotal=void
 checkerCase.repeatScrapeSameCell=no-void
 preGraceCommittedClears=retained-not-in-this-round-counter
-tickEventOrder=boundary-judgment-expiry-then-deferred-queue-original-seq-asc-then-player-sequential-commit-then-new-arrival-evaluation-then-automation-recheck-pause
+tickEventOrder=boundary-judgment-expiryResumePhaseA-then-player-sequential-commitPhaseB-then-deferred-queue-original-seq-ascPhaseC-then-new-arrival-evaluation-then-automation-recheck-pause
 automationPauseDerived=any-grace-active
 automationResumeTiming=next-tick-only
 sequentialCommit=atomic-dedup
@@ -327,8 +327,8 @@ ruling1416C1.duplicateEmptyCheckOrder=before-lockTime-exclusion
 ruling1416C1.lockTimeCardinality=exactly-one-nonempty-missingOrDuplicateOrEmptyRejectWholeTable
 ruling1416C1.trim=ascii-space-and-tab-only-nonAsciiWhitespaceIsValue
 ruling1416C1.fixture=lockTimeMissingReject-lockTimeDuplicateReject-lockTimeEmptyReject-eachOneCase-nonAsciiWhitespaceNotTrimmed
-ruling1410B1.deferredOrder=originalSequenceNumberAscending-deferredQueueBeforePlayerCommitAndNewArrivals
-ruling1410B1.deferredQueuePhase=after-boundaryJudgmentAndExpiry-before-playerCommitAndNewArrivalEvaluation
+ruling1410B1.deferredOrder=originalSequenceNumberAscending-deferredQueueInPhaseCAfterPlayerCommitBeforeNewArrivals
+ruling1410B1.deferredQueuePhase=phaseC-afterPhaseAExpiryResumeAndPhaseBPlayerCommit-beforeNewArrivalEvaluation
 ruling1410B1.deferralCountFirstDeferral=1
 ruling1410B1.deferralCapTicks=2
 ruling1410B1.atCapStillExcluded=rejected_excluded_at_cap-consumed-noApply
@@ -518,4 +518,10 @@ ruling1386.conflictingDuplicate=rejected_conflicting_duplicate-writeSetEmpty
 ruling1386.fixtureDuplicateReach=diamond-duplicateTarget-conflictingDuplicate-versionSideEffectLogCountsConsistent
 superseded1369.seqDedup=supersededById1373-eventIdDedup
 superseded1369.forceApplyWording=supersededById1380-evaluateAtCap
-lockChecklist=id1335+id1337+id1342+id1345+id1346+id1350+id1357+id1361+id1362+id1366+id1367+id1368+id1369+id1370+id1371+id1372+id1373+id1374+id1375+id1376+id1377+id1378+id1379+id1380+id1381+id1382+id1383+id1384+id1385+id1386+id1387+id1388+id1389+id1390+id1391+id1392+id1400+id1409+id1410+id1413+id1414+id1415+id1416+id1417+id1418
+# --- 圓桌 id1428-1431 phase 選邊 (2026-12-26 fat monkey 裁決採 (ii); lockTime 仍 PENDING) ---
+# 延後佇列只在 (c) 評估: (a)expiry/resume -> (b)player commit -> (c)deferred/automation -> new-arrival。
+# (i) 讀法 (延後在 player commit 前評估 / 入口 phase+佇列內 (c)) 作廢, 不得與 ruling1380.phaseOrder 並存。
+ruling1430.deferredPhaseDecision=optionII-deferredEvaluatedOnlyInPhaseC-afterAExpiryResumeAndBPlayerCommit-beforeNewArrivalEvaluation
+ruling1430.supersededPhaseReading=optionI-deferredBeforePlayerCommitAndEntryPhasePlusInnerC-void-supersededById1428Id1430
+ruling1430.fixtureDeferredVsPlayerCommit=deferredEAndSameTickPlayerCommitSameEntity-logOrderPlayerCommitThenDeferredE-predicateOnPostCommitState-versionIncrementOrderCommitPlus1ThenEPlus1-phaseBSnapshotExcludesEEffect-eWriteSetBaseVersionAtPhaseCEvaluation-noPreApplyEBeforePhaseBWithLogDelayedToC
+lockChecklist=id1335+id1337+id1342+id1345+id1346+id1350+id1357+id1361+id1362+id1366+id1367+id1368+id1369+id1370+id1371+id1372+id1373+id1374+id1375+id1376+id1377+id1378+id1379+id1380+id1381+id1382+id1383+id1384+id1385+id1386+id1387+id1388+id1389+id1390+id1391+id1392+id1400+id1409+id1410+id1413+id1414+id1415+id1416+id1417+id1418+id1428+id1429+id1430+id1431
