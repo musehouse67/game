@@ -1,0 +1,29 @@
+# formal-measurement 2026-12-26 (mycelium prototype)
+paramTableSha256=4216f1516239940a7c8fd38bd0b216af9acdfce63f17977f66f9591ce10816dc
+lockTime=2026-12-26T22:05:53+08:00
+branch=feat/fatmonkey-mycelium-param-table
+lockCommit=f11524a99259ee8fe43a4008a6e1899c5e16ed76
+checkerLockRecordCommit=209f795575211fa2fe6a9af860f75e68548ca974
+# canonical hash fixtures + locked-table vs Unity-code constant correspondence
+canonicalHash(locked table)= 4216f1516239940a7c8fd38bd0b216af9acdfce63f17977f66f9591ce10816dc
+expected paramTableSha256=4216f1516239940a7c8fd38bd0b216af9acdfce63f17977f66f9591ce10816dc
+match= True
+fixture lockTimeChangeHashUnchanged= True
+fixture otherValueChangeHashChanges= True
+fixture crlfSameHash= True
+fixture duplicateKeyReject = True ( duplicate key in param table: reject whole table )
+fixture emptyValueReject = True ( empty value in param table: reject whole table )
+fixture lockTimeMissingReject = True ( lockTime must be exactly one non-empty line: reject whole table )
+fixture lockTimeDuplicateReject = True ( duplicate key in param table: reject whole table )
+param spreadIntervalSec: locked=45 code SpreadIntervalSec=45 match=True
+param spreadGrowPerMin: locked=0.06 code SpreadGrowPerMin=0.06 match=True
+param spreadCap: locked=14 code SpreadCap=14 match=True
+param spreadGraceSec: locked=60 code SpreadGraceSec=60 match=True
+param epsilonPatches: locked=2 code EpsilonPatches=2 match=True
+param scrapeDps: locked=0.85 code ScrapeDps=0.85 match=True
+param sawSeconds: locked=1.4 code SawSeconds=1.4 match=True
+param reachMeters: locked=3.2 code Reach=3.2 match=True
+param epsilonK: locked=2 code EpsilonK=2 match=True
+param accumulatorUnit: locked= integer-micro-delta1000 code DeltaMicro= 1000
+param cleanedNeverRegress: locked= true code rule log=cleaned-never-regress, spread blocked onto cleaned (see player log spreadOntoCleanedBlocked)
+kvLinesTotal= 266
