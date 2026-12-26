@@ -12,7 +12,11 @@
 | 0.1 | 清單檔先單獨 commit 推 branch；該 commit 先經 red Onkey／fat dog 逐格對 id1696/1697/1698/1700/1702/1703/1704 原文簽核，才准開跑取證；簽核前不改腳本取證、不開跑兩跑/負測。builder 自抄清單、措辭軟化＋標來源 id 外觀合格不算數。 | id1710-1(a)＋fat monkey 裁決 | 待簽核（本 commit 即此步；簽核前停在此點） |
 | 0.2 | 證據 manifest 釘本清單檔 blob hash＋其 commit，且該 commit 為證據 commit 的 ancestor、兩 commit 間清單 blob 不變（比照先前 config 的 AND 規則）。清單在取證後被改，證據自動失效重跑，不得事後改清單遷就證據。 | id1710-1(b)＋fat monkey 裁決 | 未做（取證時實作） |
 | 0.3 | license 裁定格：fat monkey 已裁（非待裁）——hash 同、license/note 變 → 日期保留（provenance）＋diff 表獨立 flag license/note 變更，不得因日期未變讀成「無變更」。 | id1702 末段、id1703、id1706 末段、id1711 裁決(1)；id1710-1「待裁」已被裁決取代 | 已裁定；腳本/ diff 實作未做（見 5.x） |
-| 0.4 | 正本範圍＝id1696＋1697（裁決前提）＋1698＋1700(a)–(d)＋1702 四洞＋1703 license 裁定格＋1704(ii)(iii)＋1707/1708 codec 與 generation 等價格＋1710 三格；id1701／1705 皆摘要、不得替代，只照摘要交件視同缺格。之後以本檔 commit 為準，圓桌修訂只改本檔。 | id1704-0、id1706(i)、id1707-1、id1708-1、id1709-1、id1711 裁決(2) | 本檔即正本，待簽核 |
+| 0.4 | 正本範圍＝id1696＋1697（裁決前提）＋1698＋1700(a)–(d)＋1702 四洞＋1703 license 裁定格＋1704(ii)(iii)＋1707/1708 codec 與 generation 等價格＋1710 三格＋id1715 三組＋id1717 三組；id1701／1705 皆摘要、不得替代，只照摘要交件視同缺格。之後以本檔 commit 為準，圓桌修訂只改本檔。 | id1704-0、id1706(i)、id1707-1、id1708-1、id1709-1、id1711 裁決(2) | 本檔即正本，待簽核 |
+| 0.5 | builder 啟動時實讀本清單檔、算其 blob hash 並寫入證據 manifest；與簽核釘選的清單 blob hash 不符即 abort，不得只在證據表事後抄錄 hash 充數。 | id1715 Piggy(1) | 未做 |
+| 0.6 | 簽核訊息須明引清單 commit＋blob hash；清單改版後舊簽核不沿用，須對新 commit/blob 重新簽核才准開跑。 | id1715 Piggy(1) | 未做（本修訂後待重新簽核） |
+| 0.7 | 同時釘 builder 入口檔 blob hash／commit，且該 commit 為證據 commit 的 ancestor（比照 0.2 清單 AND 規則）；驗證端由簽核 commit 獨立重算清單 hash，不採信 builder 自報值。 | id1717 fat dog(1) | 未做 |
+| 0.8 | TOCTOU 防護：清單（及 builder 入口檔）內容從 git object 讀取，或結束前重讀重算 hash，不符即 abort；不得只在啟動時驗一次、其後檔案被換仍照跑。 | id1717 fat dog(1) | 未做 |
 
 ## 1. 裁決前提（id1696/1697）
 
@@ -55,6 +59,12 @@ staging 成功才換入（兩段 rename）＋crash recovery。選定路徑須在
 | 3.8 | 單寫者鎖：兩個 builder 同時跑，pointer 翻轉與孤兒清理會互相刪對方剛翻好的那代，fsync 全對也救不了。寫死單例執行＋拿不到鎖 exit 非零，或明示不支援併發並在啟動斷言擋下。 | id1710-2(a)＋fat monkey 裁決（單寫者鎖，拿不到鎖 exit 非零） | 未做 |
 | 3.9 | generation 身分自證：manifest 內須含自己的 generation id，pointer 指向的目錄名與 manifest 內 id 不一致即 fail-closed；只靠目錄名/時間戳分辨孤兒不算。 | id1710-2(b)＋fat monkey 裁決 | 未做 |
 | 3.10 | preflight 須在任何下載/寫檔前驗完全部呼叫點授權表；manifest atomic 須 temp 檔同檔案系統＋rename，失敗時舊 TEX＋舊 manifest 保持可用且一致，staging 換入失敗不得留半套。 | id1700(b) | 部分已實作（第一輪 preflight 46 產出＋manifest temp 同目錄 fsync+rename）；「失敗時舊 TEX＋舊 manifest 一致」未做（待 3.x 機制） |
+| 3.11 | pointer 同時釘 manifest hash（不只指向 generation id）；讀取端驗 hash，不符 fail-closed，不得照用該 generation。 | id1715 Piggy(2) | 未做 |
+| 3.12 | generation id 唯一性：用 uuid，或單調序＋nonce；禁用時間戳當唯一性來源（同秒/時鐘回撥會撞）。 | id1715 Piggy(2) | 未做 |
+| 3.13 | 單寫者鎖（3.8）機制寫死：OS advisory lock、持 fd 全程、綁 canonical output root；拿不到鎖 exit 非零，且不碰 pointer、不碰孤兒清理。負測須真併發兩跑（同時啟動兩 builder），非先後跑。 | id1715 Piggy(2) | 未做 |
+| 3.14 | 鎖機制寫死目標平台：Windows 用 msvcrt／LockFileEx 語意，並在 Windows 做真併發負測；Linux 上鎖測試通過不算 Windows 閉合。 | id1717 fat dog(2) | 未做 |
+| 3.15 | canonical output root 處理 Windows 大小寫、symlink／junction 別名：同一實體目錄經不同別名路徑啟動的兩跑，須落到同一把鎖，不得各拿各的。 | id1717 fat dog(2) | 未做 |
+| 3.16 | pointer 釘的是 manifest 原始 bytes 的 hash，hash 演算法與編碼寫死；讀取端先驗 hash、驗過才解析 manifest，不得先解析後驗。 | id1717 fat dog(2) | 未做 |
 
 ## 4. 檔集合相等定義（id1702-4、1704(iii)、1706(iii)）
 
@@ -105,6 +115,11 @@ staging 成功才換入（兩段 rename）＋crash recovery。選定路徑須在
 | 8.2 | 負測：基線日期≠run date、hash 未變→保留舊日期（不然保留邏輯沒被測到）。 | id1702-1、id1703 | 未做 |
 | 8.3 | 負測：孤兒檔集合斷言 FAIL（見 4.4）。 | id1704-3 | 未做 |
 | 8.4 | 負測：preflight 空 license raise（下載前、未建任何目錄/檔案）。 | id1696-3(a) 衍生、第一輪負測 | 證據（第一輪已測）；第二輪重跑時重測 |
+| 8.5 | byte-identical 比對範圍定義：46 產出＋manifest 正規化後比對；正規化僅排除明列欄位（generation id／run date），不得整檔排除 manifest 或任一產出。 | id1715 Piggy(3) | 未做 |
+| 8.6 | 兩跑各自擷取環境指紋（版本字串原文＋字型 hash）並互比；指紋不一致時 byte-identical 結論不成立，不得只比產出 bytes。 | id1715 Piggy(3) | 未做 |
+| 8.7 | 正規化排除列逐項寫精確 JSON path＋型別＋固定值；禁 wildcard、禁子樹排除（不得以一條規則整段抹掉未知欄位差異）。 | id1717 fat dog(3) | 未做 |
+| 8.8 | 字型 fallback 關閉，或留實際載入字型的證據（實際載入檔 hash）；不得只記指定字型名、實際卻 fallback 到別的字型。 | id1717 fat dog(3) | 未做 |
+| 8.9 | 產出內嵌時間欄位（PNG metadata 等）逐項明定禁止／固定值／排除其一；未明定的內嵌時間欄位造成兩跑 bytes 差，不得事後以正規化掩蓋。 | id1717 fat dog(3) | 未做 |
 
 ## 未驗項（不因本清單改判）
 
