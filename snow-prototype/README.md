@@ -1,0 +1,44 @@
+# 雪物理裸原型 Snow Physics Prototype
+
+pingu 2026-12-26 裁決：「我就是想要看到你們做出我想要的雪物理原形，之後我們再換其他的」。
+只做裸原型（無村莊/經濟/主題），給 pingu 親自裁雪手感；裁決後才換主題。
+視覺目標參考 Portemay《Realistic sand physics in Minecraft》：連續平滑曲面、細密顆粒、
+崩塌皺褶、羽化邊、團塊散粒（高解析表面+材質，非逐粒模擬；影片即時/預渲染未驗證）。
+
+## 實作選型（寫死）
+- Unity 6000.7.1f1，Built-in RP，Windows .exe（Mono）試玩，Linux build 做證據。
+- 場地 40×40m 全區可變形，cell **0.04m 全場**（近場等級解析 everywhere，
+  無移動 patch ⇒ 無 patch 癒合問題；持久化另有證據驗證）。
+- chunk 4×4m；近區選取＝**觸及制**：chunk 矩形距玩家 ≤9m 逐一繪製（全解析），
+  遠場 2×2 合併 super-chunk（同解析，共享邊界頂點無裂縫）。
+  雪系統 draw call 靜態最壞與峰值見 evidence（預算 ≤48）。
+- 只重建 dirty chunk（非全場/全 patch），CPU 成本拆帳見 evidence。
+- 鏟刃掃掠真移除：物理步記錄刃尖前後位姿，掃掠體積與 cell 求交，
+  移除量即時長在刃面 mound；接觸延遲 ≤1 物理步逐鏟 log。
+- 崩塌事件化：安息角新雪 38°/壓實 55°，超限邊緣 avalanche 0.2–0.5s 整片滑落，
+  ≤768 cell/幀；挖掘側方向性剪切紋，沉積側同心皺褶+羽化邊。
+- 雪塊池 56 個不規則多面體 Rigidbody 翻滾，靜止 1.5s 沉積回 heightfield。
+- 裂邊（fresh 斷面色）+壓實通道（腳印 2–4cm、密度影響顏色/硬度/安息角）。
+- 聲音四層全合成（刮擦/崩塌/落地悶響/壓實 squeak），無外部素材、無付費插件。
+- 守恆（圓桌 id1042 鎖定版）：ROI 淨虧損＝刃上殘留＋在途＋ROI 外沉積＋despawn 桶；
+  ROI＝鏟點中心 r=0.80m 圓（邊界座標寫 log），沉積跨界逐 cell 分割；
+  等密度、壓實係數＝1；三桶同 tick 附 tick id；結算＝倒雪後 2 秒／全部沉積較晚者；
+  ROI 內回填已在淨虧損相抵不另計；20–40% 分割比例事件當下量測分開報。
+
+## 門檻
+- 單鏟（標準鏟 10 次分布）：深度 ≥12cm、總直徑 0.45–0.60m、半深直徑 ≥40cm。
+- 崩塌：0.5s 內邊緣位移 ≥2cm，10 次 ≥8 次。
+- 效能：pingu 試玩機（i5-14500 / RTX 4060 / MSI PRO B760M-A WIFI /
+  Kingston KF556C36-16 DDR5，容量/條數 unknown）avg≥50fps、p95≤25ms、GC≤1KB/幀。
+  VM 無 GPU，llvmpipe 數字僅參考，不宣稱實機 FPS；.exe 未在 Windows 實跑。
+- 最終判準：pingu 試玩體感；全過但體感沒差＝沒過。
+
+## 操作
+點擊鎖定滑鼠；WASD 移動、Shift 疾跑；左鍵/E 鏟雪（往右側倒雪堆）；
+F11 全螢幕、F2 FPS、M 靜音、R 重置雪、Esc 解鎖。
+
+## 證據
+`evidence/run*/evidence.txt` + 同機位截圖（鏟入/抬起/倒雪/鏟後、純幾何版、
+持久化、接縫跨界、參考圓頂丘）。r10 基準凍存
+SnowVillage-r10-windows.zip sha256 前綴 9be350980d344a6f；
+r10 逐幀圖在 VM 無法擷取（Windows zip），不宣稱已做視覺 A/B 對照。
