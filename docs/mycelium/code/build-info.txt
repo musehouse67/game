@@ -1,0 +1,3 @@
+prototype=mycelium-village
+buildTime=2026-12-26 22:30 Asia/Taipei
+unityVersion=6000.7.1f1
