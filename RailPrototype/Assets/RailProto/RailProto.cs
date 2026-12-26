@@ -1,6 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 
 // 山崩鐵路修復隊 — verb bare prototype.
@@ -15,11 +18,23 @@ public class RailProto : MonoBehaviour
     // the player in an empty sky/ground scene with no HUD (pingu 2026-12-26).
     static bool booted;
     static int selftestStage; // persists across scene reloads during -selftest
+    // Evidence-log state persists across R scene reloads (static, same
+    // session): baseline snapshot from spawn, and the pending spawn/R event
+    // whose interval+displacement to stationary t=0 must be reported.
+    static int evidenceStage; // -evidencelog: 0=spawn baseline, 1=after R
+    static string evidenceEventKind; // "spawn" or "R", null between captures
+    static float evidenceEventStartRealtime;
+    static Vector3 evidenceEventStartPos;
+    static string evidenceBaselineHash;
+    static List<string> evidenceBaselineRaw;
+    static bool evidenceFileStarted;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
         if (booted) return;
         booted = true;
+        evidenceEventKind = "spawn";
+        evidenceEventStartRealtime = Time.realtimeSinceStartup;
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, mode) =>
         {
             if (FindObjectOfType<RailProto>() == null) CreateInstance();
@@ -100,6 +115,9 @@ public class RailProto : MonoBehaviour
     GameObject dumpPile; int dumpCount;
     bool evidenceMode;
     bool selftestMode; Vector3 selftestWish; // scripted real-path test (-selftest)
+    bool evidenceLogMode; // -evidencelog: spawn/R hash + stationary + FPS log
+    enum ToolState { Idle, Swinging, BarrowLoaded, CarryingSleeper, Aligning }
+    enum SegmentState { Buried, Clearing, Cleared, SleepersReady, RailLocked, TrainPassed }
     int autoClearCount, autoAlignCount, autoTampCount, autoDeliverCount; // automation gates, must stay 0/0/0
     float trainSpeedCap = 6.5f, trainMaxSpeed;
     string lastVerdict = "";
@@ -975,7 +993,8 @@ public class RailProto : MonoBehaviour
     {
         evidenceMode = Array.Exists(Environment.GetCommandLineArgs(), a => a == "-evidence");
         selftestMode = Array.Exists(Environment.GetCommandLineArgs(), a => a == "-selftest");
-        if (evidenceMode || selftestMode)
+        evidenceLogMode = Array.Exists(Environment.GetCommandLineArgs(), a => a == "-evidencelog");
+        if (evidenceMode || selftestMode || evidenceLogMode)
         {
             Time.maximumDeltaTime = 1f;
             QualitySettings.shadows = ShadowQuality.Disable;
@@ -1003,10 +1022,19 @@ public class RailProto : MonoBehaviour
         BuildPlayer();
         BuildAudio();
         Toast("山崩埋了鐵路！清開碎石、換枕木、對準鐵軌，拉訊號桿讓工程車通過。");
+        if (evidenceEventKind == null)
+        {
+            evidenceEventKind = "spawn-or-reload";
+            evidenceEventStartRealtime = Time.realtimeSinceStartup;
+            evidenceEventStartPos = player.position;
+        }
+        else if (evidenceEventKind == "spawn") evidenceEventStartPos = player.position;
         Debug.Log("[RailProto] started evidence=" + evidenceMode + " selftest=" + selftestMode
+                  + " evidencelog=" + evidenceLogMode
                   + " stage=" + selftestStage + " player=" + player.position);
-        if (evidenceMode) StartCoroutine(EvidenceRun());
-        if (selftestMode) StartCoroutine(SelftestRun());
+        if (evidenceLogMode) StartCoroutine(EvidenceLogRun());
+        else if (evidenceMode) StartCoroutine(EvidenceRun());
+        else if (selftestMode) StartCoroutine(SelftestRun());
     }
 
 
@@ -1021,6 +1049,7 @@ public class RailProto : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.M)) { muted = !muted; Toast(muted ? "靜音" : "聲音開"); }
         if (Input.GetKeyDown(KeyCode.R) && aligning == null)
         {
+            MarkResetEvent();
             UnityEngine.SceneManagement.SceneManager.LoadScene(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
             return;
@@ -1048,7 +1077,7 @@ public class RailProto : MonoBehaviour
                 if (Input.GetKey(KeyCode.A)) wish += Vector3.left;
                 if (Input.GetKey(KeyCode.D)) wish += Vector3.right;
             }
-            if (selftestMode && aligning == null) wish = selftestWish;
+            if ((selftestMode || evidenceLogMode) && aligning == null) wish = selftestWish;
             wish = Quaternion.Euler(0, yaw, 0) * wish.normalized;
             float groundY = GroundYAt(player.position.x, player.position.z);
             Vector3 vel = wish * speed;
@@ -1076,7 +1105,11 @@ public class RailProto : MonoBehaviour
         swingT = Mathf.Min(1f, swingT + Time.deltaTime * 2.6f);
         float swing = Mathf.Sin(swingT * Mathf.PI);
         crowbar.localRotation = Quaternion.Euler(64 - swing * 70f, -10, 26 - swing * 12f);
-        crowbar.localPosition = new Vector3(0.36f, -0.36f + Mathf.Sin(Time.time * 1.7f) * 0.006f, 0.62f + swing * 0.10f);
+        // Viewmodel bob is cosmetic; freeze its phase in evidence/selftest
+        // modes so the tool-position snapshot is deterministic (disclosed
+        // in the evidence log header). Normal play keeps the bob.
+        float bob = (evidenceLogMode || selftestMode) ? 0f : Mathf.Sin(Time.time * 1.7f) * 0.006f;
+        crowbar.localPosition = new Vector3(0.36f, -0.36f + bob, 0.62f + swing * 0.10f);
         // train motion
         if (trainMoving)
         {
@@ -1590,6 +1623,466 @@ public class RailProto : MonoBehaviour
         Debug.Log("[RailGate] acceptance written\n" + sb);
     }
 
+    // ---------- evidence log: spawn/R state hash + stationary gate + FPS ----------
+    // Fixed shape (roundtable spec, 2026-12-26). Run with -evidencelog
+    // (spawn baseline -> walk/turn -> R -> compare -> quit) or -selftest
+    // (same capture at spawn and after each R, plus screenshots/pry).
+    // Hash input = the fixed field list in BuildEvidenceSnapshot(), in the
+    // written order, InvariantCulture, positions quantized to 0.01m (F2),
+    // angles to 0.1deg (F1), enums/scene/object lists verbatim, object and
+    // DontDestroyOnLoad lists sorted by stable hierarchy path (ordinal).
+    // Raw dump = same fields/order, positions F3 (0.001m), angles F2
+    // (0.01deg). FPS and velocity are session measurements, NOT hash input.
+    // Verdict: PASS iff hash equal, OR every raw numeric field diff <= its
+    // quantization step (pos 0.01m / angle 0.1deg / other numeric exact)
+    // AND all non-numeric fields (enum/scene/object lists/bools) equal.
+    class EvCapture
+    {
+        public string label, hash;
+        public List<string> raw;
+        public bool stationaryPass;
+    }
+
+    void MarkResetEvent()
+    {
+        evidenceEventKind = "R";
+        evidenceEventStartRealtime = Time.realtimeSinceStartup;
+        evidenceEventStartPos = player != null ? player.position : Vector3.zero;
+    }
+
+    static string F(float v, string fmt) =>
+        (v == 0f ? 0f : v).ToString(fmt, CultureInfo.InvariantCulture); // kill -0.000
+    static float Quant(float v, float step) => Mathf.Round(v / step) * step;
+    static float NormAngle(float a)
+    {
+        a %= 360f;
+        if (a > 180f) a -= 360f;
+        if (a <= -180f) a += 360f;
+        return a;
+    }
+    static string PathOf(Transform t)
+    {
+        var parts = new List<string>();
+        for (var c = t; c != null; c = c.parent) parts.Add(c.name);
+        parts.Reverse();
+        return string.Join("/", parts.ToArray());
+    }
+
+    ToolState CrowbarState() =>
+        aligning != null ? ToolState.Aligning :
+        barrowLoaded ? ToolState.BarrowLoaded :
+        carryingSleeper ? ToolState.CarryingSleeper :
+        swingT < 1f ? ToolState.Swinging : ToolState.Idle;
+
+    SegmentState SegState(Segment s)
+    {
+        if (s.trainPassed) return SegmentState.TrainPassed;
+        if (s.railLocked) return SegmentState.RailLocked;
+        if (s.cleared && s.sleepersPlaced >= s.sleeperSlots.Count) return SegmentState.SleepersReady;
+        if (s.cleared) return SegmentState.Cleared;
+        if (s.rockDone.Exists(d => d) || s.loadsDone > 0) return SegmentState.Clearing;
+        return SegmentState.Buried;
+    }
+
+    void BuildEvidenceSnapshot(List<string> raw, List<string> hashIn)
+    {
+        void Str(string name, string v) { raw.Add(name + "=" + v); hashIn.Add(name + "=" + v); }
+        void Int(string name, int v) => Str(name, v.ToString(CultureInfo.InvariantCulture));
+        void Bool(string name, bool v) => Str(name, v ? "true" : "false");
+        void Pos(string name, Vector3 p)
+        {
+            raw.Add(name + "=(" + F(p.x, "F3") + "," + F(p.y, "F3") + "," + F(p.z, "F3") + ")");
+            hashIn.Add(name + "=(" + F(Quant(p.x, 0.01f), "F2") + "," + F(Quant(p.y, 0.01f), "F2")
+                       + "," + F(Quant(p.z, 0.01f), "F2") + ")");
+        }
+        void Angle(string name, float a)
+        {
+            a = NormAngle(a);
+            raw.Add(name + "=" + F(a, "F2"));
+            hashIn.Add(name + "=" + F(Quant(a, 0.1f), "F1"));
+        }
+        void Num(string name, float v) // position-like scalar, 0.01 step
+        {
+            raw.Add(name + "=" + F(v, "F3"));
+            hashIn.Add(name + "=" + F(Quant(v, 0.01f), "F2"));
+        }
+
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        Str("scene.name", scene.name);
+        Int("scene.buildIndex", scene.buildIndex);
+        // DontDestroyOnLoad list: every GameObject living in that scene,
+        // stable path sorted. (This prototype creates none; list must
+        // still be present and equal, empty included.)
+        var ddol = new List<string>();
+        foreach (var go in FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (go.scene.name == "DontDestroyOnLoad") ddol.Add(PathOf(go.transform));
+        ddol.Sort(StringComparer.Ordinal);
+        Str("dontDestroyOnLoad.count", ddol.Count.ToString(CultureInfo.InvariantCulture));
+        Str("dontDestroyOnLoad.list", "[" + string.Join(";", ddol.ToArray()) + "]");
+        // player
+        Pos("player.position", player.position);
+        Angle("player.yawDeg", yaw);
+        Angle("player.pitchDeg", pitch);
+        Angle("player.rollDeg", cam.transform.eulerAngles.z);
+        Bool("camera.enabled", cam.enabled);
+        Bool("camera.activeInHierarchy", cam.gameObject.activeInHierarchy);
+        Bool("controller.enabled", cc.enabled);
+        // tools: position + state enum
+        Pos("tool.crowbar.position", crowbar.position);
+        Str("tool.crowbar.state", CrowbarState().ToString());
+        Pos("tool.barrow.position", barrowView.transform.position);
+        Str("tool.barrow.state", (barrowLoaded ? ToolState.BarrowLoaded : ToolState.Idle).ToString());
+        Bool("tool.barrow.active", barrowView.activeSelf);
+        Pos("tool.carrySleeper.position", carryView.transform.position);
+        Str("tool.carrySleeper.state", (carryingSleeper ? ToolState.CarryingSleeper : ToolState.Idle).ToString());
+        Bool("tool.carrySleeper.active", carryView.activeSelf);
+        Int("aligningSegment", aligning != null ? aligning.idx : -1);
+        Int("dumpCount", dumpCount);
+        Bool("won", won);
+        Pos("train.position", train.position);
+        Bool("train.moving", trainMoving);
+        // segments in idx order: state enum + rubble counts + alignment
+        foreach (var s in segs)
+        {
+            string p = "segment" + s.idx + ".";
+            Str(p + "state", SegState(s).ToString());
+            Int(p + "rubble.rocksLeft", s.rockDone.FindAll(d => !d).Count);
+            Int(p + "rubble.rocksTotal", s.rocks.Count);
+            Int(p + "rubble.loadsDone", s.loadsDone);
+            Int(p + "rubble.loadsNeeded", s.loadsNeeded);
+            Int(p + "rubble.loadsRemaining", Mathf.Max(0, s.loadsNeeded - s.loadsDone));
+            Int(p + "sleepersPlaced", s.sleepersPlaced);
+            Int(p + "sleepersNeeded", s.sleeperSlots.Count);
+            Bool(p + "cleared", s.cleared);
+            Bool(p + "railLocked", s.railLocked);
+            Bool(p + "cartArrived", s.cartArrived);
+            Bool(p + "trainPassed", s.trainPassed);
+            Num(p + "alignX", s.alignX);
+            Num(p + "alignY", s.alignY);
+            Angle(p + "alignYawDeg", s.alignYaw);
+            Pos(p + "pile.position", s.pile.transform.position);
+            Pos(p + "pile.scale", s.pile.transform.localScale);
+            Pos(p + "railPiece.position", s.railPiece.position);
+            Pos(p + "cart.position", s.cart.transform.position);
+            Angle(p + "leverArmEulerXDeg", s.leverArm.localEulerAngles.x);
+            for (int i = 0; i < s.rocks.Count; i++)
+            {
+                Pos(p + "rock" + i + ".position", s.rocks[i].transform.position);
+                Bool(p + "rock" + i + ".done", s.rockDone[i]);
+                Bool(p + "rock" + i + ".active", s.rocks[i].activeSelf);
+            }
+        }
+        raw.Add("time.timeScale=" + F(Time.timeScale, "F3"));
+        hashIn.Add("time.timeScale=" + F(Time.timeScale, "F3"));
+        // tracked object list, stable path sorted (ordinal)
+        var objects = new List<string>
+        {
+            PathOf(player), PathOf(cam.transform), PathOf(crowbar),
+            PathOf(barrowView.transform), PathOf(carryView.transform),
+            PathOf(train), PathOf(dumpPile.transform),
+        };
+        foreach (var s in segs)
+        {
+            objects.Add(PathOf(s.pile.transform));
+            objects.Add(PathOf(s.railPiece));
+            objects.Add(PathOf(s.lever.transform));
+            objects.Add(PathOf(s.cart.transform));
+            foreach (var r in s.rocks) objects.Add(PathOf(r.transform));
+        }
+        objects.Sort(StringComparer.Ordinal);
+        Str("objects.count", objects.Count.ToString(CultureInfo.InvariantCulture));
+        Str("objects.list", "[" + string.Join(";", objects.ToArray()) + "]");
+    }
+
+    static string Sha256Hex(string text)
+    {
+        using (var sha = SHA256.Create())
+        {
+            var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
+            var sb = new StringBuilder(bytes.Length * 2);
+            foreach (var b in bytes) sb.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+            return sb.ToString();
+        }
+    }
+
+    string NearestColliderPath(out float dist)
+    {
+        // Nearest non-player collider to the feet: candidates from an
+        // OverlapSphere(feet+0.3up, r=0.75m), distance = bounds closest
+        // point to feet (MeshCollider.ClosestPoint needs convex), ties
+        // broken by stable path ordinal. Definition fixed here.
+        Vector3 feet = player.position;
+        string best = "none"; float bestDist = -1f;
+        foreach (var col in Physics.OverlapSphere(feet + Vector3.up * 0.3f, 0.75f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (col == cc || col.transform.IsChildOf(player)) continue;
+            float d = Vector3.Distance(feet, col.bounds.ClosestPoint(feet));
+            string path = PathOf(col.transform);
+            if (bestDist < 0f || d < bestDist - 0.0001f ||
+                (Mathf.Abs(d - bestDist) <= 0.0001f && string.CompareOrdinal(path, best) < 0))
+            { best = path; bestDist = d; }
+        }
+        dist = bestDist;
+        return best;
+    }
+
+    void EvidenceLogWrite(string text)
+    {
+        Debug.Log(text);
+        if (Application.isEditor) return;
+        try
+        {
+            string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+                Application.dataPath, "../../../../evidence-log.txt"));
+            if (!evidenceFileStarted)
+            {
+                System.IO.File.WriteAllText(path, text + "\n");
+                evidenceFileStarted = true;
+            }
+            else System.IO.File.AppendAllText(path, text + "\n");
+        }
+        catch (Exception e) { Debug.LogWarning("[RailEvidenceLog] file write failed: " + e.Message); }
+    }
+
+    // Stationary sampling + snapshot. t=0 = first moment settled-grounded
+    // (cc.isGrounded OR ground-clamp, see definition line in the log) has
+    // held with measured |velocity| < 0.05 m/s continuously for 0.5s.
+    // Samples at
+    // t=0/1/3/5s; FPS window = same session, t=0..t=5s frame dts.
+    // Gate (vs t=0 sample): horizontal drift >0.05m, sink/rise >0.02m,
+    // |yaw drift| >0.5deg, grounded lost on any frame, nearest collider
+    // changed at any sample => FAIL.
+    IEnumerator CaptureEvidence(string label, EvCapture cap)
+    {
+        cap.label = label;
+        string eventKind = evidenceEventKind ?? "unknown";
+        float eventStart = evidenceEventStartRealtime;
+        Vector3 eventStartPos = evidenceEventStartPos;
+        var sb = new StringBuilder();
+        sb.AppendLine("[RailEvidenceLog] capture label=" + label + " event=" + eventKind);
+        sb.AppendLine("definition: t0=first settled-grounded with measured |velocity|<0.050m/s held 0.500s; "
+            + "velocity=measured displacement/dt (cc.velocity also logged: it carries the constant "
+            + "-1.2m/s downward Move input even when clamped still); settled-grounded = cc.isGrounded "
+            + "OR |y-GroundYAt(x,z)|<=0.020m (this game is kinematic ground-clamped; at spawn cc.isGrounded "
+            + "is mostly false because feet clamp at y=0.120 above the terrain mesh, both values logged); "
+            + "samples t=0/1/3/5s; snapshot at t=5s sample; fpsWindow=t0..t0+5s same session; "
+            + "hashInput=quantized pos0.01m/angle0.1deg fixed field order; raw pos F3/angle F2; "
+            + "viewmodel bob frozen in evidence/selftest modes");
+        float stable = 0f, waitStart = Time.realtimeSinceStartup;
+        bool t0Reached = false;
+        Vector3 prevPos = player.position;
+        float measuredVel = 0f;
+        bool SettledGrounded() =>
+            cc.isGrounded || Mathf.Abs(player.position.y - GroundYAt(player.position.x, player.position.z)) <= 0.02f;
+        while (Time.realtimeSinceStartup - waitStart < 10f)
+        {
+            measuredVel = Time.deltaTime > 0f
+                ? Vector3.Distance(player.position, prevPos) / Time.deltaTime : 0f;
+            prevPos = player.position;
+            if (SettledGrounded() && measuredVel < 0.05f)
+            {
+                stable += Time.deltaTime;
+                if (stable >= 0.5f) { t0Reached = true; break; }
+            }
+            else stable = 0f;
+            yield return null;
+        }
+        float t0 = Time.realtimeSinceStartup;
+        Vector3 spawnPoint = new Vector3(SpawnPos.x, GroundYAt(SpawnPos.x, SpawnPos.z), SpawnPos.z);
+        sb.AppendLine("eventToT0: kind=" + eventKind
+            + " intervalSec=" + F(t0 - eventStart, "F3")
+            + " eventStartPos=(" + F(eventStartPos.x, "F3") + "," + F(eventStartPos.y, "F3") + "," + F(eventStartPos.z, "F3") + ")"
+            + " t0Pos=(" + F(player.position.x, "F3") + "," + F(player.position.y, "F3") + "," + F(player.position.z, "F3") + ")"
+            + " eventDisplacementM=" + F(Vector3.Distance(eventStartPos, player.position), "F3")
+            + " spawnDisplacementM=" + F(Vector3.Distance(spawnPoint, player.position), "F3")
+            + " t0Reached=" + (t0Reached ? "true" : "false"));
+
+        float[] sampleAt = { 0f, 1f, 3f, 5f };
+        int nextSample = 0;
+        Vector3 basePos = player.position; float baseYaw = yaw;
+        string baseCollider = null;
+        bool groundedLost = false, colliderChanged = false;
+        float maxHoriz = 0f, maxSinkRise = 0f, maxYawDrift = 0f;
+        var frameDts = new List<float>();
+        while (true)
+        {
+            float elapsed = Time.realtimeSinceStartup - t0;
+            measuredVel = Time.deltaTime > 0f
+                ? Vector3.Distance(player.position, prevPos) / Time.deltaTime : 0f;
+            prevPos = player.position;
+            if (!SettledGrounded()) groundedLost = true;
+            while (nextSample < sampleAt.Length && elapsed >= sampleAt[nextSample])
+            {
+                float nd; string nearest = NearestColliderPath(out nd);
+                Vector3 p = player.position;
+                if (nextSample == 0) { basePos = p; baseYaw = yaw; baseCollider = nearest; }
+                else
+                {
+                    float horiz = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(basePos.x, basePos.z));
+                    maxHoriz = Mathf.Max(maxHoriz, horiz);
+                    maxSinkRise = Mathf.Max(maxSinkRise, Mathf.Abs(p.y - basePos.y));
+                    maxYawDrift = Mathf.Max(maxYawDrift, Mathf.Abs(NormAngle(yaw - baseYaw)));
+                    if (nearest != baseCollider) colliderChanged = true;
+                }
+                sb.AppendLine("stationary sample t=" + F(sampleAt[nextSample], "F1")
+                    + "s actualElapsedSec=" + F(elapsed, "F3")
+                    + " pos=(" + F(p.x, "F3") + "," + F(p.y, "F3") + "," + F(p.z, "F3") + ")"
+                    + " yawDeg=" + F(NormAngle(yaw), "F2") + " pitchDeg=" + F(NormAngle(pitch), "F2")
+                    + " grounded=" + (SettledGrounded() ? "true" : "false")
+                    + " ccGrounded=" + (cc.isGrounded ? "true" : "false")
+                    + " velocityMps=" + F(measuredVel, "F3")
+                    + " ccVelocityMps=" + F(cc.velocity.magnitude, "F3")
+                    + " nearestCollider=" + nearest + " nearestDistM=" + F(nd, "F3"));
+                nextSample++;
+            }
+            if (nextSample >= sampleAt.Length) break;
+            if (elapsed < 5f && Time.unscaledDeltaTime > 0f) frameDts.Add(Time.unscaledDeltaTime);
+            yield return null;
+        }
+        cap.stationaryPass = t0Reached && !groundedLost && !colliderChanged
+            && maxHoriz <= 0.05f && maxSinkRise <= 0.02f && maxYawDrift <= 0.5f;
+        sb.AppendLine("stationary gate: maxHorizontalDriftM=" + F(maxHoriz, "F3") + " (<=0.050)"
+            + " maxSinkRiseM=" + F(maxSinkRise, "F3") + " (<=0.020)"
+            + " maxYawDriftDeg=" + F(maxYawDrift, "F2") + " (<=0.50)"
+            + " groundedLost=" + (groundedLost ? "true" : "false")
+            + " nearestColliderChanged=" + (colliderChanged ? "true" : "false")
+            + " verdict=" + (cap.stationaryPass ? "PASS" : "FAIL"));
+        // FPS, same session, window t0..t0+5s
+        float dtSum = 0f; foreach (var d in frameDts) dtSum += d;
+        var sorted = new List<float>(frameDts); sorted.Sort();
+        float p95Dt = sorted.Count > 0
+            ? sorted[Mathf.Min(sorted.Count - 1, Mathf.CeilToInt(0.95f * sorted.Count) - 1)] : 0f;
+        sb.AppendLine("fps: window=t0..t0+5s frames=" + frameDts.Count
+            + " windowSec=" + F(dtSum, "F3")
+            + " avgFps=" + F(dtSum > 0f ? frameDts.Count / dtSum : 0f, "F2")
+            + " meanFrameMs=" + F(frameDts.Count > 0 ? dtSum / frameDts.Count * 1000f : 0f, "F3")
+            + " p95FrameMs=" + F(p95Dt * 1000f, "F3")
+            + " p95FpsEquivalent=" + F(p95Dt > 0f ? 1f / p95Dt : 0f, "F2"));
+        // snapshot raw + hash input dump
+        var raw = new List<string>(); var hashIn = new List<string>();
+        BuildEvidenceSnapshot(raw, hashIn);
+        cap.raw = raw;
+        cap.hash = Sha256Hex(string.Join("\n", hashIn.ToArray()) + "\n");
+        sb.AppendLine("hash sha256=" + cap.hash);
+        sb.AppendLine("hashInput dump begin");
+        foreach (var line in hashIn) sb.AppendLine("  " + line);
+        sb.AppendLine("hashInput dump end");
+        sb.AppendLine("raw dump begin");
+        foreach (var line in raw) sb.AppendLine("  " + line);
+        sb.AppendLine("raw dump end");
+        EvidenceLogWrite(sb.ToString());
+        evidenceEventKind = null; // consumed; next R/spawn sets it again
+    }
+
+    static bool TryParseNums(string v, out float[] nums)
+    {
+        nums = null;
+        v = v.Trim();
+        if (v.StartsWith("(") && v.EndsWith(")"))
+        {
+            var parts = v.Substring(1, v.Length - 2).Split(',');
+            nums = new float[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+                if (!float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out nums[i]))
+                    return false;
+            return true;
+        }
+        float single;
+        if (float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out single))
+        { nums = new[] { single }; return true; }
+        return false;
+    }
+
+    // Raw difference table vs the spawn baseline + final verdict.
+    void DiffEvidence(EvCapture cap)
+    {
+        var sb = new StringBuilder();
+        if (evidenceBaselineRaw == null)
+        {
+            evidenceBaselineRaw = cap.raw;
+            evidenceBaselineHash = cap.hash;
+            sb.AppendLine("[RailEvidenceLog] baseline stored label=" + cap.label + " hash=" + cap.hash);
+            EvidenceLogWrite(sb.ToString());
+            return;
+        }
+        sb.AppendLine("[RailEvidenceLog] diff label=" + cap.label
+            + " baselineHash=" + evidenceBaselineHash + " hash=" + cap.hash
+            + " hashEqual=" + (evidenceBaselineHash == cap.hash ? "true" : "false"));
+        sb.AppendLine("raw diff table: field | baseline | current | maxAbsDiff | step | verdict");
+        bool allWithin = evidenceBaselineRaw.Count == cap.raw.Count;
+        int n = Mathf.Min(evidenceBaselineRaw.Count, cap.raw.Count);
+        for (int i = 0; i < n; i++)
+        {
+            string a = evidenceBaselineRaw[i], b = cap.raw[i];
+            int ea = a.IndexOf('='), eb = b.IndexOf('=');
+            string field = ea > 0 ? a.Substring(0, ea) : a;
+            string va = ea > 0 ? a.Substring(ea + 1) : "";
+            string vb = eb > 0 ? b.Substring(eb + 1) : "";
+            float[] na, nb;
+            string diffText, stepText; bool ok;
+            if (TryParseNums(va, out na) && TryParseNums(vb, out nb) && na.Length == nb.Length)
+            {
+                float step = (field.Contains("Deg") || field.Contains("yaw") || field.Contains("pitch")
+                              || field.Contains("roll")) ? 0.1f
+                           : field == "time.timeScale" ? 0f : 0.01f;
+                // integer counts/indexes are exact, not position-step
+                if (field.Contains("count") || field.Contains("Left") || field.Contains("Total")
+                    || field.Contains("Done") || field.Contains("Needed") || field.Contains("Remaining")
+                    || field.Contains("Placed") || field.Contains("buildIndex")
+                    || field.Contains("aligningSegment") || field.Contains("dumpCount")) step = 0f;
+                float maxDiff = 0f;
+                for (int k = 0; k < na.Length; k++) maxDiff = Mathf.Max(maxDiff, Mathf.Abs(na[k] - nb[k]));
+                ok = maxDiff <= step + 0.000001f;
+                diffText = F(maxDiff, field.Contains("Deg") ? "F2" : "F3");
+                stepText = F(step, "F2");
+            }
+            else
+            {
+                ok = va == vb; // enum/scene/object-list/bool: exact
+                diffText = ok ? "equal" : "DIFFER";
+                stepText = "exact";
+            }
+            if (!ok) allWithin = false;
+            sb.AppendLine("  " + field + " | " + va + " | " + vb + " | " + diffText
+                          + " | " + stepText + " | " + (ok ? "ok" : "EXCEEDS"));
+        }
+        bool pass = evidenceBaselineHash == cap.hash || allWithin;
+        sb.AppendLine("verdict: " + (pass ? "PASS" : "FAIL")
+            + " (hashEqual OR raw diffs within pos0.01m/angle0.1deg step with enum/scene/object lists exact)"
+            + " stationary=" + (cap.stationaryPass ? "PASS" : "FAIL")
+            + " overall=" + (pass && cap.stationaryPass ? "PASS" : "FAIL"));
+        EvidenceLogWrite(sb.ToString());
+    }
+
+    IEnumerator EvidenceLogRun()
+    {
+        Cursor.lockState = CursorLockMode.Locked;
+        if (evidenceStage == 0)
+        {
+            var cap = new EvCapture();
+            yield return CaptureEvidence("spawn-baseline", cap);
+            DiffEvidence(cap);
+            // disturb state the way a player would, then R-reset
+            selftestWish = Vector3.forward;
+            float t = 0;
+            while (t < 1.2f) { t += Time.deltaTime; yaw = Mathf.Lerp(SpawnYaw, -8f, t / 1.2f); yield return null; }
+            selftestWish = Vector3.zero;
+            evidenceStage = 1;
+            MarkResetEvent();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+        else
+        {
+            var cap = new EvCapture();
+            yield return CaptureEvidence("after-R", cap);
+            DiffEvidence(cap);
+            EvidenceLogWrite("[RailEvidenceLog] DONE");
+            yield return new WaitForSeconds(0.5f);
+            Application.Quit();
+        }
+    }
+
     // ---------- selftest: real player path (spawn -> walk/turn -> R reset
     // -> reset again -> pry first rock). No staged camera placement at spawn.
     IEnumerator SelftestRun()
@@ -1606,12 +2099,15 @@ public class RailProto : MonoBehaviour
         }
         void ResetScene()
         {
+            MarkResetEvent();
             UnityEngine.SceneManagement.SceneManager.LoadScene(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
         }
         if (selftestStage == 0)
         {
-            yield return new WaitForSeconds(1.2f);
+            var cap0 = new EvCapture();
+            yield return CaptureEvidence("spawn-baseline", cap0);
+            DiffEvidence(cap0);
             yield return Shot("01-spawn-first-frame");
             Cursor.lockState = CursorLockMode.Locked;
             selftestWish = Vector3.forward;
@@ -1624,7 +2120,9 @@ public class RailProto : MonoBehaviour
         }
         else if (selftestStage == 1)
         {
-            yield return new WaitForSeconds(1.2f);
+            var cap1 = new EvCapture();
+            yield return CaptureEvidence("after-R-1", cap1);
+            DiffEvidence(cap1);
             yield return Shot("03-after-reset");
             Cursor.lockState = CursorLockMode.Locked;
             // walk up to the first boulder and pry it through TryInteract
@@ -1646,7 +2144,9 @@ public class RailProto : MonoBehaviour
         }
         else
         {
-            yield return new WaitForSeconds(1.2f);
+            var cap2 = new EvCapture();
+            yield return CaptureEvidence("after-R-2", cap2);
+            DiffEvidence(cap2);
             yield return Shot("05-after-second-reset");
             Debug.Log("[RailSelftest] DONE stage=" + selftestStage + " seg0RocksLeft="
                       + segs[0].rockDone.FindAll(d => !d).Count);
