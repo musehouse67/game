@@ -1,3 +1,9 @@
+// 菌毯小鎮 v2.1 — cold-light correction on v2 (roundtable id1508/1511:
+// reclaimed != alive; completion light is cold-white, flickers and
+// decays back to dead within ~4.6s, settled scene no brighter).
+// (pingu 2026-12-26 22:53: theme locked, keep improving, deader mood).
+// Locked measurement values unchanged: spread 45s, epsilon, scrapeDps,
+// sawSeconds, reach. No automation added; core verbs stay manual.
 // 菌毯小鎮 — verb prototype. Single-file procedural scene, no external assets.
 // Core verbs: scrape mycelium mat patches (resistance + peel), saw through
 // feeder nodes so the whole linked mat withers at once. Spread creeps on
@@ -64,6 +70,7 @@ public class MyceliumProto : MonoBehaviour
         public List<Material> windowMats = new List<Material>();
         public List<Light> lamps = new List<Light>();
         public ParticleSystem smoke; public Transform wheel;
+        public float litAt = -1f; // v2.1 cold-light flicker start (Time.time), -2 = settled
         public GameObject silhouette; public Vector3 center;
     }
     class Debris { public GameObject go; public Vector3 vel; public float life; }
@@ -115,10 +122,16 @@ public class MyceliumProto : MonoBehaviour
     string toast = ""; float toastUntil;
     bool selftestMode; Vector3 selftestWish; float selftestYaw = float.NaN, selftestPitch = float.NaN;
     ParticleSystem burstFx, sporeFx;
+    // v2: environmental keepsakes + guide lamps toward next building
+    class Keepsake { public GameObject go; public string text; public bool taken; }
+    readonly List<Keepsake> keepsakes = new List<Keepsake>();
+    int keepsakesFound;
+    readonly List<Light> guideLamps = new List<Light>();
+    readonly List<Material> guideLampMats = new List<Material>();
     AudioSource audioSrc, ambientSrc, waterSrc;
     AudioClip clipScrape, clipSaw, clipSnap, clipWither, clipChime, clipBird, clipPop;
     Material matWood, matWoodDark, matPlaster, matStone, matShingle, matGrass,
-             matRoad, matLeaf, matTrunk, matMat, matCord, matNode, matWater, matMetal;
+             matRoad, matLeaf, matLeafDead, matTrunk, matMat, matCord, matNode, matWater, matMetal;
     readonly System.Random rng = new System.Random(Seed);
     float startTime;
 
@@ -153,12 +166,36 @@ public class MyceliumProto : MonoBehaviour
         }
         return a;
     }
-    Material StdMat(Texture2D tex, Color tint, float gloss = 0.05f, Vector2? tiling = null)
+    // height field -> tangent-space normal map (procedural, no external assets)
+    Texture2D MakeNormalTex(int size, Func<int, int, float> h, float strength)
+    {
+        var t = new Texture2D(size, size, TextureFormat.RGBA32, true);
+        var px = new Color[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (h((x + 1) % size, y) - h((x - 1 + size) % size, y)) * strength;
+                float dy = (h(x, (y + 1) % size) - h(x, (y - 1 + size) % size)) * strength;
+                Vector3 n = new Vector3(-dx, -dy, 1f).normalized;
+                px[y * size + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
+            }
+        t.SetPixels(px); t.Apply();
+        t.wrapMode = TextureWrapMode.Repeat;
+        return t;
+    }
+    Material StdMat(Texture2D tex, Color tint, float gloss = 0.05f, Vector2? tiling = null, Texture2D bump = null)
     {
         var m = new Material(Shader.Find("Standard"));
         m.mainTexture = tex; m.color = tint;
         m.SetFloat("_Glossiness", gloss);
         if (tiling.HasValue) m.mainTextureScale = tiling.Value;
+        if (bump != null)
+        {
+            m.EnableKeyword("_NORMALMAP");
+            m.SetTexture("_BumpMap", bump);
+            m.SetFloat("_BumpScale", 0.85f);
+            if (tiling.HasValue) m.SetTextureScale("_BumpMap", tiling.Value);
+        }
         return m;
     }
     Material FlatMat(Color c, float gloss = 0.05f, float emission = 0f)
@@ -180,66 +217,91 @@ public class MyceliumProto : MonoBehaviour
             float plank = (y % 64) < 3 ? 0.55f : 1f;
             float grain = 0.82f + 0.3f * Fbm(x * 0.02f, y * 0.35f, 1);
             float knot = Mathf.Clamp01(1f - Mathf.Abs(Fbm(x * 0.03f, y * 0.03f, 2) - 0.5f) * 6f) * 0.25f;
-            return new Color(0.62f, 0.44f, 0.27f) * plank * grain * (1f - knot);
+            float grey = Mathf.Clamp01(Fbm(x * 0.01f, y * 0.02f, 21) - 0.35f); // silvered, weather-beaten boards
+            return Color.Lerp(new Color(0.42f, 0.35f, 0.27f), new Color(0.45f, 0.44f, 0.42f), grey) * plank * grain * (1f - knot);
         });
         var plasterTex = MakeTex(256, (x, y) =>
         {
-            float n = 0.88f + 0.22f * Fbm(x * 0.05f, y * 0.05f, 3);
-            float stain = Mathf.Clamp01(Fbm(x * 0.015f, y * 0.015f, 4) - 0.55f) * 0.5f;
-            return Color.Lerp(new Color(0.92f, 0.85f, 0.72f), new Color(0.7f, 0.62f, 0.5f), stain) * n;
+            float n = 0.82f + 0.26f * Fbm(x * 0.05f, y * 0.05f, 3);
+            float stain = Mathf.Clamp01(Fbm(x * 0.015f, y * 0.015f, 4) - 0.5f) * 0.65f;
+            float streak = Mathf.Clamp01(Fbm(x * 0.22f, y * 0.012f, 22) - 0.58f) * 0.55f; // rain streaks running down
+            float crack = Mathf.Clamp01(1f - Mathf.Abs(Fbm(x * 0.04f, y * 0.04f, 23) - 0.5f) * 14f) * 0.35f;
+            Color c = Color.Lerp(new Color(0.62f, 0.6f, 0.55f), new Color(0.4f, 0.4f, 0.37f), stain);
+            c = Color.Lerp(c, new Color(0.3f, 0.31f, 0.29f), streak);
+            return c * n * (1f - crack);
         });
         var stoneTex = MakeTex(256, (x, y) =>
         {
             int row = y / 42, col = (x + (row % 2) * 42) / 84;
             float edge = ((y % 42) < 4 || ((x + (row % 2) * 42) % 84) < 4) ? 0.45f : 1f;
             float n = 0.75f + 0.45f * Fbm(x * 0.06f, y * 0.06f, 5 + row * 7 + col);
-            return new Color(0.55f, 0.54f, 0.52f) * edge * n;
+            float moss = Mathf.Clamp01(Fbm(x * 0.03f, y * 0.03f, 24) - 0.55f) * 0.5f;
+            return Color.Lerp(new Color(0.42f, 0.43f, 0.43f), new Color(0.3f, 0.36f, 0.3f), moss) * edge * n;
         });
         var shingleTex = MakeTex(256, (x, y) =>
         {
             float row = (y % 36) < 5 ? 0.5f : 1f;
             float col = ((x + (y / 36 % 2) * 24) % 48) < 3 ? 0.65f : 1f;
             float n = 0.8f + 0.35f * Fbm(x * 0.08f, y * 0.08f, 6);
-            return new Color(0.45f, 0.3f, 0.22f) * row * col * n;
+            float moss = Mathf.Clamp01(Fbm(x * 0.025f, y * 0.025f, 25) - 0.52f) * 0.55f;
+            return Color.Lerp(new Color(0.3f, 0.26f, 0.23f), new Color(0.28f, 0.34f, 0.27f), moss) * row * col * n;
         });
         var grassTex = MakeTex(256, (x, y) =>
         {
             float n = Fbm(x * 0.09f, y * 0.09f, 7);
-            float blade = Noise(x, y, 8) > 0.93f ? 1.35f : 1f;
-            return Color.Lerp(new Color(0.2f, 0.38f, 0.16f), new Color(0.42f, 0.58f, 0.26f), n) * blade;
+            float blade = Noise(x, y, 8) > 0.93f ? 1.2f : 1f;
+            float bare = Mathf.Clamp01(Fbm(x * 0.02f, y * 0.02f, 26) - 0.55f) * 0.8f; // dead bare-earth patches
+            Color c = Color.Lerp(new Color(0.23f, 0.3f, 0.2f), new Color(0.36f, 0.4f, 0.27f), n);
+            return Color.Lerp(c, new Color(0.36f, 0.32f, 0.27f), bare) * blade;
         });
         var roadTex = MakeTex(256, (x, y) =>
         {
             float n = Fbm(x * 0.07f, y * 0.07f, 9);
             float cobble = Mathf.Clamp01(Mathf.Abs(Fbm(x * 0.045f, y * 0.045f, 10) - 0.5f) * 5f);
-            return Color.Lerp(new Color(0.48f, 0.44f, 0.4f), new Color(0.66f, 0.6f, 0.52f), cobble) * (0.85f + 0.3f * n);
+            float wet = Mathf.Clamp01(Fbm(x * 0.018f, y * 0.018f, 27) - 0.45f) * 0.5f; // damp dark patches
+            return Color.Lerp(new Color(0.32f, 0.32f, 0.32f), new Color(0.47f, 0.46f, 0.43f), cobble) * (0.8f + 0.3f * n) * (1f - wet);
         });
         var matTex = MakeTex(256, (x, y) =>
         {
             float vein = Mathf.Clamp01(1f - Mathf.Abs(Fbm(x * 0.035f, y * 0.035f, 11) - 0.5f) * 7f);
             float fuzz = 0.8f + 0.45f * Noise(x, y, 12);
-            Color baseC = Color.Lerp(new Color(0.16f, 0.12f, 0.26f), new Color(0.3f, 0.23f, 0.42f), Fbm(x * 0.05f, y * 0.05f, 13));
-            return Color.Lerp(baseC, new Color(0.55f, 0.46f, 0.72f), vein * 0.75f) * fuzz;
+            Color baseC = Color.Lerp(new Color(0.13f, 0.11f, 0.19f), new Color(0.24f, 0.2f, 0.32f), Fbm(x * 0.05f, y * 0.05f, 13));
+            float sporeDot = Noise(x, y, 28) > 0.965f ? 0.5f : 0f; // pale fruiting specks
+            return (Color.Lerp(baseC, new Color(0.48f, 0.42f, 0.6f), vein * 0.7f) + new Color(0.5f, 0.47f, 0.55f) * sporeDot) * fuzz;
         });
         var leafTex = MakeTex(256, (x, y) =>
         {
             float n = Fbm(x * 0.1f, y * 0.1f, 14);
-            return Color.Lerp(new Color(0.08f, 0.2f, 0.1f), new Color(0.24f, 0.4f, 0.18f), n);
+            float dead = Mathf.Clamp01(Fbm(x * 0.03f, y * 0.03f, 29) - 0.5f) * 0.6f;
+            return Color.Lerp(Color.Lerp(new Color(0.14f, 0.2f, 0.15f), new Color(0.26f, 0.32f, 0.22f), n), new Color(0.32f, 0.3f, 0.26f), dead);
         });
-        matWood = StdMat(woodTex, Color.white);
-        matWoodDark = StdMat(woodTex, new Color(0.55f, 0.45f, 0.4f));
-        matPlaster = StdMat(plasterTex, Color.white);
-        matStone = StdMat(stoneTex, Color.white);
-        matShingle = StdMat(shingleTex, Color.white);
+        var woodBump = MakeNormalTex(256, (x, y) => Fbm(x * 0.02f, y * 0.35f, 1) + ((y % 64) < 3 ? -0.6f : 0f), 2.2f);
+        var plasterBump = MakeNormalTex(256, (x, y) => Fbm(x * 0.06f, y * 0.06f, 3) * 0.7f + Fbm(x * 0.22f, y * 0.012f, 22) * 0.3f, 1.6f);
+        var stoneBump = MakeNormalTex(256, (x, y) =>
+        {
+            int row = y / 42;
+            float edge = ((y % 42) < 4 || ((x + (row % 2) * 42) % 84) < 4) ? -0.8f : 0f;
+            return Fbm(x * 0.06f, y * 0.06f, 5) + edge;
+        }, 2.6f);
+        var shingleBump = MakeNormalTex(256, (x, y) => Fbm(x * 0.08f, y * 0.08f, 6) + ((y % 36) < 5 ? -0.7f : 0f), 2.4f);
+        var roadBump = MakeNormalTex(256, (x, y) => Mathf.Abs(Fbm(x * 0.045f, y * 0.045f, 10) - 0.5f) * 2f, 2.8f);
+        var matBump = MakeNormalTex(256, (x, y) =>
+            Mathf.Clamp01(1f - Mathf.Abs(Fbm(x * 0.035f, y * 0.035f, 11) - 0.5f) * 7f) * 0.8f + Fbm(x * 0.09f, y * 0.09f, 13) * 0.5f, 3f);
+        matWood = StdMat(woodTex, Color.white, 0.06f, null, woodBump);
+        matWoodDark = StdMat(woodTex, new Color(0.5f, 0.47f, 0.45f), 0.06f, null, woodBump);
+        matPlaster = StdMat(plasterTex, Color.white, 0.04f, null, plasterBump);
+        matStone = StdMat(stoneTex, Color.white, 0.22f, null, stoneBump); // damp sheen
+        matShingle = StdMat(shingleTex, Color.white, 0.18f, null, shingleBump);
         matGrass = StdMat(grassTex, Color.white, 0.02f, new Vector2(24, 24));
-        matRoad = StdMat(roadTex, Color.white, 0.02f, new Vector2(3, 30));
+        matRoad = StdMat(roadTex, Color.white, 0.3f, new Vector2(3, 30), roadBump); // wet cobbles
         matLeaf = StdMat(leafTex, Color.white);
-        matTrunk = StdMat(woodTex, new Color(0.45f, 0.38f, 0.33f));
-        matMat = StdMat(matTex, Color.white, 0.12f);
-        matCord = FlatMat(new Color(0.42f, 0.34f, 0.55f), 0.25f, 0.12f);
-        matNode = FlatMat(new Color(0.55f, 0.4f, 0.72f), 0.35f, 0.35f);
-        matWater = FlatMat(new Color(0.25f, 0.5f, 0.62f), 0.85f);
-        matMetal = FlatMat(new Color(0.62f, 0.65f, 0.68f), 0.7f);
+        matLeafDead = StdMat(leafTex, new Color(0.5f, 0.54f, 0.5f), 0.02f); // v2.1 drained canopy
+        matTrunk = StdMat(woodTex, new Color(0.42f, 0.4f, 0.38f), 0.05f, null, woodBump);
+        matMat = StdMat(matTex, Color.white, 0.28f, null, matBump); // wet, faintly glossy flesh
+        matCord = FlatMat(new Color(0.36f, 0.31f, 0.46f), 0.3f, 0.1f);
+        matNode = FlatMat(new Color(0.47f, 0.36f, 0.6f), 0.4f, 0.32f);
+        matWater = FlatMat(new Color(0.16f, 0.23f, 0.27f), 0.9f); // dark slate water
+        matMetal = FlatMat(new Color(0.45f, 0.47f, 0.49f), 0.55f); // dull, rusted
     }
 
     // ---------- geometry helpers ----------
@@ -416,13 +478,21 @@ public class MyceliumProto : MonoBehaviour
             Mathf.Sin(2 * Mathf.PI * (300f + t * 900f) * t) * Mathf.Exp(-t * 18f) * 0.6f);
         audioSrc = gameObject.AddComponent<AudioSource>();
         ambientSrc = gameObject.AddComponent<AudioSource>();
-        ambientSrc.clip = Synth("wind", 4f, t =>
+        ambientSrc.clip = Synth("wind", 8f, t =>
         {
             float white = (float)r.NextDouble() * 2f - 1f;
-            lp += (white - lp) * 0.02f;
-            return lp * (0.5f + 0.5f * Mathf.Sin(2 * Mathf.PI * 0.13f * t)) * 0.5f;
+            lp += (white - lp) * 0.012f; // low, hollow gusting
+            float gust = 0.35f + 0.65f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(2 * Mathf.PI * 0.07f * t + 1.3f), 2f);
+            float drip = 0f;
+            foreach (float ds in new[] { 1.7f, 4.3f, 6.9f }) // sparse drips off the eaves
+            {
+                float lt = t - ds;
+                if (lt > 0f && lt < 0.22f)
+                    drip += Mathf.Sin(2 * Mathf.PI * (1150f - lt * 2600f) * lt) * Mathf.Exp(-lt * 22f) * 0.22f;
+            }
+            return lp * gust * 0.85f + drip;
         });
-        ambientSrc.loop = true; ambientSrc.volume = 0.35f; ambientSrc.Play();
+        ambientSrc.loop = true; ambientSrc.volume = 0.5f; ambientSrc.Play();
         waterSrc = gameObject.AddComponent<AudioSource>();
         waterSrc.clip = Synth("water", 3f, t =>
         {
@@ -448,9 +518,34 @@ public class MyceliumProto : MonoBehaviour
         if (rot.HasValue) p.go.transform.rotation = rot.Value;
         // fuzz shell: slightly larger, translucent-looking pale rim via second blob
         var shell = Blob("fuzz", pos + Vector3.up * 0.03f, scale * 1.12f,
-            FlatMat(new Color(0.3f, 0.24f, 0.44f), 0.05f, 0.04f), 5000 + p.id * 7, p.go.transform);
+            FlatMat(new Color(0.27f, 0.25f, 0.35f), 0.05f, 0.03f), 5000 + p.id * 7, p.go.transform);
         shell.transform.localPosition = new Vector3(0, 0.04f, 0);
         shell.transform.localScale = Vector3.one * 1.1f;
+        // v2: pale spore sacs clustered on surface + hanging hyphae strands
+        var prng = new System.Random(31000 + p.id * 17);
+        int sacs = 3 + prng.Next(3);
+        for (int i = 0; i < sacs; i++)
+        {
+            float ang = (float)prng.NextDouble() * Mathf.PI * 2f;
+            float rr = 0.18f + (float)prng.NextDouble() * 0.3f;
+            var sac = Blob("sporeSac", Vector3.zero, Vector3.one,
+                FlatMat(new Color(0.72f, 0.68f, 0.8f), 0.3f, 0.16f), 41000 + p.id * 31 + i, p.go.transform);
+            sac.transform.localPosition = new Vector3(Mathf.Cos(ang) * rr, 0.32f + (float)prng.NextDouble() * 0.2f, Mathf.Sin(ang) * rr);
+            float ss = 0.1f + (float)prng.NextDouble() * 0.13f;
+            sac.transform.localScale = new Vector3(ss, ss * 1.35f, ss);
+        }
+        int strands = 4 + prng.Next(4);
+        for (int i = 0; i < strands; i++)
+        {
+            float ang = (float)prng.NextDouble() * Mathf.PI * 2f;
+            Vector3 top = new Vector3(Mathf.Cos(ang) * 0.42f, 0.1f, Mathf.Sin(ang) * 0.42f);
+            Vector3 bot = top + new Vector3((float)prng.NextDouble() * 0.16f - 0.08f,
+                -(0.35f + (float)prng.NextDouble() * 0.45f), (float)prng.NextDouble() * 0.16f - 0.08f);
+            var strand = Tube(top, bot, 0.012f, matCord, p.go.transform);
+            strand.transform.localPosition = (top + bot) * 0.5f;
+            strand.transform.localScale = new Vector3(0.024f, (bot - top).magnitude * 0.5f, 0.024f);
+            strand.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (bot - top).normalized);
+        }
         patches.Add(p);
         if (building >= 0) buildings[building].patches.Add(p);
         if (node != null) node.patches.Add(p);
@@ -510,6 +605,30 @@ public class MyceliumProto : MonoBehaviour
             LBox(root.transform, "winBarV", new Vector3(sx, 2.45f, fz + 0.13f), new Vector3(0.07f, 1.15f, 0.05f), matWoodDark);
             LBox(root.transform, "winBarH", new Vector3(sx, 2.45f, fz + 0.13f), new Vector3(0.95f, 0.07f, 0.05f), matWoodDark);
             LBox(root.transform, "sillBoard", new Vector3(sx, 1.72f, fz + 0.14f), new Vector3(1.35f, 0.12f, 0.3f), matWood);
+            // v2: crooked shutters + dead flower box
+            foreach (float shx in new[] { sx - 0.82f, sx + 0.82f })
+            {
+                var shutter = LBox(root.transform, "shutter", new Vector3(shx, 2.42f, fz + 0.08f),
+                    new Vector3(0.42f, 1.3f, 0.06f), matWood);
+                shutter.transform.localRotation = Quaternion.Euler(0, 0, shx < sx ? 4f : -7f);
+            }
+            LBox(root.transform, "flowerBox", new Vector3(sx, 1.58f, fz + 0.24f), new Vector3(1.1f, 0.2f, 0.3f), matWoodDark);
+            for (int fi = 0; fi < 4; fi++)
+                Tube(root.transform.TransformPoint(new Vector3(sx - 0.4f + fi * 0.27f, 1.66f, fz + 0.24f)),
+                     root.transform.TransformPoint(new Vector3(sx - 0.46f + fi * 0.3f, 1.95f, fz + 0.3f)),
+                     0.016f, FlatMat(new Color(0.32f, 0.3f, 0.24f)), root.transform);
+        }
+        // v2 environmental narrative: weathered notices pinned beside door
+        for (int ni = 0; ni < 3; ni++)
+        {
+            var notice = LBox(root.transform, "notice",
+                new Vector3(0.95f + ni * 0.34f, 2.15f - ni * 0.3f, fz + 0.05f),
+                new Vector3(0.3f, 0.42f, 0.02f),
+                FlatMat(new Color(0.78f, 0.76f, 0.7f)));
+            notice.transform.localRotation = Quaternion.Euler(0, 0, ni * 6f - 5f);
+            for (int li = 0; li < 4; li++)
+                LBox(notice.transform, "noticeLine", new Vector3(0, 0.13f - li * 0.09f, 0.6f),
+                    new Vector3(0.72f, 0.07f, 0.1f), FlatMat(new Color(0.3f, 0.3f, 0.32f)));
         }
         // resident silhouette behind left window (appears when lit)
         var sil = LBox(root.transform, "silhouette", new Vector3(-W / 3.1f, 2.3f, fz + 0.12f),
@@ -523,8 +642,8 @@ public class MyceliumProto : MonoBehaviour
         lampGo.transform.SetParent(root.transform, false);
         lampGo.transform.localPosition = new Vector3(1.05f, 2.9f, fz + 0.35f);
         var lamp = lampGo.AddComponent<Light>();
-        lamp.type = LightType.Point; lamp.color = new Color(1f, 0.72f, 0.42f);
-        lamp.range = 9f; lamp.intensity = 0f;
+        lamp.type = LightType.Point; lamp.color = ColdWhite; // v2.1 cold, never warm
+        lamp.range = 6.5f; lamp.intensity = 0f;
         b.lamps.Add(lamp);
         LBox(root.transform, "lampBox", new Vector3(1.05f, 2.9f, fz + 0.3f), new Vector3(0.24f, 0.34f, 0.24f), matMetal);
         // chimney smoke (starts when done)
@@ -582,6 +701,31 @@ public class MyceliumProto : MonoBehaviour
             LBox(root.transform, "flume", new Vector3(-W / 2 - 0.85f, 0.22f, 0.6f), new Vector3(1.3f, 0.44f, 5.2f), matWoodDark);
         }
 
+        // damp grime skirt creeping up the walls + mycelium strands under eaves
+        var grime = FlatMat(new Color(0.2f, 0.21f, 0.2f), 0.25f);
+        LBox(root.transform, "grimeFront", new Vector3(0, 0.95f, fz + 0.015f), new Vector3(W, 0.55f, 0.05f), grime);
+        LBox(root.transform, "grimeBack", new Vector3(0, 0.95f, -fz - 0.015f), new Vector3(W, 0.55f, 0.05f), grime);
+        for (int i = 0; i < 9; i++)
+        {
+            float x = -W / 2 + 0.5f + i * (W - 1f) / 8f;
+            float len = 0.5f + 0.45f * Mathf.Abs(Mathf.Sin(i * 2.7f + idx));
+            Vector3 a = root.transform.TransformPoint(new Vector3(x, 0.7f + H - 0.05f, fz + 0.32f));
+            Tube(a, a + Vector3.down * len + root.transform.TransformDirection(Vector3.forward) * 0.06f,
+                 0.022f, matCord, root.transform);
+            Blob("strandTip", a + Vector3.down * len, Vector3.one * 0.09f, matNode, 640 + idx * 20 + i, root.transform);
+        }
+        // crows on the roof ridge: still, watching (silhouette only)
+        var crowMat = FlatMat(new Color(0.07f, 0.07f, 0.09f), 0.2f);
+        for (int i = 0; i < 2; i++)
+        {
+            Vector3 cp = new Vector3(-W / 4 + i * W / 2.2f, 0.7f + H + 2.42f, 0.3f - i * 0.5f);
+            var body = Blob("crow", root.transform.TransformPoint(cp), new Vector3(0.22f, 0.3f, 0.42f), crowMat, 700 + idx * 10 + i, root.transform);
+            body.transform.localPosition = cp;
+            var head2 = Blob("crowHead", root.transform.TransformPoint(cp + new Vector3(0, 0.2f, 0.2f)),
+                Vector3.one * 0.17f, crowMat, 710 + idx * 10 + i, root.transform);
+            head2.transform.localPosition = cp + new Vector3(0, 0.2f, 0.2f);
+        }
+
         // collider (world AABB approx; houses axis-aligned after 90° steps)
         Vector3 ext = (Mathf.Abs(Mathf.Sin(rotY * Mathf.Deg2Rad)) > 0.5f)
             ? new Vector3(D / 2 + 0.3f, 3f, W / 2 + 0.3f)
@@ -604,7 +748,7 @@ public class MyceliumProto : MonoBehaviour
         node.go = Blob("node" + idx, node.pos, new Vector3(1.05f, 1.25f, 1.05f), node.sacMat, 777 + idx);
         // node stalk + glowing core
         Tube(root.TransformPoint(new Vector3(-W / 2 + 0.7f, 0.1f, fz + 0.3f)), node.pos, 0.16f, matCord);
-        var core = Blob("nodeCore", node.pos + root.TransformDirection(Vector3.forward) * 0.42f,
+        var core = Blob("nodeCore", node.pos + root.transform.TransformDirection(Vector3.forward) * 0.42f,
             Vector3.one * 0.42f, FlatMat(new Color(0.85f, 0.6f, 1f), 0.3f, 0.9f), 778 + idx, node.go.transform);
         core.transform.localPosition = new Vector3(0, 0, 0.45f);
         core.transform.localScale = Vector3.one * 0.4f;
@@ -649,7 +793,7 @@ public class MyceliumProto : MonoBehaviour
         for (int i = 0; i < 5; i++)
         {
             float x = -W / 2 + 0.6f + i * (W - 1.2f) / 4f;
-            Vector3 a = root.TransformPoint(new Vector3(x, 0.1f, fz + 0.18f));
+            Vector3 a = root.transform.TransformPoint(new Vector3(x, 0.1f, fz + 0.18f));
             Vector3 mid = root.TransformPoint(new Vector3(x + 0.35f, H * 0.55f, fz + 0.2f));
             Vector3 top = root.TransformPoint(new Vector3(x - 0.2f, 0.7f + H - 0.2f, fz + 0.18f));
             Tube(a, mid, 0.05f, matCord); Tube(mid, top, 0.04f, matCord);
@@ -669,7 +813,7 @@ public class MyceliumProto : MonoBehaviour
             float a = i / 14f * Mathf.PI * 2;
             Vector3 pos = new Vector3(Mathf.Sin(a) * 52f, -2f, 2 + Mathf.Cos(a) * 58f);
             Blob("hill", pos, new Vector3(34, 15 + (i % 3) * 4, 30),
-                StdMat(null, new Color(0.3f, 0.42f, 0.3f)), 300 + i);
+                StdMat(null, new Color(0.26f, 0.31f, 0.28f)), 300 + i); // dead grey-green silhouettes in fog
         }
         // pine trees (some mat-choked: purple-tinted canopy)
         var treeSpots = new List<Vector3>();
@@ -688,12 +832,26 @@ public class MyceliumProto : MonoBehaviour
             float h = 2.2f + (float)rng.NextDouble() * 1.2f;
             Cyl("trunk", pos + Vector3.up * h * 0.5f, 0.22f, h, matTrunk);
             bool choked = ti % 3 == 0;
-            var canopyMat = choked ? matMat : matLeaf;
+            var canopyMat = choked ? matMat : matLeafDead;
+            // v2.1: canopy shrunk/offset/drained so it reads as dying
+            // foliage clumps, bare branches poking through (no shared rng)
             for (int layer = 0; layer < 3; layer++)
             {
-                float s = 3.4f - layer * 0.85f;
-                Blob("canopy", pos + Vector3.up * (h + 0.7f + layer * 1.05f),
-                    new Vector3(s, 2.1f, s), canopyMat, 900 + ti * 10 + layer);
+                float s = (3.4f - layer * 0.85f) * 0.72f;
+                Vector3 off = new Vector3(Mathf.Sin(ti * 2.3f + layer * 1.7f) * 0.38f, 0,
+                                          Mathf.Cos(ti * 1.9f + layer * 1.3f) * 0.38f);
+                Blob("canopy", pos + off + Vector3.up * (h + 0.55f + layer * 0.95f),
+                    new Vector3(s, 1.45f, s), canopyMat, 900 + ti * 10 + layer);
+            }
+            for (int bi = 0; bi < 5; bi++)
+            {
+                float ba = ti * 1.3f + bi * 1.26f;
+                Vector3 baseP = pos + Vector3.up * (h + 0.35f + 0.22f * bi);
+                Vector3 tip = baseP + new Vector3(Mathf.Cos(ba) * (1.5f + 0.3f * Mathf.Sin(ti + bi)),
+                                                  1.5f + 0.35f * Mathf.Cos(ti * 0.7f + bi),
+                                                  Mathf.Sin(ba) * (1.5f + 0.3f * Mathf.Cos(ti + bi)));
+                Tube(baseP, tip, 0.045f, matTrunk);
+                Tube(tip, tip + new Vector3(Mathf.Cos(ba + 0.8f) * 0.7f, 0.65f, Mathf.Sin(ba + 0.8f) * 0.7f), 0.026f, matTrunk);
             }
             if (Mathf.Abs(pos.x) < 11f)
                 colliders.Add(new Bounds(pos + Vector3.up * 1.5f, new Vector3(0.8f, 3f, 0.8f)));
@@ -715,9 +873,63 @@ public class MyceliumProto : MonoBehaviour
             Cyl("lampPost", new Vector3(sx, 1.6f, z), 0.09f, 3.2f, matWoodDark);
             Box("lampHead", new Vector3(sx, 3.35f, z), new Vector3(0.34f, 0.44f, 0.34f), matMetal);
             Blob("lampGlow", new Vector3(sx, 3.35f, z), Vector3.one * 0.24f,
-                FlatMat(new Color(0.45f, 0.4f, 0.55f), 0.2f, 0.25f), 55);
+                FlatMat(new Color(0.3f, 0.31f, 0.36f), 0.4f, 0.02f), 55);
             colliders.Add(new Bounds(new Vector3(sx, 1.5f, z), new Vector3(0.5f, 3f, 0.5f)));
         }
+        // v2 abandoned cart (street died mid-errand)
+        {
+            var cart = new GameObject("cart");
+            cart.transform.position = new Vector3(3.1f, 0.55f, -11.5f);
+            cart.transform.rotation = Quaternion.Euler(4f, 24f, 9f);
+            LBox(cart.transform, "cartBed", Vector3.zero, new Vector3(1.5f, 0.12f, 2.1f), matWood);
+            foreach (float sx2 in new[] { -0.72f, 0.72f })
+                LBox(cart.transform, "cartSide", new Vector3(sx2, 0.3f, 0), new Vector3(0.08f, 0.55f, 2.1f), matWoodDark);
+            foreach (float sx2 in new[] { -0.82f, 0.82f })
+            {
+                var wheel = Cyl("cartWheel", Vector3.zero, 0.52f, 0.09f, matWoodDark, cart.transform);
+                wheel.transform.localPosition = new Vector3(sx2, -0.35f, 0.55f);
+                wheel.transform.localRotation = Quaternion.Euler(0, 0, 90f);
+            }
+            LBox(cart.transform, "cartSack", new Vector3(0.1f, 0.42f, -0.4f), new Vector3(0.9f, 0.6f, 1.1f),
+                FlatMat(new Color(0.5f, 0.47f, 0.4f)));
+            colliders.Add(new Bounds(new Vector3(3.1f, 1f, -11.5f), new Vector3(2f, 2f, 2.4f)));
+        }
+        // v2 signpost near spawn: weathered direction boards
+        {
+            Cyl("signPost", new Vector3(2.6f, 1.3f, -21.5f), 0.07f, 2.6f, matWoodDark);
+            Box("signBoard", new Vector3(2.6f, 2.25f, -21.5f), new Vector3(1.5f, 0.3f, 0.06f), matWood, null, -18f);
+            Box("signBoard2", new Vector3(2.6f, 1.82f, -21.5f), new Vector3(1.3f, 0.28f, 0.06f), matWoodDark, null, 32f);
+            for (int gi = 0; gi < 5; gi++)
+                Box("signGlyph", new Vector3(2.6f, 2.25f, -21.5f) + Quaternion.Euler(0, -18f, 0) * new Vector3(-0.55f + gi * 0.27f, 0, 0.045f),
+                    new Vector3(0.16f, 0.18f, 0.02f), FlatMat(new Color(0.22f, 0.2f, 0.18f)), null, -18f);
+            colliders.Add(new Bounds(new Vector3(2.6f, 1.3f, -21.5f), new Vector3(0.5f, 2.6f, 0.5f)));
+        }
+        // v2 guide lamps (v2.1: cold + dim after a building is reclaimed)
+        foreach (float gz in new[] { -14f, -4f, 6f, 16f })
+        {
+            var gl = new GameObject("guideLamp");
+            gl.transform.position = new Vector3(gz == 6f ? -4.2f : 4.2f, 3.35f, gz);
+            Cyl("guidePost", new Vector3(gl.transform.position.x, 1.6f, gz), 0.08f, 3.2f, matWoodDark);
+            var light = gl.AddComponent<Light>();
+            light.type = LightType.Point; light.color = ColdWhite;
+            light.range = 7f; light.intensity = 0f;
+            guideLamps.Add(light);
+            var gm = FlatMat(new Color(0.3f, 0.28f, 0.34f), 0.2f, 0.1f);
+            guideLampMats.Add(gm);
+            Blob("guideGlow", gl.transform.position, Vector3.one * 0.26f, gm, 800 + (int)gz);
+        }
+        // v2 keepsakes: things residents left behind (walk close to pick up)
+        void Keepsake(Vector3 pos, string text, Color c)
+        {
+            var go = Blob("keepsake", pos, new Vector3(0.34f, 0.26f, 0.34f),
+                FlatMat(c, 0.35f, 0.22f), 900 + keepsakes.Count * 13);
+            keepsakes.Add(new Keepsake { go = go, text = text });
+        }
+        Keepsake(new Vector3(2.2f, 0.35f, -19.5f), "撿到一只木馬——漆都掉光了，主人應該很小", new Color(0.55f, 0.42f, 0.3f));
+        Keepsake(new Vector3(-3.4f, 0.35f, -6.5f), "撿到一本帳本——最後一頁寫著「菌毯又爬高了」", new Color(0.45f, 0.38f, 0.3f));
+        Keepsake(new Vector3(3.6f, 0.35f, 3.8f), "撿到一串鑰匙——每一把都生鏽了", new Color(0.6f, 0.58f, 0.5f));
+        Keepsake(new Vector3(-3.2f, 0.35f, 13.5f), "撿到一只空麵粉袋——水車停了很久了", new Color(0.68f, 0.64f, 0.55f));
+        Keepsake(new Vector3(1.8f, 0.35f, 23.5f), "撿到一封沒寄出的信——「等霧散了就回來」", new Color(0.78f, 0.75f, 0.68f));
         // decorative swallowed houses in the back (non-interactive, atmosphere)
         foreach (var (pos, rot) in new[] { (new Vector3(13f, 0, -18f), -90f), (new Vector3(-13.5f, 0, -4f), 90f), (new Vector3(13f, 0, 14f), -90f) })
         {
@@ -742,17 +954,100 @@ public class MyceliumProto : MonoBehaviour
             float s = 1.3f + (float)rng.NextDouble() * 1.1f;
             AddPatch(new Vector3(x, 0.16f, z), new Vector3(s, s * 0.32f, s * 0.8f), -1, null);
         }
+        // --- dead-town dressing (visual only: no colliders, no patches,
+        // deterministic placement so shared rng / state hash are untouched) ---
+        // v2.1: irregular puddles - noise-edged alpha texture, feathered rim
+        var puddleTex = new Texture2D(128, 128, TextureFormat.RGBA32, true);
+        for (int py = 0; py < 128; py++)
+            for (int px = 0; px < 128; px++)
+            {
+                float dx = px / 63.5f - 1f, dy = py / 63.5f - 1f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float edge = 0.52f + 0.48f * Fbm(dx * 1.9f + 3.1f, dy * 1.9f + 7.7f, 41);
+                float a = Mathf.Clamp01((edge - r) / 0.3f);
+                a = a * a * (3f - 2f * a); // smoothstep feather
+                float tone = 0.85f + 0.3f * Fbm(dx * 3f + 9f, dy * 3f + 1f, 42);
+                puddleTex.SetPixel(px, py, new Color(0.15f * tone, 0.18f * tone, 0.21f * tone, a * 0.92f));
+            }
+        puddleTex.Apply();
+        var puddleMat = new Material(Shader.Find("Standard"));
+        puddleMat.mainTexture = puddleTex;
+        puddleMat.color = Color.white;
+        puddleMat.SetFloat("_Glossiness", 0.95f);
+        puddleMat.SetFloat("_Mode", 3f); // transparent
+        puddleMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        puddleMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        puddleMat.SetInt("_ZWrite", 0);
+        puddleMat.DisableKeyword("_ALPHATEST_ON");
+        puddleMat.EnableKeyword("_ALPHABLEND_ON");
+        puddleMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        foreach (var pp in new[] { new Vector3(1.4f, 0.07f, -17f), new Vector3(-1.8f, 0.07f, -6f),
+                                   new Vector3(0.9f, 0.07f, 5f), new Vector3(-1.2f, 0.07f, 13f),
+                                   new Vector3(1.7f, 0.07f, 22f), new Vector3(-3.4f, 0.05f, -12f) })
+        {
+            float pr = 0.9f + 0.3f * Mathf.Abs(Mathf.Sin(pp.z));
+            var pud = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            pud.name = "puddle";
+            Destroy(pud.GetComponent<Collider>());
+            pud.transform.position = pp + Vector3.up * 0.012f;
+            pud.transform.rotation = Quaternion.Euler(0, pp.z * 37f, 0) * Quaternion.Euler(-90f, 0, 0);
+            pud.transform.localScale = new Vector3(pr * 2.3f, pr * 3.1f, 1f);
+            pud.GetComponent<Renderer>().material = puddleMat;
+        }
+        // bare dead trees along the street: trunk + recursive-ish branch tubes
+        foreach (var tp in new[] { new Vector3(-6.2f, 0, -20f), new Vector3(6.4f, 0, -9f),
+                                   new Vector3(-6.4f, 0, 9.5f), new Vector3(6.2f, 0, 19f),
+                                   new Vector3(-6.0f, 0, 26f) })
+        {
+            float th = 3.1f + 0.5f * Mathf.Abs(Mathf.Sin(tp.z * 1.7f));
+            Tube(tp, tp + new Vector3(0.25f, th, 0.1f), 0.17f, matTrunk);
+            for (int bi = 0; bi < 6; bi++)
+            {
+                float ba = bi * 1.13f + tp.z;
+                Vector3 baseP = tp + new Vector3(0.25f, th * (0.62f + 0.06f * bi), 0.1f);
+                Vector3 tip = baseP + new Vector3(Mathf.Cos(ba) * 1.5f, 1.15f, Mathf.Sin(ba) * 1.5f);
+                Tube(baseP, tip, 0.055f, matTrunk);
+                Tube(tip, tip + new Vector3(Mathf.Cos(ba + 0.7f) * 0.8f, 0.75f, Mathf.Sin(ba + 0.7f) * 0.8f), 0.03f, matTrunk);
+                Tube(tip, tip + new Vector3(Mathf.Cos(ba - 0.8f) * 0.7f, 0.6f, Mathf.Sin(ba - 0.8f) * 0.7f), 0.028f, matTrunk);
+            }
+            // a crow or two in the branches
+            Blob("treeCrow", tp + new Vector3(0.9f, th + 0.9f, 0.4f), new Vector3(0.2f, 0.28f, 0.38f),
+                 FlatMat(new Color(0.07f, 0.07f, 0.09f), 0.2f), 800 + (int)tp.z);
+        }
+        // abandoned clutter: barrels, crates, fallen planks, a handcart wheel
+        foreach (var cp2 in new[] { new Vector3(-3.9f, 0, -14.5f), new Vector3(4.0f, 0, 7.5f), new Vector3(-4.0f, 0, 20.5f) })
+        {
+            Cyl("barrel", cp2 + Vector3.up * 0.45f, 0.34f, 0.9f, matWoodDark);
+            Cyl("barrelBand", cp2 + Vector3.up * 0.68f, 0.355f, 0.07f, matMetal);
+            var crate = Box("crate", cp2 + new Vector3(0.85f, 0.32f, 0.3f), new Vector3(0.64f, 0.64f, 0.64f), matWood, null, cp2.z * 7f);
+            crate.transform.rotation = Quaternion.Euler(0, cp2.z * 7f, 4f);
+            var plank = Box("fallenPlank", cp2 + new Vector3(-0.4f, 0.06f, 1.1f), new Vector3(0.28f, 0.06f, 2.1f), matWoodDark, null, cp2.z * 11f);
+            plank.transform.rotation = Quaternion.Euler(2f, cp2.z * 11f, 0);
+        }
+        // low ground-mist banks drifting across the street
+        var mistGo = new GameObject("groundMist");
+        mistGo.transform.position = new Vector3(0, 0.55f, 2);
+        var mist = mistGo.AddComponent<ParticleSystem>();
+        var mm = mist.main;
+        mm.startLifetime = 14f; mm.startSpeed = 0.22f; mm.startSize = 5.5f;
+        mm.startColor = new Color(0.62f, 0.64f, 0.66f, 0.13f); mm.maxParticles = 90;
+        var me = mist.emission; me.rateOverTime = 5f;
+        var ms = mist.shape; ms.shapeType = ParticleSystemShapeType.Box; ms.scale = new Vector3(16, 0.7f, 54);
+        var mr = mist.GetComponent<ParticleSystemRenderer>();
+        mr.material = ParticleMat(new Color(0.62f, 0.64f, 0.66f, 0.13f));
+        mr.sortingOrder = 2;
+
         // spore motes drifting over the mat
         var sporeGo = new GameObject("spores");
         sporeGo.transform.position = new Vector3(0, 2.2f, 2);
         sporeFx = sporeGo.AddComponent<ParticleSystem>();
         var sm = sporeFx.main;
-        sm.startLifetime = 6f; sm.startSpeed = 0.12f; sm.startSize = 0.07f;
-        sm.startColor = new Color(0.8f, 0.7f, 0.95f, 0.75f); sm.maxParticles = 500;
-        var se = sporeFx.emission; se.rateOverTime = 26f;
+        sm.startLifetime = 9f; sm.startSpeed = 0.08f; sm.startSize = 0.06f;
+        sm.startColor = new Color(0.72f, 0.68f, 0.8f, 0.6f); sm.maxParticles = 700;
+        var se = sporeFx.emission; se.rateOverTime = 34f;
         var ss = sporeFx.shape; ss.shapeType = ParticleSystemShapeType.Box; ss.scale = new Vector3(18, 3.4f, 52);
         var sr = sporeFx.GetComponent<ParticleSystemRenderer>();
-        sr.material = ParticleMat(new Color(0.8f, 0.7f, 0.95f, 0.75f));
+        sr.material = ParticleMat(new Color(0.72f, 0.68f, 0.8f, 0.6f));
         // burst fx pool (scrape / wither / pop)
         var burstGo = new GameObject("burst");
         burstFx = burstGo.AddComponent<ParticleSystem>();
@@ -780,6 +1075,8 @@ public class MyceliumProto : MonoBehaviour
         if (camGo == null) { camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera"; camGo.AddComponent<Camera>(); camGo.AddComponent<AudioListener>(); }
         cam = camGo.GetComponent<Camera>();
         cam.nearClipPlane = 0.05f; cam.farClipPlane = 220f; cam.fieldOfView = 72f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.46f, 0.48f, 0.5f); // == fog colour
         player = new GameObject("Player").transform;
         player.position = new Vector3(0f, 1.7f, -24f); // open street, clear of all geometry
         yaw = 0f; pitch = -2f;
@@ -831,24 +1128,28 @@ public class MyceliumProto : MonoBehaviour
         startTime = Time.time;
         MakeMaterials();
         MakeAudio();
-        // dusk light: warm low sun vs purple-grey ambient = swallowed-town mood
+        // dead overcast (pingu direction: lifeless, drained): cold grey fog,
+        // flat diffuse light, no visible sun disc, low contrast. Reclaimed
+        // buildings get only a cold flicker that decays back to dead.
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = new Color(0.4f, 0.36f, 0.52f);
-        RenderSettings.fogDensity = 0.014f;
-        RenderSettings.ambientLight = new Color(0.34f, 0.32f, 0.46f);
+        RenderSettings.fogColor = new Color(0.46f, 0.48f, 0.5f);
+        RenderSettings.fogDensity = 0.026f; // v2 low visibility
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.34f, 0.36f, 0.4f); // v2 drained
+        QualitySettings.shadowDistance = 65f;
+        QualitySettings.shadowResolution = ShadowResolution.High;
+        QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
         var sunGo = new GameObject("Sun");
         var sun = sunGo.AddComponent<Light>();
         sun.type = LightType.Directional;
-        sun.color = new Color(1f, 0.72f, 0.5f); sun.intensity = 1.15f;
+        sun.color = new Color(0.78f, 0.81f, 0.85f); sun.intensity = 0.62f;
         sun.shadows = LightShadows.Soft;
-        sunGo.transform.rotation = Quaternion.Euler(24f, -38f, 0);
-        var sky = new Material(Shader.Find("Skybox/Procedural"));
-        sky.SetFloat("_SunSize", 0.035f);
-        sky.SetColor("_SkyTint", new Color(0.32f, 0.34f, 0.58f));
-        sky.SetColor("_GroundColor", new Color(0.36f, 0.33f, 0.4f));
-        sky.SetFloat("_Exposure", 0.78f);
-        RenderSettings.skybox = sky;
+        sun.shadowStrength = 0.5f; // overcast: shadows barely exist
+        sunGo.transform.rotation = Quaternion.Euler(52f, -38f, 0);
+        // flat dead sky: procedural skybox turns orange at this sun angle,
+        // so the camera clears to the fog colour itself (seamless murk).
+        RenderSettings.skybox = null;
 
         BuildEnvironment();
         var houseA = BuildHouse("HouseA", new Vector3(-8.6f, 0, -8f), 142f, false);
@@ -1221,6 +1522,50 @@ public class MyceliumProto : MonoBehaviour
         n.go.SetActive(false);
     }
 
+    // v2.1 cold completion light (id1508/1511): cold-white flicker that
+    // decays back to dead in ~4.6s. Settled: window emission 0.10, porch
+    // lamp 0.16 - reclaimed reads clean, not alive; settled scene is not
+    // brighter than uncleared (design target: <=+5% luminance).
+    static readonly Color ColdWhite = new Color(0.8f, 0.87f, 0.96f);
+    const float ColdSettledEmission = 0.1f, ColdPeakEmission = 1.15f;
+    const float ColdSettledLamp = 0.16f, ColdPeakLamp = 1.15f;
+    const float ColdDecaySec = 4.6f;
+    void ApplyColdLight(Building b, float level) // level 1=peak flicker, 0=settled dead
+    {
+        foreach (var wm in b.windowMats)
+        {
+            wm.color = new Color(0.3f, 0.34f, 0.4f); // dim cold glass, no warm tint
+            wm.EnableKeyword("_EMISSION");
+            wm.SetColor("_EmissionColor", ColdWhite *
+                Mathf.Lerp(ColdSettledEmission, ColdPeakEmission, level));
+        }
+        foreach (var l in b.lamps)
+        {
+            l.color = ColdWhite; l.range = 6.5f;
+            l.intensity = Mathf.Lerp(ColdSettledLamp, ColdPeakLamp, level);
+        }
+    }
+    void UpdateColdLights()
+    {
+        foreach (var b in buildings)
+        {
+            if (b.litAt < 0f) continue;
+            float e = Time.time - b.litAt;
+            if (e >= ColdDecaySec)
+            {
+                ApplyColdLight(b, 0f); b.litAt = -2f; // settled: back to dead
+                Debug.Log("[Mycelium] COLD-LIGHT settled building=" + b.name +
+                          " emission=" + ColdSettledEmission + " lamp=" + ColdSettledLamp);
+                continue;
+            }
+            float env = Mathf.Exp(-e * 0.85f);
+            float flick = Mathf.Clamp01(0.62f + 0.38f * Mathf.Sin(e * 43f) +
+                                        0.25f * Mathf.Sin(e * 17.3f + 1.7f));
+            if (Mathf.Sin(e * 9.1f + 0.6f) > 0.88f) flick *= 0.12f; // dropout stutter
+            ApplyColdLight(b, env * flick);
+        }
+    }
+
     void CheckBuilding(int idx)
     {
         if (idx < 0) return;
@@ -1232,13 +1577,11 @@ public class MyceliumProto : MonoBehaviour
         zoneOpenedTick[ZoneName(idx)] = tickCount;
         foreach (var p in b.patches) p.secured = true;
         StartGrace(idx);
-        foreach (var wm in b.windowMats)
-        {
-            wm.color = new Color(1f, 0.78f, 0.45f);
-            wm.EnableKeyword("_EMISSION");
-            wm.SetColor("_EmissionColor", new Color(1f, 0.62f, 0.28f) * 1.7f);
-        }
-        foreach (var l in b.lamps) l.intensity = 1.6f;
+        b.litAt = Time.time; // v2.1: cold flicker, decays to dead (UpdateColdLights)
+        ApplyColdLight(b, 1f);
+        Debug.Log("[Mycelium] COLD-LIGHT flicker-start building=" + b.name +
+                  " peakEmission=" + ColdPeakEmission + " settledEmission=" + ColdSettledEmission +
+                  " decaySec=" + ColdDecaySec);
         if (b.smoke != null) b.smoke.Play();
         if (b.silhouette != null)
         {
@@ -1257,6 +1600,20 @@ public class MyceliumProto : MonoBehaviour
         bool all = true;
         foreach (var bb in buildings) if (!bb.done) all = false;
         if (all) Toast("整座小鎮搶回來了！菌毯退散");
+        else
+        {
+            // guide lamps toward next target: v2.1 cold + dim, wayfinding only
+            for (int gi = 0; gi < guideLamps.Count; gi++)
+            {
+                guideLamps[gi].color = ColdWhite;
+                guideLamps[gi].range = 7f;
+                guideLamps[gi].intensity = 0.3f;
+                guideLampMats[gi].color = new Color(0.5f, 0.56f, 0.64f);
+                guideLampMats[gi].EnableKeyword("_EMISSION");
+                guideLampMats[gi].SetColor("_EmissionColor", ColdWhite * 0.3f);
+            }
+            Debug.Log("[Mycelium] GUIDE-LAMPS lit count=" + guideLamps.Count + " afterBuilding=" + idx);
+        }
     }
 
     // One spread attempt at (x,z). Hard rule: never spawn onto a
@@ -1367,6 +1724,7 @@ public class MyceliumProto : MonoBehaviour
     {
         tickCount++;
         float dt = Time.deltaTime;
+        UpdateColdLights(); // v2.1 flicker decay runs regardless of input state
         fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / Mathf.Max(dt, 0.0001f), 0.06f);
         if (Input.GetKeyDown(KeyCode.F11))
             Screen.fullScreen = !Screen.fullScreen;
@@ -1510,6 +1868,27 @@ public class MyceliumProto : MonoBehaviour
             if (d.life <= 0f) { Destroy(d.go); debris.RemoveAt(i); }
         }
         CheckZoneEnter();
+        // v2 keepsake pickup (environmental story; no automation)
+        foreach (var k in keepsakes)
+        {
+            if (k.taken) continue;
+            k.go.transform.Rotate(Vector3.up, dt * 40f);
+            if (Vector3.Distance(player.position, k.go.transform.position) < 1.5f)
+            {
+                k.taken = true; keepsakesFound++;
+                k.go.SetActive(false);
+                Toast(k.text + "（遺留物 " + keepsakesFound + "/" + keepsakes.Count + "）");
+                Play(clipPop, 0.7f, 0.85f);
+                Debug.Log("[Mycelium] KEEPSAKE found=" + keepsakesFound + "/" + keepsakes.Count);
+            }
+        }
+        // v2 distant mat breathing pulse (shared deco material emission)
+        if (matMat != null)
+        {
+            matMat.EnableKeyword("_EMISSION");
+            float pulse = 0.05f + 0.045f * (0.5f + 0.5f * Mathf.Sin(Time.time * 1.7f));
+            matMat.SetColor("_EmissionColor", new Color(0.42f, 0.34f, 0.6f) * pulse);
+        }
         SpreadTick(dt);
         // tool viewmodel animation
         float stroke = (scrapeTarget != null || sawTarget != null)
@@ -1525,16 +1904,35 @@ public class MyceliumProto : MonoBehaviour
         Play(clipPop, 0.35f, t == 0 ? 1.2f : 0.8f);
     }
 
+    Texture2D vignetteTex;
+    Texture2D VignetteTex()
+    {
+        if (vignetteTex != null) return vignetteTex;
+        int w = 256, h = 144;
+        vignetteTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float dx = (x / (float)w - 0.5f) * 2f, dy = (y / (float)h - 0.5f) * 2f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01((d - 0.72f) / 0.75f);
+                vignetteTex.SetPixel(x, y, new Color(0.03f, 0.035f, 0.045f, a * a * 0.62f));
+            }
+        vignetteTex.Apply();
+        return vignetteTex;
+    }
+
     // ---------- HUD ----------
     void OnGUI()
     {
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), VignetteTex());
         var title = new GUIStyle(GUI.skin.label) { fontSize = 21, fontStyle = FontStyle.Bold };
         title.normal.textColor = Color.white;
         var body = new GUIStyle(GUI.skin.label) { fontSize = 16 };
         body.normal.textColor = new Color(0.94f, 0.93f, 0.97f);
         var small = new GUIStyle(GUI.skin.label) { fontSize = 14 };
         small.normal.textColor = new Color(0.85f, 0.84f, 0.9f);
-        GUI.color = new Color(0.08f, 0.07f, 0.13f, 0.72f);
+        GUI.color = new Color(0.05f, 0.055f, 0.065f, 0.74f);
         GUI.Box(new Rect(14, 14, 452, 146), "");
         GUI.color = Color.white;
         GUI.Label(new Rect(28, 22, 410, 30), "菌毯小鎮", title);
@@ -1548,10 +1946,11 @@ public class MyceliumProto : MonoBehaviour
             GUI.Label(new Rect(28, 56 + i * 24, 410, 24),
                 (b.done ? "✓ " : "・") + labels[i] + (b.done ? " 已搶回" : " 菌毯剩 " + left + " 片"), body);
         }
+        GUI.Label(new Rect(300, 22, 160, 24), "遺留物 " + keepsakesFound + "/" + keepsakes.Count, small);
         GUI.Label(new Rect(28, 130, 700, 24),
             "WASD 移動・滑鼠看・按住左鍵/E 刮或鋸・1 刮刀 2 鋸子・F11 全螢幕・R 重置", small);
         // tool indicator
-        GUI.color = new Color(0.08f, 0.07f, 0.13f, 0.72f);
+        GUI.color = new Color(0.05f, 0.055f, 0.065f, 0.74f);
         GUI.Box(new Rect(Screen.width - 196, Screen.height - 64, 182, 50), "");
         GUI.color = Color.white;
         GUI.Label(new Rect(Screen.width - 182, Screen.height - 52, 170, 30),
@@ -1594,7 +1993,7 @@ public class MyceliumProto : MonoBehaviour
             GUI.Box(new Rect(Screen.width / 2 - 330, Screen.height / 2 - 40, 660, 118), "");
             GUI.color = Color.white;
             GUI.Label(new Rect(Screen.width / 2 - 330, Screen.height / 2 - 28, 660, 40),
-                "菌毯吞了小鎮——刮掉菌毯、鋸斷節點，一棟一棟搶回來", center);
+                "霧裡的小鎮死了——刮掉菌毯、鋸斷節點，一棟一棟把燈點回來", center);
             GUI.Label(new Rect(Screen.width / 2 - 330, Screen.height / 2 + 18, 660, 34),
                 "點擊畫面開始・刮刀刮菌毯・鋸子切節點整片枯萎", body);
         }
@@ -1603,7 +2002,8 @@ public class MyceliumProto : MonoBehaviour
     // ---------- selftest: real player path evidence ----------
     IEnumerator SelftestRun()
     {
-        string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../../../evidence"));
+        string dir = System.Environment.GetEnvironmentVariable("MYCELIUM_EVIDENCE_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../../../evidence"));
         System.IO.Directory.CreateDirectory(dir);
         IEnumerator Shot(string name)
         {
@@ -1717,6 +2117,8 @@ public class MyceliumProto : MonoBehaviour
             AimAt(buildings[0].center + Vector3.up * 2.2f);
             yield return new WaitForSeconds(0.3f);
             yield return Shot("05-house-lit");
+            yield return new WaitForSeconds(4.2f); // v2.1: cold light settled back to dead
+            yield return Shot("05b-house-settled");
             // mill: cut node + finish, wheel turns
             player.position = new Vector3(-0.5f, 1.7f, 10.5f);
             AimAt(buildings[2].center + Vector3.up * 2.4f);
