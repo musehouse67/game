@@ -173,3 +173,14 @@ r10 逐幀圖在 VM 無法擷取（Windows zip），不宣稱已做視覺 A/B �
   掩蓋；守恆逐列 CONSERVATION-OK/FAIL 對 1.000L tol floor 判讀。
 - session 時間戳（牆鐘）＋monoTime/frameCount；F9 開/關窗幀排除（c8dac6c
   已有，run8 selftest 驗證 frames 為入列幀）。
+- run8 build 身分（evidence commit 補記，zip 內 README 為 build 當下版）：
+  sourceCommit=6e7112c4940d618c59f76bac2db0fa3bb33b2d10（本地 commit；同內容
+  推上 PR #16 為 prHeadAtBuild=7ea862b86accc7b13ee85c58415792613a3da371，
+  build 前已在 PR），snow-prototype-windows-run8.zip sha256=
+  7703f6eb0a1c1c4ba6d4928b5fe925ea1c05d425197e77f54a77c867aede33f0
+  （28522496 bytes）。evidence/run8 由同一 source 的 LinuxDev player 產出
+  （-buildCommit/-zipSha256/-zipFile 皆全值，見 evidence.txt 檔頭與
+  f9selftest.log session 行）。本 evidence commit 只加 evidence/run8 與
+  本段 README，不動 shipped source。chunkSplit 16/17、gate NOT MET
+  （seed=24757 ratio=0.18），守恆 17 列 0 FAIL；GC 實機/Windows/RTX 4060/
+  聲音仍未驗，待 pingu 實機 Player.log。
