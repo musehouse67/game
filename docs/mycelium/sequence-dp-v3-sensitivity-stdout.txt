@@ -1,0 +1,60 @@
+=== baseline start_budget=100 exp=2 ===
+after Z1: 52 states, max saved so far 7
+after Z2: 585 states, max saved so far 12
+after Z3: 2834 states, max saved so far 18
+after Z4: 6663 states, max saved so far 25
+after Z5: 14664 states, max saved so far 33
+cleared=1 max_saved=33/36 end_budget_after_final=1690 end_lime=8 tier=0 final_charge=0 total_penalty=150 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'seal', 0, 0, 0, 0, 0), (4, 'seal', 0, 0, 0, 0, 0), (5, 'seal', 0, 0, 0, 0, 150)]
+cleared=2 max_saved=32/36 end_budget_after_final=1460 end_lime=22 tier=1 final_charge=150 total_penalty=150 path=[(1, 'clear', 3, 0, 3, 0, 0), (2, 'clear', 3, 4, 3, 1, 0), (3, 'seal', 0, 0, 0, 1, 0), (4, 'seal', 0, 0, 0, 1, 0), (5, 'seal', 0, 0, 0, 1, 0)]
+cleared=3 max_saved=32/36 end_budget_after_final=1135 end_lime=40 tier=2 final_charge=0 total_penalty=0 path=[(1, 'clear', 3, 0, 3, 0, 0), (2, 'seal', 0, 0, 0, 0, 0), (3, 'clear', 4, 3, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'seal', 0, 0, 0, 2, 0)]
+cleared=4 max_saved=31/36 end_budget_after_final=1060 end_lime=40 tier=2 final_charge=0 total_penalty=0 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 1, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+cleared=5 max_saved=29/36 end_budget_after_final=1060 end_lime=46 tier=2 final_charge=0 total_penalty=0 path=[(1, 'clear', 2, 0, 2, 0, 0), (2, 'clear', 4, 1, 4, 1, 0), (3, 'clear', 2, 5, 2, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+global max 33
+=== start0 start_budget=0 exp=2 ===
+after Z1: 4 states, max saved so far 7
+after Z2: 297 states, max saved so far 11
+after Z3: 2390 states, max saved so far 18
+after Z4: 6593 states, max saved so far 25
+after Z5: 14598 states, max saved so far 33
+cleared=1 max_saved=33/36 end_budget_after_final=1590 end_lime=8 tier=0 final_charge=0 total_penalty=150 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'seal', 0, 0, 0, 0, 0), (4, 'seal', 0, 0, 0, 0, 0), (5, 'seal', 0, 0, 0, 0, 150)]
+cleared=2 max_saved=32/36 end_budget_after_final=1330 end_lime=34 tier=1 final_charge=150 total_penalty=150 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 2, 4, 1, 0), (4, 'seal', 0, 0, 0, 1, 0), (5, 'seal', 0, 0, 0, 1, 0)]
+cleared=3 max_saved=32/36 end_budget_after_final=1020 end_lime=44 tier=2 final_charge=0 total_penalty=0 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 2, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'seal', 0, 0, 0, 2, 0)]
+cleared=4 max_saved=31/36 end_budget_after_final=960 end_lime=40 tier=2 final_charge=0 total_penalty=0 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 1, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+cleared=5 max_saved=29/36 end_budget_after_final=960 end_lime=42 tier=2 final_charge=0 total_penalty=0 path=[(1, 'clear', 0, 0, 0, 0, 0), (2, 'clear', 4, 3, 4, 1, 0), (3, 'clear', 4, 3, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+global max 33
+=== start-150 start_budget=-150 exp=2 ===
+after Z1: 4 states, max saved so far 7
+after Z2: 238 states, max saved so far 11
+after Z3: 1681 states, max saved so far 18
+after Z4: 6382 states, max saved so far 25
+after Z5: 14250 states, max saved so far 33
+cleared=1 max_saved=33/36 end_budget_after_final=1440 end_lime=8 tier=0 final_charge=0 total_penalty=150 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'seal', 0, 0, 0, 0, 0), (4, 'seal', 0, 0, 0, 0, 0), (5, 'seal', 0, 0, 0, 0, 150)]
+cleared=2 max_saved=32/36 end_budget_after_final=1180 end_lime=34 tier=1 final_charge=150 total_penalty=150 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 2, 4, 1, 0), (4, 'seal', 0, 0, 0, 1, 0), (5, 'seal', 0, 0, 0, 1, 0)]
+cleared=3 max_saved=32/36 end_budget_after_final=870 end_lime=40 tier=2 final_charge=0 total_penalty=0 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 2, 4, 1, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'seal', 0, 0, 0, 2, 0)]
+cleared=4 max_saved=31/36 end_budget_after_final=810 end_lime=38 tier=2 final_charge=0 total_penalty=0 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 1, 4, 1, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+cleared=5 max_saved=28/36 end_budget_after_final=810 end_lime=44 tier=2 final_charge=0 total_penalty=0 path=[(1, 'clear', 0, 0, 0, 0, 0), (2, 'clear', 4, 2, 4, 0, 0), (3, 'clear', 4, 3, 4, 1, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+global max 33
+=== exp0 start_budget=100 exp=0 ===
+after Z1: 40 states, max saved so far 7
+after Z2: 375 states, max saved so far 12
+after Z3: 1717 states, max saved so far 18
+after Z4: 3938 states, max saved so far 25
+after Z5: 8594 states, max saved so far 33
+cleared=1 max_saved=33/36 end_budget_after_final=1690 end_lime=8 tier=0 final_charge=0 total_penalty=150 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'seal', 0, 0, 0, 0, 0), (4, 'seal', 0, 0, 0, 0, 0), (5, 'seal', 0, 0, 0, 0, 150)]
+cleared=2 max_saved=32/36 end_budget_after_final=1460 end_lime=22 tier=1 final_charge=150 total_penalty=150 path=[(1, 'clear', 3, 0, 3, 0, 0), (2, 'clear', 3, 4, 3, 1, 0), (3, 'seal', 0, 0, 0, 1, 0), (4, 'seal', 0, 0, 0, 1, 0), (5, 'seal', 0, 0, 0, 1, 0)]
+cleared=3 max_saved=32/36 end_budget_after_final=1135 end_lime=40 tier=2 final_charge=0 total_penalty=0 path=[(1, 'clear', 3, 0, 3, 0, 0), (2, 'seal', 0, 0, 0, 0, 0), (3, 'clear', 4, 3, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'seal', 0, 0, 0, 2, 0)]
+cleared=4 max_saved=31/36 end_budget_after_final=1060 end_lime=40 tier=2 final_charge=0 total_penalty=0 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 1, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+cleared=5 max_saved=29/36 end_budget_after_final=1060 end_lime=46 tier=2 final_charge=0 total_penalty=0 path=[(1, 'clear', 2, 0, 2, 0, 0), (2, 'clear', 4, 1, 4, 1, 0), (3, 'clear', 2, 5, 2, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+global max 33
+=== exp1 start_budget=100 exp=1 ===
+after Z1: 52 states, max saved so far 7
+after Z2: 585 states, max saved so far 12
+after Z3: 2834 states, max saved so far 18
+after Z4: 6663 states, max saved so far 25
+after Z5: 14664 states, max saved so far 33
+cleared=1 max_saved=33/36 end_budget_after_final=1690 end_lime=8 tier=0 final_charge=0 total_penalty=150 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'seal', 0, 0, 0, 0, 0), (4, 'seal', 0, 0, 0, 0, 0), (5, 'seal', 0, 0, 0, 0, 150)]
+cleared=2 max_saved=32/36 end_budget_after_final=1460 end_lime=22 tier=1 final_charge=150 total_penalty=150 path=[(1, 'clear', 3, 0, 3, 0, 0), (2, 'clear', 3, 4, 3, 1, 0), (3, 'seal', 0, 0, 0, 1, 0), (4, 'seal', 0, 0, 0, 1, 0), (5, 'seal', 0, 0, 0, 1, 0)]
+cleared=3 max_saved=32/36 end_budget_after_final=1135 end_lime=40 tier=2 final_charge=0 total_penalty=0 path=[(1, 'clear', 3, 0, 3, 0, 0), (2, 'seal', 0, 0, 0, 0, 0), (3, 'clear', 4, 3, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'seal', 0, 0, 0, 2, 0)]
+cleared=4 max_saved=31/36 end_budget_after_final=1060 end_lime=40 tier=2 final_charge=0 total_penalty=0 path=[(1, 'seal', 0, 0, 0, 0, 0), (2, 'clear', 4, 0, 4, 0, 0), (3, 'clear', 4, 1, 4, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+cleared=5 max_saved=29/36 end_budget_after_final=1060 end_lime=46 tier=2 final_charge=0 total_penalty=0 path=[(1, 'clear', 2, 0, 2, 0, 0), (2, 'clear', 4, 1, 4, 1, 0), (3, 'clear', 2, 5, 2, 2, 0), (4, 'clear', 4, 3, 4, 2, 0), (5, 'clear', 4, 4, 4, 2, 0)]
+global max 33
