@@ -71,3 +71,31 @@ Windows .exe not run on Windows (built on Linux VM); FPS on RTX 4060
 not measured for this build (previous sample was 60); sound sync
 <=80ms is by construction (same-frame trigger) + sync marker, not
 measured on device; peel feel is pingu's call.
+
+EVIDENCE SUPPLEMENT (2026-12-27, roundtable id1900 red Onkey return 1-6)
+This section is appended to the REPO copy only; the BUILD-INFO inside
+the delivered zip is unchanged and the zip hash is unchanged
+(sha256 04a8016dba3611b19f0df3177276de1ce99a673bc1c9f61d73ff79c0ebe47f95,
+85,754,195 bytes). Full disposition:
+mycelium-contact-v2/evidence-contact-v2/README-evidence-supplement.md
+and docs/contact-v2-declaration-rev2.txt (decl-2, corrections trace).
+- A/P quality warning quota: FAIL (mid 8/25, thick 7/27, quota 6;
+  thin 5/24 pass, death 0). "Disclosed, not hidden" is retracted as
+  a pass framing; per declaration CELL consequence this cell fails.
+- Five thresholds: front-blade <=10cm contact-frame ratio,
+  off-surface zero displacement, pop-visual break ms, and direct
+  1m strip seconds are INCONCLUSIVE (no such measurements in log);
+  release density recomputed 11.55 per 10s contact time.
+- Attribution cell INCONCLUSIVE: noiseFloor hardcoded without
+  negative-control measurement, per-window list never logged,
+  far ratio 0 is construction (farFrac hardcoded), not segmentation.
+- Soft histogram >0.30 bin (9 pieces) is raw float epsilon over
+  0.300000 printed F3 as 0.300; bladeNeverOutOfBand retracted.
+- Param binding: paramTableSha256=
+  4216f1516239940a7c8fd38bd0b216af9acdfce63f17977f66f9591ce10816dc
+  lockTime=2026-12-26T22:05:53+08:00
+  lockedSubsetSha256=
+  d0da744c380112d082d7089be1faf15d85242bffb5ec7c1665920d9a2bb607d3
+  locked: spreadIntervalSec=45 spreadGrowPerMin=0.06 spreadCap=14
+  spreadGraceSec=60 epsilonPatches=2 scrapeDps=0.85 sawSeconds=1.4
+  reachMeters=3.2 (param-table.txt in evidence-contact-v2/).

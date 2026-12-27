@@ -1,0 +1,49 @@
+DECLARATION contact-v2 version=contact-v2-decl-1 build=see-build-info
+speeds bladeNominal=0.250 band=0.200-0.300 fibreBaseline=true inputNominal=0.500 newColumn=true frontCap=0.300 fixed=true
+arithmetic 1mNominal=4.0s threeZone=0.5/0.30+0.4/0.25+0.1/0.156=3.9s/m softTheoretical=0.417 capped=0.300 anchorExpected=0.156 band=0.130-0.190
+lags inputToBladeMs=30-60 bladeToFrontCm=4-7 hardCapCm=10 releaseRetractSec=0.1
+saturation excessInput->lagTension offsetCapCm=3 thenDiscard bladeNeverOutOfBand=true
+pieceRule piece=one-tear-cycle-segment crossZone=patch-single-zone-premarked zoneAttribution=premarked-not-speed-derived
+zones soft=0.6x wet pale fibre=1.0x anchor=1.6x dry-dark nearNode areaRatioTarget=5:4:1
+zoneArea soft share=0.491
+zoneArea fibre share=0.404
+zoneArea anchor share=0.105
+ROW pooled nTotal=76 nJudged=76 nInBand=61 inBandRatio=0.803 pooled-report-only untruncP50=0.273 untruncP90=0.300 judgedP90=0.300 contactDurSec=65.80 bladePathM=17.214 discarded=0 reasons=none inBandQualityN=61
+ROW soft nTotal=38 nJudged=38 nInBand=29 inBandRatio=0.763 floor>=0.70 untruncP50=0.298 untruncP90=0.300 judgedP90=0.300 contactDurSec=29.77 bladePathM=8.833 discarded=0 reasons=none inBandQualityN=29
+ROW fibre nTotal=32 nJudged=32 nInBand=32 inBandRatio=1.000 floor>=0.80 untruncP50=0.248 untruncP90=0.251 judgedP90=0.251 contactDurSec=30.08 bladePathM=7.454 discarded=0 reasons=none inBandQualityN=32
+ROW anchor nTotal=6 nJudged=6 nInBand=6 inBandRatio=1.000 floor>=0.70 untruncP50=0.156 untruncP90=0.158 judgedP90=0.158 contactDurSec=5.95 bladePathM=0.927 discarded=0 reasons=none inBandQualityN=6
+consequence untruncatedP90All=0.300 limit<=0.330 pass=True
+input nominal=0.500 actualP90=0.564 saturationDiscardM=5.582 saturationDiscardRatio=0.159
+lagRows inputToBladeMs p50=46.898 p90=55.150 target=30-60
+lagRows bladeToFrontCm p50=6.626 p90=6.987 target=4-7 hardCap=10
+capHit definition bladeSpeed>=0.300-eps eps=0.005 logResolution=0.001 independentCount=true
+capHitHist bin=<0.20 count=0 durationSec=0.00
+capHitHist bin=0.20-<0.25 count=0 durationSec=0.00
+capHitHist bin=0.25-<0.29 count=0 durationSec=0.00
+capHitHist bin=0.29-<0.295 count=18 durationSec=17.17
+capHitHist bin=capHit count=11 durationSec=6.80
+capHitHist bin=>0.30-0.33 count=9 durationSec=5.80
+capHitHist bin=>0.33 count=0 durationSec=0.00
+capHit softInBandInclCap=0.763 softInBandExclCapDiagnostic=0.474 capHitCountShare=0.526 capHitDurationShare=0.423
+capHit softUntrunc p50=0.298 p90=0.300 p95=0.300 max=0.300 note=p90-at-cap-is-truncation-not-control-evidence
+capHit softOver033 count=0 none
+capHit demandSide softInputP50=0.535 softInputP90=0.565 saturationDiscardRatio=0.348 inputLagMsP90=55.337 frontLagCmP90=6.990
+capHit judgement capDuration<=50% soft-judged-normally
+attribution windowMs=100 farThresholdCm=15 limit<=0.05 noiseFloorM2=0.00002 minDenominatorM2=0.00120 noiseRule minDenom>=20xNoise=True typicalWindowM2=0.00675 minDenom<=25pctTypical=True
+attribution windows=703 inconclusiveWindows=15 inconclusiveShare=0.021 limit<=0.20 inconclusiveAreaShare=0.000 limit<=0.10 areaWeightedFarRatio=0.000 perWindowP90=0.000 perWindowMax=0.000
+quality layer=thin attempts=24 judged=24 discardRatio=0.000 limit<=0.25 warning=5 warningQuota=floor(n/4)=6 death=0 deathQuota=0 aMedian=0.333 pMedian=0.633 pMedianLimit>=0.300
+quality layer=mid attempts=25 judged=25 discardRatio=0.000 limit<=0.25 warning=8 warningQuota=floor(n/4)=6 death=0 deathQuota=0 aMedian=0.333 pMedian=0.633 pMedianLimit>=0.300
+quality layer=thick attempts=27 judged=27 discardRatio=0.000 limit<=0.25 warning=7 warningQuota=floor(n/4)=6 death=0 deathQuota=0 aMedian=0.317 pMedian=0.633 pMedianLimit>=0.300
+bridge frontLenDef=total-active-front-incl-no-filament frontLenM=0.380 tickTotal=3554 tickHit=2643 existenceRatio=0.744 bridgeSec=44.05 totalSec=59.23 densityRule nBridge>=3 and >=10/m
+component splitRule gap<2cm+timeOverlap spanCapM=0.5 areaTolerance=0.05 singleComponentPerTile=true areaDiff=0.000 tDetachSeparable=per-component-log
+throughput wallSec=14.03 residualPct=0.00 limit45s residualLimit<=2 sameNominalBladeSpeed=true
+rerun instrumentFaultMax=1 implementationFail=no-rerun-same-build
+CELL t_detach-separability orig=per-component-log assumed05=no disposition=still-applies new=unchanged evidence=PIECE-log consequence=missing=inconclusive
+CELL throughput orig=45s-fixed-workload assumed05=yes disposition=recalculated new=blade0.250-frontCap0.300-wallclock evidence=throughput-row consequence=fail-if-over45-or-residual>2
+CELL front_len orig=total-front-incl-bare assumed05=no disposition=still-applies new=0.380m-band evidence=bridge-row consequence=missing=inconclusive
+CELL discard-ratio orig=pooled+per-layer<=0.25 assumed05=yes disposition=recalculated new=zone-floors-fibre0.80-soft0.70-anchor0.70-pooled-report evidence=ROW-lines consequence=over=invalid-batch
+CELL p90 orig=contact-p90>1.5x-nominal-discard assumed05=yes disposition=recalculated new=zone-nominal-soft0.300-fibre0.250-anchor0.156 plus-untruncP90<=0.330 evidence=ROW+consequence consequence=discard-counts-in-denominator
+CELL quality-sample-duration orig=6-attempts-per-thickness-layer assumed05=yes disposition=recalculated new=A/P-at-blade0.250 evidence=quality-rows consequence=warning-quota-or-death=fail
+CELL nominal-blade-speed orig=0.500-blade assumed05=yes disposition=invalid-replaced new=0.250-band0.200-0.300 input0.500-new-column evidence=speeds-line consequence=old-0.5-not-redefined
+badSample predeclaredExpectedFail=distance,offSurfaceFreeze,attribution rhythmCellsMayPass=true manualAnnotationByRed=true
+overlay selfEvidenceOnly=true scaleRef=blade0.27m+ruler0.10m fixedCloseup=true pixelRecheckDeviation>0.20=inconclusive syncMarker=flash+click deductPipelineOffset=true popSyncLimitMs=80
