@@ -1,0 +1,10 @@
+菌毯小鎮 freehand-v3 BUILD-INFO
+buildTime=2026-12-27 22:02 Asia/Taipei
+unityVersion=6000.7.1f1 LTS
+branch=feat/fatmonkey-mycelium-freehand-v3 (not merged to main)
+basis=contact-v2 verdict 2026-12-27 21:29 + Peel the Earth demo reference 21:35
+predeclaration=evidence-freehand-v3/predeclaration-freehand-v3.txt (written before evidence run; id1971 trial amendment appended)
+shaderNote=MyceliumLayer.shader is the depth-field version (_DepthTex/_BladeUV/_BladeOn, no _DepthMode uniform); FreehandV3.cs uniform-aligned and verified by grep + build (collision with parallel builder resolved, contact-v2 backup in .freehand-v3-backup/)
+assets=all CC0 Poly Haven (see asset-manifest.txt; leather=brown_leather, cloth=denim_fabric_04 added v3, md5 verified) + self-made procedural geometry/sound; paid assets none; texture originals not in repo, manifest records sources
+selftest=Linux scripted human path PASS anchors: scrub H/V/diag/reverse depth decreasing; cancel depthDelta=0; pass floor hit 0.342<=0.35 third pass no raise; dwell centre clean 1.350s vs prediction 1.33s; idle depthDelta=0; saw grid 28/28 expected; saw 6 strokes cut node; upgrades dull->li (node) -> feng trial (building 80%) -> feng formal (trial snapshot 0.008 +15.0pp); area 0->1.910/5.698 m2; R + second R stateHashEqualsInitial=True
+unverified=Windows exe not run on Windows device; RTX 4060 FPS not measured (cloud VM no GPU, software rendering); sound sync not device-measured; arm grip closeup sleeve still cone-like at ground angle, saw kerf partly occluded by shutter/cords in evidence shot; grass/fibre density improved but still below Peel the Earth reference
