@@ -1,8 +1,11 @@
 PREDECLARATION TEMPLATE 菌毯小鎮 freehand 下一批
 （證據 run 之前填完並凍結；填完後參數不得改。底版＝圓桌 id2037
 鎖表原文，id2042 不另立版、不雙讀（id2044/id2046）；四洞細則照
-id2045 完整版，補充照 id2050、id2054、id2056。本模板不宣稱
-pass；整體 inconclusive，直到證據 run 後逐 cell 核。）
+id2045 完整版，補充照 id2050、id2054、id2056，第二批定案照
+id2057–id2064 併入，其中 id2063/id2064 為準：與先前寫法牴觸
+處一律以 id2063/id2064 取代（id2059-1、inert 豁免、舊裸格式
+hash 三項舊寫法均已撤回，本模板不得再以舊寫法判讀）。本模板
+不宣稱 pass；整體 inconclusive，直到證據 run 後逐 cell 核。）
 填寫規則：標「跑前填實值」的欄位，跑前必須填入實值與出處；
 未填、填不齊，該欄對應 cell 直接 inconclusive，不事後補判、
 不編數值（id2037 末段、id2040）。未預宣告齊項目清單見文末。
@@ -105,7 +108,8 @@ completionGate：完成另須原區 ≥80% 清淨，
   門檻＝ceil(0.8×N_used) 格。
 zoneRule：未解鎖區格排除池外；已解鎖他區池格雙計
   （信用＋該區進度），逐格 log 區 id。
-saveLoad：存讀原樣恢復、集合 hash 相等。
+saveLoad：存讀原樣恢復、集合 hash 相等（hash 格式照欄2
+  setHashRule，不得混用其他格式）。
 logExtra：分報不重複信用格數/信用事件數、再弄髒格數、
   完成當下仍 ≤0.05 格數、d0/required 與集合/required
   分層（補池/零餘裕/整 S0 不混判）（id2037 §4）。
@@ -115,12 +119,35 @@ N_total 與不可達排除清單：跑前填實值，未填試用增量 cell
 [鎖表欄2 BFS/R 上限，含跨 patch 遮擋]（id2037 §2＋§5；
 出處 id1983/1989/1991/2001/2005/2009，遮擋 id2012/2015/
 2017/2019/2021/2022；布林式與細則 id2045 §1/§2、id2050
-§1/§2、id2054 §1/§2/§3、id2056）
+§1/§2、id2054 §1/§2/§3、id2056；第二批定案 id2057–id2064，
+牴觸處以 id2063/id2064 為準）
 nodeEligible：節點 eligible＝manifest 可刮格、非不可達排除、
   非未解鎖區。BFS 可穿過 eligible 的乾淨/髒格；延伸池候選
   另須快照深度 >0.05。不可達清單+hash 入 manifest。
 gridStep：4 鄰無對角、步距 1 格＝0.05m；種子＝原區全部
-  可刮格距離 0，log 種子 hash。
+  可刮格距離 0，log 種子集合 hash（格式照 setHashRule）。
+candidateEdgeUniverse（id2063/id2064，取代先前寫法）：候選邊
+  宇宙在 BFS 之前先錨定——先 materialize 全部相異 eligible
+  格無序對中 centre dist3D ≤0.075m（含等號、centre 取
+  manifest）者為候選格對宇宙，逐對以 id2045 布林式判一次
+  並快取結果；BFS/Dijkstra 只取此子圖的 frontier/邊，
+  不得在走訪時重判布林式、不得臨時新增宇宙外格對。
+  預宣告須錨定：manifest hash、eligible 集合 hash（格式照
+  setHashRule）、以及候選邊宇宙產生規則原文（逐字寫入
+  預宣告，不得只引節號）。log 對帳三數：|eligible|、
+  |候選格對|、|合格邊|（布林式判真者）；且合格邊 ⊆ 候選
+  格對宇宙、BFS 實際走邊 ⊆ 合格邊，任一包含關係不成立
+  或三數對不上，池重現 inconclusive。
+setHashRule（id2063/id2064，統一長度前綴，不得混用）：
+  單一 id 集合（seed/pool/eligible 及其他 cell_id 集合）：
+  cell_id bytewise 排序、每行 len:id（len＝UTF-8 byte
+  長）、LF 連接＋尾 LF，取 sha256。邊集與相鄰表（及同類
+  無序對集合）：每行 len(A):A|len(B):B（len 同為 UTF-8
+  byte 長，A<B bytewise），取代舊裸格式寫法；兩種格式
+  不得混用、不得以舊格式 hash 對帳。id 禁空、禁首尾
+  空白；集合內重複 id/重複對為 invalid，不去重掩蓋。
+  排序一律 bytewise、LF 含尾 LF；空集合 count=0、
+  hash＝空字串 sha256，明列不得省略。
 edgeBoolean：兩 eligible 格 A、B 為邊，若且唯若
   dist3D(centreA,centreB) ≤ 0.075m AND NOT occluded(A,B) AND
   [ (surface_idA = surface_idB AND |yA−yB| ≤ 0.06m) OR
@@ -137,30 +164,68 @@ normalScope：法線夾角 ≤60° 只管跨 patch、同 surface 豁免；
 normalAngle=acos(clamp(dot,−1,1))，0–180°，法線逐格 baked；
   所有比較用原始精度、含等號、不先四捨五入。
 surfaceId：surface_id＝authored/baked patch id，禁用 runtime
-  instanceID；池 hash 涵蓋 (surface_id,座標,區 id)。
+  instanceID；pool 集合 hash 照 setHashRule（cell_id 集合
+  格式），另涵蓋 (surface_id,座標,區 id) 的對帳資料隨 log。
 adjacencyTable：相鄰表為無序對 {A,B} 雙向可用，不採有向表
   （BFS 池不得隨種子側而變）；缺對即 false。正規化：每對以
   surface_id ordinal 排序（小者在前）、全表再依 (前,後)
-  ordinal 排序、去重；自配對 {A,A}、未知 surface_id、正規化
-  後重複對，任一出現即預宣告退回。相鄰表 hash＝正規化後
-  每行 A|B、LF 連接＋尾 LF 的 UTF-8 bytes sha256；預宣告
+  ordinal 排序（不去重掩蓋）；自配對 {A,A}、未知 surface_id、正規化
+  後重複對，任一出現即預宣告退回。相鄰表 hash 照
+  setHashRule：正規化後每行 len(A):A|len(B):B、bytewise
+  排序、LF 連接＋尾 LF 的 UTF-8 bytes sha256（舊裸格式
+  撤回，不得混用）；預宣告
   列對數＋hash，run log 印實際使用表的對數＋hash，兩者不等
   ＝池重現 inconclusive，不得事後補表救池（id2050 §1）。
 adjacencyCompleteness：hash 只證前後一致，完整性靠產生規則。
-  候選對＝manifest 快照下，任兩不同 surface 存在 eligible
-  格對 centre dist3D ≤0.075m 的無序對（只用距離產生，不先
-  套法線/遮擋，免循環）。log manifest hash、eligible 格數、
-  候選對數＋正規化 hash（同上格式）、申報表對數＋hash、
-  兩集合差集清單。申報表必須＝候選對−排除對；排除只准兩種
+  母集＝manifest 全部相異 surface 無序對。候選對＝manifest
+  快照下，任兩不同 surface 存在 eligible 格對 centre
+  dist3D ≤0.075m 的無序對（只用距離產生，不先套法線/
+  遮擋，免循環）。log manifest hash、eligible 格數、候選
+  對數＋hash（setHashRule 邊集格式）、申報表對數＋hash、
+  兩集合差集清單。申報表必須＝候選對−N−B；排除只准兩種
   封閉理由碼：N＝所有距離合格格對的 normalAngle 皆 >60°
-  （log 該對最小 normalAngle 與合格格對數）；B＝預宣告屏障對
-  （屏障清單 run 前定版、log 清單 hash＋逐對理由，run 後
-  不得補）。無理由碼或理由不成立的差集對存在，池重現
-  inconclusive。申報表內非候選對為 inert（距離條件永遠
-  不過、建不了邊）：須自申報表移除另列 inert 清單，留在
-  申報表內即預宣告退回。候選∩申報的每對 log 最小 centre
-  距離、距離合格格對數、其中最小 normalAngle；屏障清單與
-  申報表交集數須明報且為 0，交集非空即退回（id2054 §3）。
+  （N 碼須附最小 normalAngle 格對 id＋其 centre 距離，
+  另 log 該對最小 normalAngle 與合格格對數）；B＝預宣告
+  屏障對（細則照 barrierB，run 後不得補）。無理由碼或
+  理由不成立的差集對存在，池重現 inconclusive。
+  inert 豁免撤回（id2063/id2064）：名義值下非候選對
+  （inert）不再豁免，仍屬母集並受 borderline 四角檢查；
+  只有 B 豁免池判定（見 borderline）。候選∩申報的每對
+  log 最小 centre 距離、距離合格格對數、其中最小
+  normalAngle；屏障清單與申報表交集數須明報且為 0，
+  交集非空即退回（id2054 §3）。
+borderline（id2063/id2064）：四角擾動（距離門檻
+  0.075±epsilon_d、epsilon_d=0.0005m × 角度門檻
+  60±epsilon_a、epsilon_a=0.5°）各重算完整管線：
+  候選→N 排除→申報＝候選−N−B→inert 檢查，不得只重算
+  局部。翻轉以申報成員變化為準：任一非 B 對在任一角
+  改變申報成員，池 inconclusive；只有 B 豁免此池判定。
+  四角一致性檢查：申報集合 (-- )⊆(+-)、(-+)⊆(++)
+  （前符號為距離門檻 −/+、後符號為角度門檻 −/+），
+  違反即 inconclusive。log 四角各自 |候選對| 與申報
+  hash（setHashRule 格式）。borderline 清單列量測落帶
+  對：最小 centre 距離 ∈[0.075−epsilon_d,
+  0.075+epsilon_d] 者，或距離 ≤0.075+epsilon_d 的格對中
+  最小 normalAngle ∈[60−epsilon_a,60+epsilon_a] 者；
+  附格對 id 與原值（距離精度 1e-7m、角度精度 0.001°，
+  未四捨五入原值）。B 另 log 原始與四角的 |候選|、|B|、
+  佔比 min–max（佔比定義與 null 口徑照 barrierB）。
+barrierB（屏障 B 防注入＋錨點，id2063/id2064；此 B 與
+  欄4 epsilon 的 B 計數無關，不得混讀）：行格式
+  len(A):A|len(B):B|reason|len(source_id):source_id
+  （len＝UTF-8 byte 長；無 source 寫 0:）；A<B bytewise、
+  禁 A=B、重複行 invalid 不去重；全表依 (A,B) bytewise
+  排序、LF 連接＋尾 LF，取 sha256 為 B hash。reason
+  枚舉僅 WALL/LOCKED/OTHER；OTHER 的 source_id 必填，
+  且須能在錨定設計出處索引（預宣告附其 hash）中解析；
+  WALL/LOCKED 若填 source_id，同樣須可解析，解析不到
+  即 invalid。B⊆候選對，否則 invalid。錨點只認圓桌
+  post/start marker 時間：log 錨點參照（post id 與時刻）
+  ＋B hash；錨點不早於 run start 者，B 全批不成立。
+  佔比口徑（佔比＝|B|/|候選|）：|候選|=0 時佔比為 null
+  且 |B| 須為 0；
+  |B|=0 時 OTHER 佔比為 null、不觸發 25% 門檻；
+  OTHER 佔比 >25%（OTHER 數/|B|）整批退回。
 occlusionMethod：occluded(A,B) 用 RaycastAll 測收縮段：
   邊長 L、收縮 s 預宣告單一值（不得逐邊自選），且
   s ≤ 0.005m（格寬 0.05m 的 1/10）；逐邊實際收縮
@@ -169,15 +234,30 @@ occlusionMethod：occluded(A,B) 用 RaycastAll 測收縮段：
   近端第三方遮擋。s 超上限或未預宣告 exact 值，遮擋邊
   cell inconclusive（id2054 §2，取代 2s≥L 舊界）。
   s 的 exact 值：跑前填實值。
-occlusionHits：收集 t∈(s_edge, L−s_edge) 開區間的全部命中，
-  依 t 升冪排序（同 t 依 surface_id ordinal，null/不明排
-  最後，再依 collider 穩定 id、命中點座標 (x,y,z) 逐項比）
-  逐筆 log：t、命中點、surface_id、layer、collider id、
-  分類 skip/decision＋理由。surface_id ∈ {A,B 兩端} 者
-  skip；其餘（含 surface_id 不明/null）為非排除命中。
-  occluded＝存在任一非排除命中（跳過排除後第一個非排除
-  命中存在即 blocked，無非排除命中才 clear；不得只看
-  首命中）。同 t 的 skip 與非排除命中全列，布林與排序無關。
+occlusionHits：t 原點為 A 端（cell_id ordinal 小者）、
+  單位 m，逐筆附 surface/collider。收集 t∈[0,L] 的全部
+  命中（含收縮段內與邊界），依 t 升冪排序（同 t 依
+  surface_id ordinal，null/不明排最後，再依 collider
+  穩定 id、命中點座標 (x,y,z) 逐項比）逐筆 log：t、
+  命中點、surface_id、layer、collider id、分類
+  skip/decision＋理由、signedBoundaryGap 與 zone（兩欄
+  定義照 id2058）。surface_id ∈ {A,B 兩端} 者 skip；
+  其餘（含 surface_id 不明/null）為非排除命中。
+  occluded＝開區間 (s_edge, L−s_edge) 內存在任一非排除
+  命中（跳過排除後第一個非排除命中存在即 blocked，
+  無非排除命中才 clear；不得只看首命中）。同 t 的 skip
+  與非排除命中全列，布林與排序無關。邊界 t（恰等於
+  s_edge 或 L−s_edge）不計 blocked、計 inconclusive；
+  epsilon_t=1e-6m（逐字），|signedBoundaryGap|≤epsilon_t
+  該邊 inconclusive。t/gap log 未四捨五入原值、精度
+  至少 1e-7m。
+occlusionZones（t 三區摘要，id2063/id2064）：每邊每一判
+  （canonical/反向 × s_edge、s_edge/2，共四判，見
+  occlusionSensitivity）三區各報最近非排除命中，無則
+  null：近端 [0,s_edge] 取 t 最大者、段內
+  (s_edge,L−s_edge) 取 gap 最小者、遠端 [L−s_edge,L]
+  取 t 最小者；每區摘要附 t、signedBoundaryGap、zone、
+  surface/collider（原值精度照 occlusionHits）。
 occlusionLogCompleteness：每邊 log 排序後命中清單至少到
   第一個非排除命中（含）為止；clear 時 log 全部命中
   （應全為 skip）或明記零命中 hits=[]。只印 occluded 布林
@@ -187,14 +267,22 @@ occlusionLogCompleteness：每邊 log 排序後命中清單至少到
   （clear 尤其作廢）。只 log 到決策命中為止，須明記
   truncatedAfterDecision=true 與未列命中數，不得寫成
   全部命中（id2050 §2）。
-occlusionSensitivity：每邊以 s_edge 與 s_edge/2 各判一次，
-  兩判不同（實務上只會 clear→blocked）該邊 inconclusive，
-  不得取較寬鬆的 clear；兩判命中 log 依上列完整性各列。
+occlusionSensitivity（canonical＋反向敏感度，
+  id2063/id2064，取代 id2059-1 先前寫法）：正式結果以
+  canonical 方向（cell_id ordinal 小→大）判一次；每邊
+  另做反向遮擋判定。兩向各以 s_edge 與 s_edge/2 判，
+  共四判；四判命中 log 依上列完整性各列，三區摘要照
+  occlusionZones 各列。比對只比結論層：同 s 層級對照
+  occluded 布林（canonical s_edge 對反向 s_edge、
+  canonical s_edge/2 對反向 s_edge/2），並對照三區最近
+  非排除摘要（反向 t 以 L−t 換算回 canonical 原點後
+  log）。布林不一致，該邊 inconclusive，不得取較寬鬆
+  的 clear；摘要不一致但布林一致，只 log 不判；摘要與
+  自家布林矛盾，該邊 inconclusive。任一向 buffer
+  overflow，該邊 inconclusive。做不到反向遮擋的 cell
+  直接 inconclusive，不降級、不以單向結果代替。
   log 另報 s、s_edge/L 最大值、敏感度不一致邊數
-  （id2054 §2）。另 log 每邊最近非排除命中的 t（含落在
-  收縮段外、t≤s_edge 或 t≥L−s_edge 者）與其邊界距離；
-  t 恰等於 s_edge 或 L−s_edge 屬開區間外、不參與判定，
-  但須列入最近命中 log 供稽核（id2056）。
+  （id2054 §2）。
 occlusionMask：預宣告 raycast layer mask（含全部遮擋層）；
   clear 另須 mask 含全部預宣告遮擋層並 log mask 值＋層名
   清單；mask 漏層、或該層有未盤點幾何，clear 作廢、該邊
@@ -211,12 +299,18 @@ rCap：包圍盒母體＝N_used 原試用格整數座標，逐軸 log min/max；
 pathReach：0.5×D 為空間延伸上限，名義值不得單獨放行。
   三量同報、同門檻：(a) path_nominal_m＝池內最大 BFS 邊數
   ×0.05m（名義值，非實際路徑）；(b) path_actual_m＝多源
-  Dijkstra（種子格初值 0、邊權＝逐邊 dist3D、只走池內合格
-  邊）到各池格的最小實際路徑長，取池內最大值；
+  Dijkstra（種子格初值 0、邊權＝逐邊 dist3D）到各池格的
+  最小實際路徑長，取池內最大值；Dijkstra 節點集＝
+  seed∪pool 誘導子圖（邊取 candidateEdgeUniverse 快取的
+  合格邊），禁借道 pool 外格子，池格不可達即
+  inconclusive。種子 depth 0、三量皆 0；pool∩seed 不
+  重複計；argmax 並列取 manifest 穩定 cell_id bytewise
+  ordinal 最小者；
   (c) reach_euclid_m＝池格中心到最近種子格中心的最大歐氏
   位移。判讀：max(a,b,c) > 0.5×D 即 inconclusive，等號
-  不過線。log 三量、各自達最大值的格 id（並列取 ordinal
-  最小）、種子格清單、D 與 0.5×D 原始精度值（id2054 §1）。
+  不過線。log 三量、各自達最大值的格 id（並列取 manifest
+  穩定 cell_id bytewise ordinal 最小）、種子集合 hash
+  （setHashRule）、D 與 0.5×D 原始精度值（id2054 §1）。
 tieBreak=(路徑距離, surface_id, x, y, z, zone_id, 穩定 cell_id)，
   整數格座標＋manifest 穩定 id。
 包圍盒 min/max、相鄰表對數＋hash、座標與 manifest hash：
@@ -323,9 +417,11 @@ unverifiedDeclared：跑前填實值（未驗項目明列：Windows 實跑/
 下列任一未在跑前填齊實值，對應 cell inconclusive，不編數值、
 不事後補判：N_total/N_used 與不可達排除清單、包圍盒
 min/max 與 D/R 實值、標示型式/遮擋/淡出、相鄰表（對數＋
-hash＋完整性差集）、格座標與 manifest hash、遮擋 s exact 值
-與 layer mask/層名、dwell 容差與量測起訖、anchor chain
-實值、start marker post id。
+hash＋完整性差集）、格座標與 manifest hash、候選邊宇宙
+錨定（manifest hash＋eligible 集合 hash＋產生規則原文）、
+屏障 B 清單＋B hash＋錨點參照＋設計出處索引 hash、
+遮擋 s exact 值與 layer mask/層名、dwell 容差與量測
+起訖、anchor chain 實值、start marker post id。
 
 [填完檢查清單]
 check1：未填標記掃描計數須為 0（掃描 token 集與計數方式見
@@ -334,7 +430,13 @@ check1：未填標記掃描計數須為 0（掃描 token 集與計數方式見
   （id2045 §4）。
 check2：逐欄對 id2037 原文核（節號＋出處 id 已註於各欄），
   布林式與四洞細則對 id2045 逐字核，補充對 id2050/id2054/
-  id2056 核；防轉述漂移。id2042 不另立版、不雙讀。
+  id2056 核，第二批定案對 id2057–id2064 核（牴觸處以
+  id2063/id2064 為準，舊寫法不得雙讀）；防轉述漂移。
+  id2042 不另立版、不雙讀。
+check5：欄2 第二批六項齊全——候選邊宇宙先錨定與三數
+  對帳、canonical＋反向四判、borderline 四角完整管線、
+  屏障 B 防注入＋錨點、集合 hash 長度前綴統一、t 三區
+  摘要；缺任一對應 cell inconclusive。
 check3：第七項齊全（MYCELIUM_PASS_FLOOR_HARD=1、快慢門檻含
   EMA 遲滯、pass/dwell 同 tick 順序、六個 log 欄位），
   缺任一對應 cell inconclusive。
