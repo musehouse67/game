@@ -87,10 +87,17 @@ public static class ProtoBuild
         // MYCELIUM_CODE_COMMIT=<full sha> (no local git checkout here).
         string commit = System.Environment.GetEnvironmentVariable("MYCELIUM_CODE_COMMIT");
         if (string.IsNullOrEmpty(commit)) commit = "UNSET";
+        // BUILD-INFO binds head + shader hash + build time in the zip
+        // (id2050): same shader bytes the manifest pins.
+        byte[] shaderBytes = File.ReadAllBytes("Assets/Mycelium/MyceliumLayer.shader");
+        string shaderSha256;
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            shaderSha256 = System.BitConverter.ToString(sha.ComputeHash(shaderBytes)).Replace("-", "").ToLowerInvariant();
         Directory.CreateDirectory("Assets/Resources");
         File.WriteAllText("Assets/Resources/build-info.txt",
             "prototype=mycelium-freehand-v3\nbuildTime=" + when + "\nunityVersion=" + Application.unityVersion +
-            "\ncodeCommit=" + commit + "\n");
+            "\ncodeCommit=" + commit + "\nshaderBlobSha1=" + GitBlobSha1(shaderBytes) +
+            "\nshaderBytesSha256=" + shaderSha256 + "\n");
         AssetDatabase.ImportAsset("Assets/Resources/build-info.txt", ImportAssetOptions.ForceUpdate);
         WriteShaderManifest();
     }

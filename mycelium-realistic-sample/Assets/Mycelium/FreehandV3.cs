@@ -78,7 +78,14 @@ public partial class MyceliumProto
     // uniform list the code depends on. At startup every uniform is
     // verified with Material.HasProperty; any missing uniform (or a
     // missing shader/manifest) aborts startup with the reason logged
-    // instead of silently falling back. Negative control:
+    // instead of silently falling back. The manifest uniform list is
+    // asserted non-empty and exactly the predeclared three first
+    // (id2035/id2040): an empty list would make `required` empty and
+    // pass everything. Blob scope: runtime only prints the manifest
+    // blobSha1 and cannot verify the compiled shader matches it;
+    // blob evidence is build regeneration + repo reconciliation,
+    // HasProperty + shader name is partial evidence only (id2050).
+    // Negative control:
     // MYCELIUM_SHADER_NEGATIVE_TEST=1 injects a bogus required uniform
     // and must abort.
     static bool shaderValidated;
@@ -105,6 +112,20 @@ public partial class MyceliumProto
                 foreach (string u in line.Substring("uniforms=".Length).Split(','))
                     if (u.Trim().Length > 0) required.Add(u.Trim());
             }
+        }
+        var expectedUniforms = new List<string> { "_DepthTex", "_BladeUV", "_BladeOn" };
+        bool uniformsExact = required.Count == expectedUniforms.Count;
+        if (uniformsExact)
+            foreach (string u in expectedUniforms)
+                if (!required.Contains(u)) uniformsExact = false;
+        if (!uniformsExact)
+        {
+            Debug.LogError("[Mycelium] SHADER-FAILFAST abort reason=uniforms-assert " +
+                           "manifestUniforms=" + string.Join(",", required) +
+                           " expected=" + string.Join(",", expectedUniforms) +
+                           " blobSha1=" + blob);
+            Application.Quit(3);
+            return false;
         }
         if (Environment.GetEnvironmentVariable("MYCELIUM_SHADER_NEGATIVE_TEST") == "1")
             required.Add("_DepthTexMissingXYZ"); // negative control only

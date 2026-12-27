@@ -1,0 +1,137 @@
+{
+ "tool": "scan-evidence.py",
+ "version": "1.0.0",
+ "python": "3.12.3",
+ "patternSetHash": "cc0c8ca2e1ada2277779f74d165179951268e520f7817415392f44c2a05fece9",
+ "patternCategories": [
+  "bare-username",
+  "macos-users-prefix",
+  "opt-user-prefix",
+  "unix-home-prefix",
+  "windows-users-prefix"
+ ],
+ "scannedListHash": "a65668a005586e8f72abfa8d0a15b09df29f0e802490e71f9340f956f7a21dbe",
+ "totalEntries": 14,
+ "scannedEntries": 14,
+ "unscannedEntries": 0,
+ "unscanned": [],
+ "mediaEntriesScannedAsRawBytes": 0,
+ "metadataNote": "raw-byte scan covers image/mp4 metadata",
+ "scopeNote": "final file set of this commit under mycelium-realistic-sample; this index file itself excluded",
+ "templateFile": "mycelium-realistic-sample/docs/predeclaration-template.txt",
+ "templateSha256": "301c882fd1a34e5dd7e6f63bbaa5810d02293762a5fff98bc6ac154112ed6d2f",
+ "templateUnfilledMarkerCounts": {
+  "TODO": 0,
+  "TBD": 0,
+  "PENDING": 0,
+  "XXX": 0,
+  "佔位符": 0
+ },
+ "hitEntryCount": 2,
+ "entries": [
+  {
+   "id": "mycelium-realistic-sample/Assets/Editor/ProtoBuild.cs",
+   "bytes": 7895,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/Assets/Mycelium/FreehandV3.cs",
+   "bytes": 31221,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/Assets/Mycelium/GrassBlade.shader",
+   "bytes": 627,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/Assets/Mycelium/MyceliumLayer.shader",
+   "bytes": 6437,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/Assets/Mycelium/MyceliumProto.cs",
+   "bytes": 227115,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/Assets/Resources/shader-manifest.txt",
+   "bytes": 485,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/BUILD-INFO-freehand-v3.txt",
+   "bytes": 1642,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/asset-manifest.txt",
+   "bytes": 11840,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/docs/evidence-chain-next-batch.md",
+   "bytes": 8744,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/docs/predeclaration-template.txt",
+   "bytes": 21623,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/evidence-freehand-v3/predeclaration-freehand-v3.txt",
+   "bytes": 4439,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  },
+  {
+   "id": "mycelium-realistic-sample/evidence-freehand-v3/selftest.log",
+   "bytes": 168659,
+   "media": false,
+   "hits": {
+    "unix-home-prefix": 3,
+    "bare-username": 3
+   },
+   "disposition": "retain: previous-batch raw evidence, not rewritten; next batch must redact and scan to zero before packaging"
+  },
+  {
+   "id": "mycelium-realistic-sample/tools/redact-log.py",
+   "bytes": 1139,
+   "media": false,
+   "hits": {
+    "unix-home-prefix": 2,
+    "macos-users-prefix": 1
+   },
+   "disposition": "retain: pattern literals inside the redact tool itself"
+  },
+  {
+   "id": "mycelium-realistic-sample/tools/scan-evidence.py",
+   "bytes": 9476,
+   "media": false,
+   "hits": {},
+   "disposition": "none-needed"
+  }
+ ]
+}

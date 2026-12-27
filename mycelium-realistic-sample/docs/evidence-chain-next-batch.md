@@ -100,3 +100,58 @@ overshoot / HUD)無法從 repo 文件確認原文,模板留 TODO;
 缺的是鎖表原文(定義/數值/出處 id),跑前須由圓桌原文填入。
 註:predeclaration-freehand-v3 有 epsilonK=2,但是否即鎖表
 epsilon 未確認,模板明示不得直接沿用。
+
+## 6. 下一批前置修復第二批(圓桌 id2035–2056 定案,2026-12-27)
+
+不重跑本批、不宣稱 pass、整體 inconclusive。模板底版以
+id2037 鎖表原文為準(id2042 不另立版),四洞細則照 id2045,
+補充照 id2050/id2054/id2056。
+
+- 預宣告模板六欄照 id2037 填、每欄註節號+出處 id:延伸池
+  (S0/d0/N_used/required=ceil(0.15×N_used)、latch、補池到
+  ceil(1.2×required)、fallback、原區 ≥80% 門檻
+  ceil(0.8×N_used))、BFS/R(節點資格、邊布林式、相鄰表
+  無序對正規化+hash+完整性差集、遮擋 RaycastAll 多命中
+  log 完整性、s≤0.005m 與敏感度兩判、R 同單位與 path
+  三量)、標示、epsilon((0.05,0.07] 現行帶、非 0.10、
+  epsilonK=2 不沿用;三界分母一律 required、整數交叉
+  相乘判讀)、overshoot(逐格重算)、HUD(floor 一位小數
+  +N_used)。未預宣告齊項目(N/包圍盒/R/標示型式/相鄰表/
+  座標/manifest hash 等)明標 inconclusive,不編數值。
+- 第七項 floor+tick 順序+log 欄位:硬截斷 ON 正式
+  (MYCELIUM_PASS_FLOOR_HARD=1)、OFF 只對照;
+  dwellLower=min(現值,floor) 已低於 floor 不回升;
+  bladeSpeedEma 遲滯 ≥0.30 進快態、≤0.20 退快態,連 EMA
+  口徑(alpha=1−exp(−dt/0.08)、rawSpeed=|aim−prevAim|/dt,
+  code 實讀)寫死;TierPassFloor={0.35,0.28,0.20}、
+  TierDwellRate={0.45,0.75,1.30}、快態 speedFactor=0.25
+  以 code 核對無誤;同 tick 先 pass 後 dwell;log 分印
+  judgeDepth/reportDepth/passDelta/dwellDelta/
+  latCoeffPass/latCoeffDwell,缺一 cell inconclusive。
+- shader uniforms assert:manifest uniforms 非空且恰含
+  _DepthTex,_BladeUV,_BladeOn,否則 fail-fast Quit(3)
+  (reason=uniforms-assert,負對照注入前先 assert,負對照
+  語意不變)。預宣告明寫 blob 證據靠 build 重生+repo
+  對帳,runtime 只印 manifest blob、無法驗實際 shader 與
+  blob 相符,compiled 無法回溯 source 明寫降級。build
+  前後綁定與 zip 內 BUILD-INFO(head+shader hash+build
+  時間;ProtoBuild 已加 shaderBlobSha1/shaderBytesSha256
+  兩行)寫入模板。
+- 截圖排程全程累計口徑:shotNames static 累計、跨 stage
+  reload 不清,25 張為全程口徑;code 註解、capture-manifest
+  新增 shotNamesScope 行、模板三處寫明,與 aligned 判讀一致。
+- 全檔掃描:新增 tools/scan-evidence.py(可重跑;鬆散檔+
+  zip 全部條目巢狀遞迴+圖片/mp4 metadata 原始 bytes+
+  檔名;pattern 定義 repo 外供給,index 只列類別+逐檔命中
+  數+pattern 集 hash)。本次實際掃描結果見
+  docs/scan-index-2026-12-27.json(掃描對象為本 commit
+  的最終檔集,index 本身除外並於 index 註明)。已知命中
+  處置:evidence-freehand-v3/selftest.log 上一批原始證據
+  含路徑前綴與裸 username 殘留,不改原始證據,下一批
+  打包前 redact+掃描歸零才出包;tools/redact-log.py 命中
+  為工具內 pattern 字面,保留。模板未填標記掃描計數為 0
+  (scan-evidence.py --check-template,模板 sha256 見
+  scan index)。
+- 未驗:本批 code 變更未經 Unity 編譯/實跑驗證(執行環境
+  限制),shader assert 與 BUILD-INFO 新行待下一批 build
+  與負對照 log 原文驗;Windows/FPS/音效未驗。

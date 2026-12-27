@@ -111,6 +111,11 @@ public partial class MyceliumProto : MonoBehaviour
         "07-after-reset",
         "08-after-second-reset",
     };
+    // shotNames/shotLogLines are static and cumulative across stage
+    // scene reloads (never cleared): the 25-frame CaptureSchedule is
+    // a whole-run cumulative schedule, shotSeq is the cumulative
+    // index, and capture-manifest aligned is judged on the cumulative
+    // list vs the schedule (id2035/id2040). Not per-stage.
     static readonly List<string> shotNames = new List<string>();
     static readonly List<string> shotLogLines = new List<string>();
 
@@ -4077,6 +4082,7 @@ public partial class MyceliumProto : MonoBehaviour
                 var sb = new System.Text.StringBuilder();
                 sb.AppendLine("# capture manifest: fixed schedule, all frames, no picking");
                 sb.AppendLine("scheduleCount=" + CaptureSchedule.Length + " shotCount=" + shotNames.Count);
+                sb.AppendLine("shotNamesScope=static-cumulative-across-stage-reloads");
                 int filesPresent = 0;
                 for (int i = 0; i < shotNames.Count; i++)
                 {

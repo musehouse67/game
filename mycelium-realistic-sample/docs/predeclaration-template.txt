@@ -1,62 +1,342 @@
-PREDECLARATION <batch-name> (written BEFORE evidence run; params frozen after this)
-date=<YYYY-MM-DD Asia/Taipei>
-externalTime=<外部時間錨:填寫/貼出本檔的外部時間來源與時刻,例圓桌 post 時間>
-startMarkerPostId=<圓桌 start marker post id;證據 run 必須在此之後>
-preMarkerRuns=<marker 之前跑過的 run 申報:次數/用途/是否作廢;無則寫 none>
-unityVersion=<例 6000.7.1f1>
-seed=<例 20261226>
+PREDECLARATION TEMPLATE 菌毯小鎮 freehand 下一批
+（證據 run 之前填完並凍結；填完後參數不得改。底版＝圓桌 id2037
+鎖表原文，id2042 不另立版、不雙讀（id2044/id2046）；四洞細則照
+id2045 完整版，補充照 id2050、id2054、id2056。本模板不宣稱
+pass；整體 inconclusive，直到證據 run 後逐 cell 核。）
+填寫規則：標「跑前填實值」的欄位，跑前必須填入實值與出處；
+未填、填不齊，該欄對應 cell 直接 inconclusive，不事後補判、
+不編數值（id2037 末段、id2040）。未預宣告齊項目清單見文末。
 
-[anchor chain]  (三欄分開填,不要混)
-codeCommitFull=<40 碼 commit sha,證據 run 的 code 版本>
-shaderBlobSha1=<MyceliumLayer.shader git blob sha1,見 shader-manifest.txt>
-shaderBytesSha256=<MyceliumLayer.shader 檔案 bytes sha256>
-shaderBytes=<檔案 byte 數>
-buildZipBytesSha256=<交付 zip bytes sha256;build 後補,補前不得跑證據>
-buildZipBytes=<zip byte 數>
+[batch header]（跑前填實值）
+batchName：跑前填實值
+date：跑前填實值（Asia/Taipei）
+externalTimeAnchor：跑前填實值（填寫/貼出本檔的外部時間來源與時刻，
+  例圓桌 post 時間）
+startMarkerPostId：跑前填實值（圓桌 start marker post id；
+  證據 run 必須在此之後）
+preMarkerRuns：跑前填實值（marker 之前跑過的 run 申報：
+  次數/用途/是否作廢；無則明寫 none）
+unityVersion：跑前填實值
+seed：跑前填實值
+dtSubstep：跑前填實值（dt/substep 與單次剝除更新粒度，
+  epsilon 凍結批定義依此，id2037 §4、id2045 §4）
 
-[floor semantics]  (二選一,跑前定案)
-floorSemantics=<pass-channel-only | hard-clamp-fast-dwell>
-  pass-channel-only = 現行預宣告語意:floor 只截 pass 通道,dwell 通道
-    無 floor,快 pass 期間 dwell 可把格深帶到 floor 以下
-    (freehand-v3 centre 0.643->0.342->0.335 即此成因,pass3 為 dwell-only)。
-  hard-clamp-fast-dwell = MYCELIUM_PASS_FLOOR_HARD=1:blade 快速
-    (dwellDecayed)時 dwell 也不得把格深壓到 floor 以下;慢速/靜止
-    dwell 仍可清到 floor 以下。
-passFloorTier=<鈍/利/鋒 各 floor 值>
-floorJudgeDefinition=<判定值定義:單格 grid centre depth / 其他;與回報值分開>
-floorReportDefinition=<回報值定義:同格 pass 後 depth;log 分印 judge/report/passDelta/dwellDelta/latCoeff 原值>
+[anchor chain]（三欄分開填，不要混；跑前填實值）
+codeCommitFull：跑前填實值（40 碼 commit sha，證據 run 的 code 版本）
+shaderBlobSha1：跑前填實值（MyceliumLayer.shader git blob sha1，
+  見 Assets/Resources/shader-manifest.txt）
+shaderBytesSha256：跑前填實值（MyceliumLayer.shader 檔案 bytes sha256）
+shaderBytes：跑前填實值（檔案 byte 數）
+buildZipBytesSha256：build 後、證據 run 前填實值（補前不得跑證據）
+buildZipBytes：build 後、證據 run 前填實值
 
-[dwell measurement]
-dwellToleranceSec=<容差,例 ±0.XX s;跑前填,不得事後放寬>
-dwellMeasureStart=<量測起點定義:例首次 FreehandTick 進入 footprint 的 tick>
-dwellMeasureEnd=<量測訖點定義:例 centre depth 首次 <=0.05 的 tick>
-dwellPredictionSec=<預測值與推導式>
-
-[capture]
-captureSchedule=code 內 CaptureSchedule 固定時點全取(25 張,見
-  MyceliumProto.cs);manifest=capture-manifest.txt(檔名+sha256+log shot 行)
-framePickingRule=不挑幀:排程內全部幀皆為證據;幀只能因 manifest 標記
-  missing/corrupt 並附理由而排除,且排除理由須在看結果前宣告。
-  同名覆寫、排程外多檔(extras)、張數與 log 不對齊 = 該批截圖證據
-  inconclusive,不得補造或事後挑選。
-
-[shader fail-fast]
-shaderManifest=Assets/Resources/shader-manifest.txt(blobSha1+uniforms)
+[shader 綁定與 fail-fast]（id2035、id2040、id2047-3、id2050 §3）
+shaderManifest=Assets/Resources/shader-manifest.txt
+  （blobSha1+bytesSha256+bytes+uniforms，ProtoBuild 每次 build 重生）
 requiredUniforms=_DepthTex,_BladeUV,_BladeOn
+uniformsAssert：啟動時 assert manifest uniforms 清單非空、且恰含
+  上列三項（集合相等、無多無少無重複），否則 fail-fast 中止
+  （log SHADER-FAILFAST、Application.Quit(3)，沿用既有口徑）。
+  防空清單使 required 變空集全過（id2035、id2040）。
+hasPropertyCheck：assert 通過後逐一 Material.HasProperty 驗三項；
+  manifest 缺失、shader 找不到、任一 uniform 缺失同樣 Quit(3)。
 negativeControl=MYCELIUM_SHADER_NEGATIVE_TEST=1 必須中止並 log
-  SHADER-FAILFAST reason=missing-uniforms(附該次 log 摘錄)
+  SHADER-FAILFAST reason=missing-uniforms（附該次 log 摘錄）。
+blobEvidenceScope：明寫降級口徑——runtime 只印 manifest 內的
+  blobSha1，無法驗實際 compiled shader 與 blob 相符；compiled
+  shader 本體無法回溯 source hash。runtime 的 HasProperty
+  fail-fast＋shader 名稱 log 只是部分證據，不得寫成 runtime
+  或 player 已驗。blob 證據靠 build 重生＋repo 對帳（id2035、
+  id2040、id2050 §3）。
+buildBinding：build 前後各記一次 git head、dirty 狀態
+  （porcelain 清單 hash；dirty 時另記 diff hash）、shader source
+  bytes sha256＋git blob、manifest hash 與時間。build 期間任一
+  改變、或前後不一致，該批 shader cell inconclusive。
+  builder 從同一工作樹重生 manifest 再對 repo，只證「manifest
+  與工作樹一致」，結論只能這樣寫（id2047-3、id2050 §3）。
+zipBinding：zip 內 BUILD-INFO 須含同一 git head＋shader hash＋
+  build 時間；外部 index 重列 zip sha256，供 QA 抽 zip 內檔
+  對帳。綁不到就明寫靠對帳、shader cell inconclusive。
 
-[lock table id1978-2022]  TODO:以下欄位原文無法從 repo 文件確認,
-  跑前須由圓桌鎖表原文填入,不得自行編數值:
-extensionPool=<TODO 延伸池:定義/上限/原文出處 id>
-rCap=<TODO R 上限:定義/數值/原文出處 id>
-marking=<TODO 標示:定義/規則/原文出處 id>
-epsilon=<TODO epsilon:定義/數值/原文出處 id;註 predeclaration-freehand-v3
-  有 epsilonK=2,但是否即鎖表 epsilon 未確認,不得直接沿用>
-overshoot=<TODO overshoot:定義/容差/原文出處 id>
-hud=<TODO HUD:欄位/規則/原文出處 id>
+[capture 截圖排程]（id2035、id2040）
+captureSchedule=code 內 CaptureSchedule 固定時點全取（25 張，
+  見 MyceliumProto.cs）；manifest=capture-manifest.txt
+  （每檔名+sha256+對應 log shot 行）。
+shotNamesScope：shotNames/shotLogLines 是 static 累計、跨 stage
+  scene reload 不清（stage 0/1/2 全程累計同一份清單）。排程
+  25 張是全程累計口徑，不是每 stage 各 25 張；shotSeq 為全程
+  累計序號。capture-manifest 的 aligned 判讀依此口徑：
+  aligned＝累計 shotCount 等於排程張數、filesPresent 等於
+  shotCount、extraFiles 為 none、且累計清單逐名等於排程。
+  以每 stage 口徑讀 aligned 會錯位，不得如此判讀。
+framePickingRule=不挑幀：排程內全部幀皆為證據；幀只能因
+  manifest 標記 missing/corrupt 並附理由而排除，且排除理由
+  須在看結果前宣告。同名覆寫、排程外多檔（extras）、張數與
+  log 不對齊＝該批截圖證據 inconclusive，不得補造或事後挑選。
+
+[打包後全檔掃描]（id2035、id2040、id2047-3、id2050 §3）
+scanTool=tools/scan-evidence.py（可重跑；pattern 定義檔在 repo
+  外供給，pattern 原文含裸 username 不得進 repo/index/log，
+  index 只列 pattern 類別＋逐檔/逐條目命中數＋pattern 集 hash）
+scanScope：鬆散檔、zip 全部條目（巢狀壓縮檔遞迴展開）、
+  圖片/mp4 metadata（以原始 bytes 全掃涵蓋 EXIF/XMP/comment
+  等）、以及檔名本身。只掃鬆散檔＝掃描 cell inconclusive。
+  redact 工具只遮部分路徑前綴，opt 目錄前綴與裸 username
+  不遮；不得只靠 redact 工具宣稱歸零，打包/redact 後必須
+  全檔掃描殘留（id2035、id2040）。
+scanIndexRequired：掃描工具＋版本、受掃清單 hash、清單總數
+  vs 實掃數（未掃數須為 0，否則 inconclusive）、逐檔命中數
+  （依 pattern 類別）、命中處置（遮蔽/移除/保留理由）；
+  metadata 宣稱已清除者附清除前後對照。
+
+[鎖表欄1 試用增量/延伸池]（id2037 §1；出處 id1978/1983/1989/2001）
+snapshotTiming：取得「鋒」事件幀、該幀剝除更新之前快照，
+  log 幀序＋事件序。
+S0=快照原區深度 >0.05 格集合；d0=|S0|；
+N_used=N_total−manifest 不可達排除數（報排除數＋清單 hash）；
+required=ceil(0.15×N_used)。
+creditSet=信用集合＝S0∪延伸池，每格只計一次（latch，
+  蔓延再弄髒不退）。
+poolRule：d0≥required 時池＝空集；d0<required 時最近優先補池，
+  到信用集合達 ceil(1.2×required) 或合格髒格耗盡。
+  耗盡後信用集合 ≥required 照常（log 餘裕比）；<required 才
+  fallback（流程視同完成、證據 inconclusive 分開記）。
+completionGate：完成另須原區 ≥80% 清淨，
+  門檻＝ceil(0.8×N_used) 格。
+zoneRule：未解鎖區格排除池外；已解鎖他區池格雙計
+  （信用＋該區進度），逐格 log 區 id。
+saveLoad：存讀原樣恢復、集合 hash 相等。
+logExtra：分報不重複信用格數/信用事件數、再弄髒格數、
+  完成當下仍 ≤0.05 格數、d0/required 與集合/required
+  分層（補池/零餘裕/整 S0 不混判）（id2037 §4）。
+N_total 與不可達排除清單：跑前填實值，未填試用增量 cell
+  inconclusive。
+
+[鎖表欄2 BFS/R 上限，含跨 patch 遮擋]（id2037 §2＋§5；
+出處 id1983/1989/1991/2001/2005/2009，遮擋 id2012/2015/
+2017/2019/2021/2022；布林式與細則 id2045 §1/§2、id2050
+§1/§2、id2054 §1/§2/§3、id2056）
+nodeEligible：節點 eligible＝manifest 可刮格、非不可達排除、
+  非未解鎖區。BFS 可穿過 eligible 的乾淨/髒格；延伸池候選
+  另須快照深度 >0.05。不可達清單+hash 入 manifest。
+gridStep：4 鄰無對角、步距 1 格＝0.05m；種子＝原區全部
+  可刮格距離 0，log 種子 hash。
+edgeBoolean：兩 eligible 格 A、B 為邊，若且唯若
+  dist3D(centreA,centreB) ≤ 0.075m AND NOT occluded(A,B) AND
+  [ (surface_idA = surface_idB AND |yA−yB| ≤ 0.06m) OR
+    (surface_idA ≠ surface_idB AND {surface_idA,surface_idB}
+     ∈ 預宣告相鄰表 AND normalAngle ≤ 60°) ]
+  （id2045 §1 完整布林式，逐字比對，不得另解。）
+normalScope：法線夾角 ≤60° 只管跨 patch、同 surface 豁免；
+  前提是 manifest 明列每 patch 為單一連通可刮面（建築＋面別）；
+  patch 若混裝不連通面，須先拆 patch，否則法線 ≤60° 改管
+  全部邊（id2045 §1、id2046）。距離/遮擋不被同 surface
+  繞過；步高 |Δy|≤0.06m 只管同 surface；跨 patch 不另加步高，
+  但 dist3D≤0.075m 已隱含 |Δy|≤0.075m，builder 不得自行
+  加嚴或放寬，code 與此不符即申報不符（id2050 §1）。
+normalAngle=acos(clamp(dot,−1,1))，0–180°，法線逐格 baked；
+  所有比較用原始精度、含等號、不先四捨五入。
+surfaceId：surface_id＝authored/baked patch id，禁用 runtime
+  instanceID；池 hash 涵蓋 (surface_id,座標,區 id)。
+adjacencyTable：相鄰表為無序對 {A,B} 雙向可用，不採有向表
+  （BFS 池不得隨種子側而變）；缺對即 false。正規化：每對以
+  surface_id ordinal 排序（小者在前）、全表再依 (前,後)
+  ordinal 排序、去重；自配對 {A,A}、未知 surface_id、正規化
+  後重複對，任一出現即預宣告退回。相鄰表 hash＝正規化後
+  每行 A|B、LF 連接＋尾 LF 的 UTF-8 bytes sha256；預宣告
+  列對數＋hash，run log 印實際使用表的對數＋hash，兩者不等
+  ＝池重現 inconclusive，不得事後補表救池（id2050 §1）。
+adjacencyCompleteness：hash 只證前後一致，完整性靠產生規則。
+  候選對＝manifest 快照下，任兩不同 surface 存在 eligible
+  格對 centre dist3D ≤0.075m 的無序對（只用距離產生，不先
+  套法線/遮擋，免循環）。log manifest hash、eligible 格數、
+  候選對數＋正規化 hash（同上格式）、申報表對數＋hash、
+  兩集合差集清單。申報表必須＝候選對−排除對；排除只准兩種
+  封閉理由碼：N＝所有距離合格格對的 normalAngle 皆 >60°
+  （log 該對最小 normalAngle 與合格格對數）；B＝預宣告屏障對
+  （屏障清單 run 前定版、log 清單 hash＋逐對理由，run 後
+  不得補）。無理由碼或理由不成立的差集對存在，池重現
+  inconclusive。申報表內非候選對為 inert（距離條件永遠
+  不過、建不了邊）：須自申報表移除另列 inert 清單，留在
+  申報表內即預宣告退回。候選∩申報的每對 log 最小 centre
+  距離、距離合格格對數、其中最小 normalAngle；屏障清單與
+  申報表交集數須明報且為 0，交集非空即退回（id2054 §3）。
+occlusionMethod：occluded(A,B) 用 RaycastAll 測收縮段：
+  邊長 L、收縮 s 預宣告單一值（不得逐邊自選），且
+  s ≤ 0.005m（格寬 0.05m 的 1/10）；逐邊實際收縮
+  s_edge＝min(s, 0.1×L)，保證實測段 ≥80% 邊長。理由：
+  兩端 surface 已 skip，s 只避端點幾何數值自撞，不得吃掉
+  近端第三方遮擋。s 超上限或未預宣告 exact 值，遮擋邊
+  cell inconclusive（id2054 §2，取代 2s≥L 舊界）。
+  s 的 exact 值：跑前填實值。
+occlusionHits：收集 t∈(s_edge, L−s_edge) 開區間的全部命中，
+  依 t 升冪排序（同 t 依 surface_id ordinal，null/不明排
+  最後，再依 collider 穩定 id、命中點座標 (x,y,z) 逐項比）
+  逐筆 log：t、命中點、surface_id、layer、collider id、
+  分類 skip/decision＋理由。surface_id ∈ {A,B 兩端} 者
+  skip；其餘（含 surface_id 不明/null）為非排除命中。
+  occluded＝存在任一非排除命中（跳過排除後第一個非排除
+  命中存在即 blocked，無非排除命中才 clear；不得只看
+  首命中）。同 t 的 skip 與非排除命中全列，布林與排序無關。
+occlusionLogCompleteness：每邊 log 排序後命中清單至少到
+  第一個非排除命中（含）為止；clear 時 log 全部命中
+  （應全為 skip）或明記零命中 hits=[]。只印 occluded 布林
+  或只印決策命中、不印被跳過者，該邊 inconclusive。
+  RaycastAll buffer 容量/上限與 overflow 旗標必填；buffer
+  滿、命中被截斷或排序前已丟棄者，該邊 inconclusive
+  （clear 尤其作廢）。只 log 到決策命中為止，須明記
+  truncatedAfterDecision=true 與未列命中數，不得寫成
+  全部命中（id2050 §2）。
+occlusionSensitivity：每邊以 s_edge 與 s_edge/2 各判一次，
+  兩判不同（實務上只會 clear→blocked）該邊 inconclusive，
+  不得取較寬鬆的 clear；兩判命中 log 依上列完整性各列。
+  log 另報 s、s_edge/L 最大值、敏感度不一致邊數
+  （id2054 §2）。另 log 每邊最近非排除命中的 t（含落在
+  收縮段外、t≤s_edge 或 t≥L−s_edge 者）與其邊界距離；
+  t 恰等於 s_edge 或 L−s_edge 屬開區間外、不參與判定，
+  但須列入最近命中 log 供稽核（id2056）。
+occlusionMask：預宣告 raycast layer mask（含全部遮擋層）；
+  clear 另須 mask 含全部預宣告遮擋層並 log mask 值＋層名
+  清單；mask 漏層、或該層有未盤點幾何，clear 作廢、該邊
+  inconclusive 不進池。逐邊 log 起訖（或中心＋s）、邊長。
+  殘餘口徑註明：兩端 surface 本身幾何被整面排除，本法證
+  的是「無第三方遮擋」，不宣稱同 patch 第三處幾何已驗
+  （id2045 §2）。mask 與層名清單：跑前填實值。
+rCap：包圍盒母體＝N_used 原試用格整數座標，逐軸 log min/max；
+  三邊 Lx=(maxx−minx+1)×0.05m、Ly、Lz 同式；對角線
+  D=sqrt(Lx²+Ly²+Lz²)（公尺，原始精度計算、顯示才捨入）。
+  R格=floor(min(2√N_used, D/0.05, 60))（三項皆格數），
+  R公尺=R格×0.05 同報，絕對上限 3.00m/60格；池資格以
+  BFS 路徑格數 ≤ R格 判（id2045 §3）。
+pathReach：0.5×D 為空間延伸上限，名義值不得單獨放行。
+  三量同報、同門檻：(a) path_nominal_m＝池內最大 BFS 邊數
+  ×0.05m（名義值，非實際路徑）；(b) path_actual_m＝多源
+  Dijkstra（種子格初值 0、邊權＝逐邊 dist3D、只走池內合格
+  邊）到各池格的最小實際路徑長，取池內最大值；
+  (c) reach_euclid_m＝池格中心到最近種子格中心的最大歐氏
+  位移。判讀：max(a,b,c) > 0.5×D 即 inconclusive，等號
+  不過線。log 三量、各自達最大值的格 id（並列取 ordinal
+  最小）、種子格清單、D 與 0.5×D 原始精度值（id2054 §1）。
+tieBreak=(路徑距離, surface_id, x, y, z, zone_id, 穩定 cell_id)，
+  整數格座標＋manifest 穩定 id。
+包圍盒 min/max、相鄰表對數＋hash、座標與 manifest hash：
+  跑前填實值，未填 BFS 池/R cell inconclusive。
+
+[鎖表欄3 標示]（id2037 §3；出處 id1985/1998/2001/2007/2009/2015）
+worldMarking：世界標示涵蓋整個信用集合（S0＋延伸池）、與原區
+  可區分、持續到試用完成。
+markingForm：標示型式/遮擋行為/距離淡出，跑前填實值並釘
+  manifest；未填標示 cell inconclusive。
+markingEvidence：取得當下同機位截圖＋池內最遠格（或被遮擋格）
+  截圖。
+
+[鎖表欄4 epsilon]（id2037 §4 前半；出處 id1995/2001/2005/
+2007/2012–2017/2020–2022；三界定義 id2045 §4）
+epsilonBand=(0.05,0.07]，以快照深度分類。現行帶為 (0.05,0.07]，
+  不是 (0.05,0.10]（舊版已被 id1995/id2001 取代，id2037
+  更正、id2038 接受）；epsilonK=2 與鎖表 epsilon 無對應
+  關係，不得沿用。
+freezePoint：凍結於信用首次達 required 的那次剝除更新結束
+  （凍結批＝相異計信用格首次 ≥required 的那次剝除更新；
+  dt/substep 粒度見 batch header）。分母＝截至該批相異
+  計信用格、同批全算；之後深格不回頭稀釋。
+definitions：required=ceil(0.15×N_used)；
+  overshoot＝凍結時相異計信用格總數−required；
+  B＝凍結時計信用格中，快照深度 ∈(0.05,0.07] 的格數
+  （用快照深度、非凍結當下深度）；
+  preIn＝凍結批前已計信用格中的帶內數；
+  batchIn＝凍結批新增格中的帶內數；B=preIn+batchIn；
+  stillNeeded=required−凍結批前計信用格數。
+bounds：緊上界=[preIn+min(stillNeeded,batchIn)]/required；
+  鬆上界=B/required（原值報告、可 >1，不截斷）；
+  下界=[B−min(B,overshoot)]/required。
+  三者分母一律 required，不是凍結總數；實際凍結佔比
+  B/(required+overshoot) 只報告、不作判讀。
+judgement：判讀用整數交叉相乘免浮點：緊上界分子×3 ≤ required
+  才 pass；下界分子×3 > required 才照 >1/3 處置；其餘
+  epsilon inconclusive。帶內 >1/3 代表性 inconclusive。
+epsilonLog：逐格 log 快照深度（原始精度）＋計信用幀，
+  報凍結分子/分母與完成時總數。
+
+[鎖表欄5 overshoot]（id2037 §4 後半；出處同欄4；id2045 §4）
+overshootDef：overshoot＝凍結分母−required（凍結時相異計
+  信用格總數−required）。雙界判讀照欄4 bounds/judgement：
+  上界取緊者且 ≤鬆上界 B/required，下界
+  (B−min(B,overshoot))/required；上界≤1/3 才 pass、
+  下界>1/3 才處置、跨 1/3 inconclusive，不得用 overshoot
+  實際組成扣分子。
+recompute：三數（preIn/batchIn/B 與 overshoot）須由快照逐格
+  清單重算：cell_id＋原始深度、批前/凍結批集合不重疊、
+  cell_id 唯一、合計＝required+overshoot、帶內合計＝B；
+  缺任一，緊上界作廢、退回鬆上界 B/required，逐格重算
+  不成立者該 cell inconclusive。
+
+[鎖表欄6 HUD]（id2037 §3 後半；出處 id1985/1998/2001/
+2007/2009/2015）
+hudDisplay：HUD 同顯試用信用 min(已計信用,required)/required
+  與原區清淨%/80%；百分比 floor 至一位小數、附原始格數
+  與 N_used，不得四捨五入到門檻。
+cleanPct=floor1(100×已清淨/N_used)（floor 至一位小數）；
+  與門檻分數（已清淨/ceil(0.8×N_used)）分開對帳、不互相
+  代算。截圖須能以原始格數重算。
+
+[第七項 floor＋tick 順序＋log 欄位]（六欄外另加，id2049-2、
+id2050 末段、id2052 §4；語意 id2035、id2036、id2040-1）
+floorSemantics=hard-clamp-fast-dwell（正式語意，寫死）：
+  MYCELIUM_PASS_FLOOR_HARD=1。blade 快速（快態）時 dwell
+  也不得把格深壓到 floor 以下；慢速/靜止 dwell 仍可清到
+  floor 以下。OFF（pass-channel-only）只作對照、不作交付。
+dwellLower：硬截斷 ON 且快態時 dwell 下限
+  dwellLower=min(現值, floor)；已低於 floor 的格不回升、
+  快態不再扣。慢態或 OFF 時 dwellLower=0。
+tierParams（code 實讀，FreehandV3.cs）：
+  TierPassFloor={0.35,0.28,0.20}（鈍/利/鋒）；
+  TierDwellRate={0.45,0.75,1.30}；快態 speedFactor=0.25，
+  慢態 speedFactor=1。pass 通道只在 depth>TierPassFloor[tier]
+  時扣、且截斷於 floor。
+emaHysteresis：快慢判定為 bladeSpeedEma 遲滯——
+  bladeSpeedEma ≥0.30 進快態（dwellDecayed=true）、
+  bladeSpeedEma ≤0.20 退快態（dwellDecayed=false）；
+  介於兩門檻之間維持原狀態。EMA 口徑（code 實讀）：
+  rawSpeed=|aim−prevAimWorld|/dt（prevAim 無效時 move=0）；
+  alpha=1−exp(−dt/0.08)（80ms EMA）；
+  bladeSpeedEma=lerp(bladeSpeedEma, rawSpeed, alpha)，
+  每 FreehandTick 更新一次、更新後才判遲滯與 speedFactor。
+  預宣告須連兩門檻與 EMA 口徑一起寫死，不能只寫 ON。
+tickOrder：同 tick 內逐格先 pass 通道、後 dwell 通道
+  （pass 分支後緊接 dwell 分支）；EMA/遲滯/speedFactor 在
+  逐格迴圈前算定，同一 tick 全格共用。
+floorLogFields：log 分印 judgeDepth、reportDepth、passDelta、
+  dwellDelta、latCoeffPass、latCoeffDwell 原值；缺任一，
+  該 cell inconclusive。judgeDepth＝footprint 進入時 floor
+  檢查看到的格深；reportDepth＝整趟 pass 後同格格深。
+dwellMeasurement：dwell 容差、量測起訖定義、預測值與推導式，
+  跑前填實值，不得事後放寬；未填 dwell cell inconclusive。
 
 [evidence plan]
-humanPath=<spawn->...->R->secondR 全路徑>
-logs=<要驗的 log 行清單>
-unverifiedDeclared=<未驗項目明列:Windows 實跑/FPS/音效等>
+humanPath：跑前填實值（spawn 到 R 到 secondR 全路徑）。
+logsRequired：跑前填實值（要驗的 log 行清單）。
+unverifiedDeclared：跑前填實值（未驗項目明列：Windows 實跑/
+  FPS/音效等，未驗不得宣稱）。
+
+[未預宣告齊＝inconclusive 清單]（id2037 末段、id2040）
+下列任一未在跑前填齊實值，對應 cell inconclusive，不編數值、
+不事後補判：N_total/N_used 與不可達排除清單、包圍盒
+min/max 與 D/R 實值、標示型式/遮擋/淡出、相鄰表（對數＋
+hash＋完整性差集）、格座標與 manifest hash、遮擋 s exact 值
+與 layer mask/層名、dwell 容差與量測起訖、anchor chain
+實值、start marker post id。
+
+[填完檢查清單]
+check1：未填標記掃描計數須為 0（掃描 token 集與計數方式見
+  tools/scan-evidence.py 的 template 模式），並 log 掃描
+  清單與本模板檔 hash；掃描為零只是必要條件，不代替逐欄核
+  （id2045 §4）。
+check2：逐欄對 id2037 原文核（節號＋出處 id 已註於各欄），
+  布林式與四洞細則對 id2045 逐字核，補充對 id2050/id2054/
+  id2056 核；防轉述漂移。id2042 不另立版、不雙讀。
+check3：第七項齊全（MYCELIUM_PASS_FLOOR_HARD=1、快慢門檻含
+  EMA 遲滯、pass/dwell 同 tick 順序、六個 log 欄位），
+  缺任一對應 cell inconclusive。
+check4：shader 綁定、截圖累計口徑、全檔掃描三段齊全，
+  缺任一對應 cell inconclusive。
