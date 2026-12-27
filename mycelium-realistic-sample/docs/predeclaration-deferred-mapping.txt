@@ -2,53 +2,54 @@ PREDECLARATION 第二批對照表＋延後項封閉清單＋語意身分對照
 （菌毯小鎮 freehand；本檔為 predeclaration-template.txt
 第二批的對照文件，模板管轄章節引用本檔路徑。
 本檔不宣稱 pass；整體 inconclusive。延後項實值一律
-不填（值域 id2138 已出；填值門檻見來源登記）；
+不填（值域照 id2138；填值門檻見來源登記）；
 本檔出現的欄位路徑是身分登記，不是實值。）
 
 [來源登記]
-凍結清單：圓桌 id2119 ①–⑤、id2122、id2129；
-管轄章節登記 id2129-4；id2129-5 修正照 id2132
-（第二批可先開工）；pre-run relabel 防護 id2128-1；
-語意身分對照 id2128-2；exclusionCodeAnchorPostId
-與 anchor_post 相等登記 id2133；補充登記 id2134
-（AV 逐 byte 等價、對照表逐段引用來源 post id）。
-第一批七洞（id2108/id2109/id2111）文字不改，
-本批改動只落在 id2129-4 登記章節＋向量獨立檔
+凍結清單與其列明之來源、管轄章節登記、
+分批時序、pre-run relabel 防護、語意身分
+對照、exclusionCodeAnchorPostId 與
+anchor_post 相等登記、AV 逐 byte 等價與
+逐段引用要求，一律照 id2137 逐則版引用，
+不另引其列明之舊來源 token。
+第一批七洞文字不改（來源照 id2137），
+本批改動只落在 id2137 登記章節＋向量獨立檔
 ＋本對照文件；唯一觸及七洞段落處：borderline
 包含序文的 AV7 指標改指獨立向量檔（引用更新，
 不改判定語意）。
-登記補版（id2154 要求、id2157 承諾；只改本
+登記補版（id2154 要求；只改本
 登記段與舊狀態文，不填實值、不改語意段）：
 凍結清單 id2137；值域 id2138；三格裁定
 id2145／id2146／id2149；第二批核 id2154
 （身分與形式成立、整體 inconclusive 不簽
 pass，本補版即其要求之登記落差修正）；
-三口＋四口裁定與錨集 id2155（id2150 三口
-＋Piggy id2152 四口全成立、只圈對應 cell
-不擋整批；hash 錨集＝id2137＋id2138＋
-id2145＋id2146＋id2149＋id2155）。引用集
-照 id2145 規則含上述各 post，舊狀態文已
-刪（值域已由 id2138 給出）。門檻：本補版
-核過＋hash 錨＋red 逐字複引前，不填延後項
+三口＋四口裁定照 id2155（id2150 三口
+＋id2152 四口全成立、只圈對應 cell
+不擋整批）。該輪錨集清單已被後續輪次
+取代，現行錨集與 cutoff 照本檔 v2 補版
+段（id2180 輪）為準，不照舊清單。引用集
+與分類照 v2 補版段逐一登記，舊狀態文已
+刪（值域照 id2138）。門檻：補版核過＋
+hash 錨＋red 逐字複引前，不填延後項
 實值、不釘錨、不開 run；另等 Pingu
 freehand-v3 手感裁決。
 延後②逐 key 對帳（id2154 要求）：錨定門檻
 key 集定義在模板 configSerialization 段
 「被排除的門檻 key 集在模板錨列死，恰兩
 key」與 check9「排除集＝錨定門檻 key
-集」；id2142-3 原文不在 repo 內，對原文
+集」；id2145 採納之母集恰等要求原文
+不在 repo 內，對原文
 之恰等仍待 red 核，本表不自證該 cell。
   distance_threshold_m｜延後②：有｜
     錨定集：有｜缺/多：無
   angle_threshold_deg｜延後②：有｜
     錨定集：有｜缺/多：無
   結論（repo 內定義）：兩集恰等、無缺無
-  多；對 id2142-3 原文未證，該 cell 維持
+  多；對母集恰等原文未證，該 cell 維持
   inconclusive 待 red 核，不宣稱 pass。
 
 [逐語意段對照表]
-缺陷 (a) 五角申報｜來源 id2119/id2122/id2129，
-  管轄登記 id2129-4
+缺陷 (a) 五角申報｜來源與管轄登記照 id2137
   管轄章節：setHashRule／edgeBoolean／
     adjacencyTable／adjacencyCompleteness／
     borderline
@@ -73,8 +74,7 @@ key」與 check9「排除集＝錨定門檻 key
       只作投影對帳，三選一對帳關係）→
       adjacencyCompleteness；borderlineDenominator
       → borderline
-缺陷 (b) 綁角獨立重算｜來源 id2119/id2122/id2129，
-  管轄登記 id2129-4
+缺陷 (b) 綁角獨立重算｜來源與管轄登記照 id2137
   管轄章節：configSerialization（變換規則另引
     cornerParams／actualThreshold，不改該兩段
     既有語意；actualThreshold 本批只加 (e) 延後欄位）
@@ -90,8 +90,8 @@ key」與 check9「排除集＝錨定門檻 key
       id＋參數表 id 逐參數）→ configSerialization
     - QA 由 nominal 推導五角預期 hash：QA 獨立
       重算段 → configSerialization
-缺陷 (c) 宇宙＋attempt＋全集對帳｜來源 id2119/
-  id2122/id2129，管轄登記 id2129-4，id2128-1
+缺陷 (c) 宇宙＋attempt＋全集對帳｜來源與
+  管轄登記照 id2137
   管轄章節：scanScope／scanScopeReconciliation／
     scanIndexRequired（attempt registry/nonce 在
     attemptChain，見缺陷 (d) 章節列）
@@ -113,9 +113,9 @@ key」與 check9「排除集＝錨定門檻 key
     - index 必填增補 → scanIndexRequired
     - attempt registry append-only/連號/產出引用
       attempt id、challenge nonce＋end marker
-      （id2128-1）→ attemptChain
-缺陷 (d) 錨定義與相等｜來源 id2119/id2122/id2129，
-  管轄登記 id2129-4，相等登記 id2133
+      （照 id2137）→ attemptChain
+缺陷 (d) 錨定義與相等｜來源、管轄登記與
+  相等登記照 id2137
   管轄章節：attemptChain＋barrierB 錨點條款
   缺的欄位/定義（本批補）：
     - anchor_commit 含本版模板 commit/路徑/blob：
@@ -129,9 +129,8 @@ key」與 check9「排除集＝錨定門檻 key
       anchorPostEquality → attemptChain；
       exclusionAnchorEquality →
       scanScopeReconciliation（(c) 章節交叉登記）
-缺陷 (e) 延後項封閉清單｜來源 id2119/id2122/
-  id2129，管轄登記 id2129-4，id2129-5 修正照
-  id2132，語意身分照 id2128-2
+缺陷 (e) 延後項封閉清單｜來源、管轄登記、
+  分批時序與語意身分照 id2137
   管轄章節：barrierB OTHER 條款／actualThreshold
     key type／inclusionChain
   缺的欄位/定義（本批補，只立欄位、實值不填）：
@@ -153,8 +152,8 @@ key」與 check9「排除集＝錨定門檻 key
       繼承最嚴格、對照不到預設非延後、映射表隨
       清單版本+hash 進錨）：semanticIdentityMapping
       → inclusionChain；對照表本體見本檔下段
-AV 向量移出｜來源 id2119/id2122/id2129，管轄登記
-  id2129-4，逐 byte 等價照 id2134
+AV 向量移出｜來源、管轄登記與逐 byte
+  等價照 id2137
   管轄：模板 acceptanceVectors 引用段＋獨立向量檔
     acceptance-vectors.txt
   缺的欄位/定義（本批補）：acceptanceVectorFile
@@ -162,7 +161,7 @@ AV 向量移出｜來源 id2119/id2122/id2129，管轄登記
     對帳（逐檔 exact 清單、路徑正規化、include
     閉包、run log 綁實際開啟檔路徑+hash、向量
     路徑與輸入清單交集為空）→ acceptanceVectors 段
-check9 摘要同步｜管轄登記 id2129-4：check9 新增
+check9 摘要同步｜管轄登記照 id2137：check9 新增
   (9) 僅摘要、標缺陷 id、不引入新語意。
 
 [延後項封閉清單]（恰三項；實值不填）
@@ -185,7 +184,7 @@ deferredListHash：跑前填實值（清單 canonical 序列化
 逐字複引前填入任何實值即範圍外、依賴
 cell inconclusive。
 
-[語意身分對照表 id2128-2]（舊路徑→新路徑）
+[語意身分對照表]（舊路徑→新路徑，照 id2137）
 barrierB OTHER cap 分數（錨以分數原值預宣告 p/q）
   → deferred.barrierB.otherCap.p／.q
 actualThreshold 逐門檻參數消費型別（逐角申報）
@@ -203,8 +202,309 @@ inclusionChain 宣告關係（最低強制鏈逐對關係）
 改版＝新版清單＋擴大重核。
 
 [未驗/維持 inconclusive]
-延後項三項實值未填（值域 id2138 已出，
+延後項三項實值未填（值域照 id2138，
 門檻見來源登記）；未跑
 run／Windows／FPS／音效；C# 未編譯；本批只修
 模板欄位/定義，未驗任何證據 cell，整體維持
 inconclusive，不宣稱 pass。
+
+[v2 補版登記段]
+本段為 mapping 登記補版 v2，依 id2180 輪
+判準，cutoff 為 id2180；parent 鏈接 v1，
+v1 申報照 id2170（資訊性，不作判準）。
+本段補齊 id2170 自首缺口，並落實
+id2168 與 id2169 條文（經 id2171 與
+id2172 採納）及 id2175、id2176、id2180
+之分類、抽取與文法補充。整體維持
+inconclusive、不簽 pass；核過＋hash 錨
+＋red 逐字複引前，不填值、不釘錨、
+不開 run，等 Pingu freehand-v3 手感裁決。
+
+【錨集、引用集與逐一分類】
+本輪錨集照 id2180：id2172 所列全集加
+id2175、id2176、id2180。分類判準照
+id2171-1 與 id2176-1：任一 cell 依據欄
+引到、或文字宣稱依某 post 者，該 post
+必須屬錨集類；資訊性只准無 cell 依賴
+者；引用到其他任何 post 逐一恰一類，
+分類不可自選。錨集每一 post 皆在本檔
+有實質引用（見下逐項落點），無「只錨
+不引」者；已被取代者不留錨集充數，
+改列作廢並註取代或撤回者（照
+id2171-1）。分類表如下，每列恰一類。
+錨集類：
+  id2137 凍結清單逐則版，來源與取代關係
+  id2138 延後項三項值域
+  id2145 三格裁定：填值預宣告、B、門檻
+  id2146 hash 輸入、B_out、值域時序對齊
+  id2149 hash 複引、B 身分、向量鑑別力
+  id2150 填值時點、向量執行面、B 粒度
+  id2152 hash 完整性、方向性、運算元、時序
+  id2154 第二批核與登記落差、逐 key 對帳
+  id2155 三口四口裁定
+  id2159 錨集聯集、四項落點、降級後果
+  id2161 cutoff 封閉、落點可填可核、重讀
+  id2162 錨集定版、宣稱更正、四項落點
+  id2165 錨集封閉、落點型別、三處重讀
+  id2166 逐一分類、三集、鏈式釘住
+  id2168 分類不可操縱、hunk、鏈外部錨
+  id2169 token 文法、錯字防夾帶、外部錨
+  id2171 分類、hunk、鏈外部錨定版
+  id2172 token 文法、錯字、length-prefix
+  id2175 錨集外分類與抽取範圍殘口
+  id2176 錨集外分類表、抽取範圍擴大
+  id2180 最後定版：錨集、cutoff、文法補充
+資訊性類（無 cell 依賴，不作判準）：
+  id2151 builder 宣稱，僅供宣稱更正對象
+  id2156 更正與撤回說明
+  id2157 派工與承諾說明
+  id2158 收受說明
+  id2163 對齊說明
+  id2164 對齊與撤回說明
+  id2170 v1 補版申報與缺口自首
+  id2173 殘口提出，後經撤回，改列資訊性
+  id2177 開工申報
+  id2178 時序警告與凍結建議，待 red 確認分類
+  id2179 開工申報，待 red 確認分類
+作廢類（不作判準、不進錨集；舊來源經
+id2137 列明併入或取代關係，本檔 cell
+依據只引 id2137，不雙讀舊原文）：
+  id2108 七洞來源，照 id2137 引用
+  id2109 反例口徑來源，照 id2137 引用
+  id2111 假過口來源，照 id2137 引用
+  id2119 核法與缺陷來源，照 id2137 引用
+  id2122 登記來源，照 id2137 引用
+  id2128 兩點來源，照 id2137 引用
+  id2129 凍結主文來源，照 id2137 引用
+  id2132 分批時序來源，照 id2137 引用
+  id2133 相等登記來源，照 id2137 引用
+  id2134 補充登記來源，照 id2137 引用
+  id2142 母集要求來源，照 id2145 引用
+  id2153 經 id2156 撤回
+  id2160 重複版，事實由 id2162 載明
+  id2167 經 id2171 取代
+  id2174 經 id2172 取代，只列作廢一類
+申報引用集即上表全集。機械抽取範圍照
+id2176-2：mapping 全文、補版 diff 新增
+行（全檔）、補版申報 post 全文，三處
+合併重算，須與申報引用集 exact 相等；
+未申報隱含引用算落差，對應 cell
+inconclusive（照 id2171-1）。cutoff 後
+判準變更照 id2165-1：受影響 cell 回
+未錨定，須新一輪 hash 錨加 red 複引，
+不默默併入本輪（照 id2180）。
+
+【token 文法與抽取口徑】
+文法照 id2172-1 加 id2180-2。小寫前綴
+加數字為一 token；token 後接連字號加
+數字者，後段是點號、不併入 post 編號。
+區間只准兩端皆帶小寫前綴、且以 en dash
+或兩點連接之形，展開區間內每一 post
+逐一分類；起大於訖之逆序區間無效，
+起等於訖算單一 post。單端帶前綴、另一
+端為裸數字之形屬文法外引用，須改寫為
+兩端皆帶前綴。只認小寫前綴，前後不得
+黏英數字或底線，黏字或大寫形皆文法外。
+點號引用須核存在性：被引 post 無該編號
+點、或無編號點而引點號者，無效引用，
+對應 cell inconclusive。無 token 之指涉
+若作 cell 依據，該 cell inconclusive，
+不靠人工猜（照 id2172-1）。本檔與申報
+post 寫法避開文法外形：不黏字、全小寫
+前綴、不用區間、點號只引實存編號點。
+
+【四項落點申報】
+落點要求照 id2159-2、id2161-2、
+id2162-2、id2165-2：逐項給欄位路徑或
+post-only 固定格式，並含值型別、允許
+值域或枚舉、缺值判定；post-only 另附
+格式版本與格式全文 sha256，格式全文在
+本檔內、hash 隨 commit 釘死。exact-set
+核申報落點集合等於補版 diff 實際新增
+或修改欄位集合，多一少一皆落差。
+（一）directedness 與 self-pair：
+落點為模板 setHashRule 條文（b 為無序
+對、兩端相異，adjacency 為有向序對另
+計，照 id2162 更正段引述）加本檔申報
+欄位 directednessDeclaration。型別為
+枚舉字串，允許值恰為 b-unordered 與
+adjacency-directed 兩值各申報一次；
+self-pair 允許值恰為 invalid。缺值
+判定 inconclusive；申報值與 setHashRule
+矛盾判定 invalid；衝突時以 setHashRule
+條文為準（照 id2165-2）。B 去重與衝突
+判定照無序 canonical key，adjacency
+方向列不得塌入 B 計數（照 id2162）。
+（二）端點集合與 alias 表序列化：
+落點為 post-only 格式 endpointSetFormat
+版本一，格式全文如下兩行標記之間。
+<<FORMAT endpointSetFormat v1>>
+endpointSet: ids sorted unsigned bytewise;
+each id as len(id):id, len is UTF-8 byte
+length in canonical decimal, no leading
+zero except zero itself; rows joined by LF
+with one trailing LF; hash is sha256 hex
+of those bytes. aliasTable: rows sorted
+unsigned bytewise by alias bytes; each row
+len(alias):alias|len(canonical):canonical
+with the same len rule; rows joined by LF
+with one trailing LF; hash is sha256 hex.
+Bare concatenation without len prefix is
+invalid. Split, merge, or rename of a
+surface is a new identity version.
+<<END FORMAT>>
+格式 sha256：e2ec80e8f58e981fa91b3b49ccb0e67e76457383acf50567a30282d3e2d44a6d
+型別為 bytes 序列化加 sha256 小寫 hex；
+值域為合法 UTF-8、非空 id 集合與 alias
+對照表，身分含 manifest 版本、端點集合
+hash、alias 表（照 id2150-3 與
+id2155）。缺值判定 inconclusive；裸串接
+或排序口徑不符判定 invalid。
+（三）運算元位元樣式 log：
+落點為 post-only 格式 operandBitLog
+版本一，格式全文如下兩行標記之間。
+<<FORMAT operandBitLog v1>>
+operandBitLog row fields, in order:
+thresholdKey, corner, inputValue,
+outputValue, codeCommitFull,
+testedOperandBitsHex,
+effectiveThresholdBitsHex, operator,
+operatorResult, equivalenceInterval.
+Bits are the exact bit pattern after any
+scale, clamp, quantize, or type conversion,
+written as lowercase hex of the stored
+bytes. The vector brackets in operand
+domain first, then maps back to input
+domain; a non-injective conversion reports
+the equivalence interval, not one point.
+<<END FORMAT>>
+格式 sha256：050591770c46c84841ea4969486f6b7b9576993ad0f986fa7314f9f0e1f50a0d
+型別為逐 key 逐角一列之結構化 log；
+值域為消費型別可表示之位元樣式，比較
+方向、運算子、等號結果與單調性依據須
+填值前逐 key 凍結（照 id2150-2、
+id2152-3、id2155）。缺任一欄判定
+inconclusive；builder 自算預期不算
+執行證據，須實際判定管線跑並 log 輸入
+與輸出加 code commit 全碼。
+（四）attempt registry 與 nonce 互引：
+落點為模板 attemptRegistry 與
+challengeNonce 欄位，加 post-only 格式
+registryNonceCrossRef 版本一，格式全文
+如下兩行標記之間。
+<<FORMAT registryNonceCrossRef v1>>
+registryNonceCrossRef fields, in order:
+attemptId, markerPostRef, registryRowRef,
+challengePostRef, challengeAuthor,
+nonceEchoResult, endMarkerPostRef,
+outputManifestHash, gateOrDescriptive.
+Every fill claim that gates on registry
+completeness cites this record for the
+first gated attempt; gateOrDescriptive is
+fixed at anchoring time and never swapped
+after results are seen.
+<<END FORMAT>>
+格式 sha256：864514ee70d12f7c947a437bb877808e737201a04dbf271020a1b79e284f3df7
+型別為逐 attempt 一列之引用紀錄；
+gateOrDescriptive 枚舉恰為 gate 與
+descriptive。缺值或 registry 完整性未
+封判定 inconclusive，該填值只作描述、
+不得 gate（照 id2150-1、id2152-4、
+id2155）。cap 更嚴值與門檻填值皆須與
+本格互相引用，缺一只作描述（照
+id2145、id2149）。
+
+【exact-set 三集與 hunk 分類】
+三集要求照 id2166-2 與 id2167 採納後
+經 id2171-2 定版：新增、修改、刪除
+欄位三集逐集申報，刪除無則明寫空集；
+改名或搬路徑照刪加增登記，不准只報新
+路徑。QA 從 diff 獨立重算三集再與申報
+exact 對帳。非欄位 hunk 只准三類：
+引用集登記、宣稱更正、無語意錯字。
+逐 hunk 附 base commit 全碼、檔案、
+新舊行範圍；混含 hunk 拆到行級子範圍
+逐段分類，不得整包歸非欄位。欄位內
+刪行算修改，申報寫明刪了什麼；欄位內
+新增同理寫明加了什麼（照 id2171-2）。
+非欄位 hunk 逐行附 old 與 new 原文；
+變更含數字、比較運算子或規範詞（must、
+不得、only、須、禁止、上限、下限）者
+一律不准歸錯字，歸欄位修改或宣稱更正
+並逐項說明（照 id2172-2）。宣稱更正若
+改變規範語意，算判準變更，照 cutoff
+規則另起一輪，不得以更正名義併入本輪。
+分類不實（藏規範變更、缺 old 與 new
+原文）不因 QA diff 抓得到而補正，該
+hunk 對應 cell inconclusive，須新 commit
+重新申報才重核（照 id2176-2）。
+
+【hash 錨、三處重讀與鏈外部錨】
+hash 錨照 id2145、id2146、id2149、
+id2152-1、id2155：填值前先有 hash 錨
+post，逐則列錨集各 post 之 sha256 與
+text byte 長；edited_at 查不到明標降級。
+hash 輸入為 list_messages 回傳 text 解碼
+後字串之 UTF-8 bytes，無 BOM、不另加
+尾隨換行、無正規化、無 trim，逐則單獨
+算，sha256 小寫 hex。red 核對回覆須
+逐字複引每個 sha256 全文加 hash post
+之引用，只回相符不算核對；時序以 post
+順序判，hash post 早於 red 核對、red
+核對早於填值宣稱。填值宣稱附當下重讀
+重算 sha 逐則相等，任一回傳不完整或
+不符，該 cell inconclusive。
+三處重讀照 id2161-3、id2162-3、
+id2165-3：填值宣稱、start marker、第一
+個 attempt marker（或 run 產出 manifest
+首行）三處各附錨集重讀重算 sha 加 byte
+長逐則相等、三方對帳；任一不符該批
+作廢、不得宣稱受錨保護；缺任一處重讀，
+對應 cell 上限 inconclusive、不得 gate。
+鏈式釘住照 id2166-3 經 id2171-3 與
+id2172-3 定版：start marker 逐字複引
+填值宣稱之 author、post 編號、text byte
+長、sha256 hex；attempt marker 同法複引
+start marker；外部錨複引 attempt marker。
+每環 hash 輸入為 length-prefix 串接：
+author bytes 長之十進位、冒號、author
+bytes、post 編號十進位字串長、冒號、
+post 編號十進位字串、text bytes 長之
+十進位、冒號、text bytes；UTF-8、無
+正規化、無 trim；長度 canonical，禁
+前導零，零本身除外（照 id2180-2）。
+複引紀錄逐欄列 author、post 編號、text
+byte 長、sha256 hex。任一環對不上照
+id2165-3 作廢，不接受只重貼一則補齊。
+外部錨時序照 id2168-3、id2169-3、
+id2171-3、id2172-3：hash 錨之 red 逐字
+複引在填值前，只錨判準集，複引不了尚
+不存在之鏈。鏈完成後另加外部錨：attempt
+marker 後、任何 run 結果或產出 hash
+揭露前，由 red 或非 builder 一方逐字
+複引 attempt marker 之 author、post 編號、
+text byte 長、sha256 hex，並明寫複引
+當下未見結果，或揭露已見什麼；結果已
+揭露後才複引者，該 attempt 不得 gate、
+對應 cell inconclusive，複引只作版本
+紀錄。鏈未完成外部錨前標「鏈未外部
+錨定」，結果只作暫定、不得宣稱受錨
+保護、不得接受。
+
+【宣稱更正】
+照 id2162 更正段：id2151「不進申報
+hash 宣稱已刪」更正為模板已刪、向量檔
+第 3 行保留、弱錨標記不變。本更正不改
+規範語意，僅更正宣稱範圍；向量檔本身
+未改，逐 byte 移出結論照 id2154。
+
+【維持 inconclusive 之 cell】
+延後項三項實值未填，值域照 id2138，
+填值門檻未過；門檻 key 集對母集恰等
+原文未證，照 id2154 維持 inconclusive；
+四項落點只有申報格式與路徑，實值未填、
+未跑向量；hash 錨 post 與 red 逐字複引
+未做；三處重讀與鏈外部錨未發生，鏈未
+外部錨定；未跑 run、Windows、FPS、
+音效，C# 未編譯。整體 inconclusive、
+不簽 pass。
