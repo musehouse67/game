@@ -1,0 +1,62 @@
+PREDECLARATION <batch-name> (written BEFORE evidence run; params frozen after this)
+date=<YYYY-MM-DD Asia/Taipei>
+externalTime=<外部時間錨:填寫/貼出本檔的外部時間來源與時刻,例圓桌 post 時間>
+startMarkerPostId=<圓桌 start marker post id;證據 run 必須在此之後>
+preMarkerRuns=<marker 之前跑過的 run 申報:次數/用途/是否作廢;無則寫 none>
+unityVersion=<例 6000.7.1f1>
+seed=<例 20261226>
+
+[anchor chain]  (三欄分開填,不要混)
+codeCommitFull=<40 碼 commit sha,證據 run 的 code 版本>
+shaderBlobSha1=<MyceliumLayer.shader git blob sha1,見 shader-manifest.txt>
+shaderBytesSha256=<MyceliumLayer.shader 檔案 bytes sha256>
+shaderBytes=<檔案 byte 數>
+buildZipBytesSha256=<交付 zip bytes sha256;build 後補,補前不得跑證據>
+buildZipBytes=<zip byte 數>
+
+[floor semantics]  (二選一,跑前定案)
+floorSemantics=<pass-channel-only | hard-clamp-fast-dwell>
+  pass-channel-only = 現行預宣告語意:floor 只截 pass 通道,dwell 通道
+    無 floor,快 pass 期間 dwell 可把格深帶到 floor 以下
+    (freehand-v3 centre 0.643->0.342->0.335 即此成因,pass3 為 dwell-only)。
+  hard-clamp-fast-dwell = MYCELIUM_PASS_FLOOR_HARD=1:blade 快速
+    (dwellDecayed)時 dwell 也不得把格深壓到 floor 以下;慢速/靜止
+    dwell 仍可清到 floor 以下。
+passFloorTier=<鈍/利/鋒 各 floor 值>
+floorJudgeDefinition=<判定值定義:單格 grid centre depth / 其他;與回報值分開>
+floorReportDefinition=<回報值定義:同格 pass 後 depth;log 分印 judge/report/passDelta/dwellDelta/latCoeff 原值>
+
+[dwell measurement]
+dwellToleranceSec=<容差,例 ±0.XX s;跑前填,不得事後放寬>
+dwellMeasureStart=<量測起點定義:例首次 FreehandTick 進入 footprint 的 tick>
+dwellMeasureEnd=<量測訖點定義:例 centre depth 首次 <=0.05 的 tick>
+dwellPredictionSec=<預測值與推導式>
+
+[capture]
+captureSchedule=code 內 CaptureSchedule 固定時點全取(25 張,見
+  MyceliumProto.cs);manifest=capture-manifest.txt(檔名+sha256+log shot 行)
+framePickingRule=不挑幀:排程內全部幀皆為證據;幀只能因 manifest 標記
+  missing/corrupt 並附理由而排除,且排除理由須在看結果前宣告。
+  同名覆寫、排程外多檔(extras)、張數與 log 不對齊 = 該批截圖證據
+  inconclusive,不得補造或事後挑選。
+
+[shader fail-fast]
+shaderManifest=Assets/Resources/shader-manifest.txt(blobSha1+uniforms)
+requiredUniforms=_DepthTex,_BladeUV,_BladeOn
+negativeControl=MYCELIUM_SHADER_NEGATIVE_TEST=1 必須中止並 log
+  SHADER-FAILFAST reason=missing-uniforms(附該次 log 摘錄)
+
+[lock table id1978-2022]  TODO:以下欄位原文無法從 repo 文件確認,
+  跑前須由圓桌鎖表原文填入,不得自行編數值:
+extensionPool=<TODO 延伸池:定義/上限/原文出處 id>
+rCap=<TODO R 上限:定義/數值/原文出處 id>
+marking=<TODO 標示:定義/規則/原文出處 id>
+epsilon=<TODO epsilon:定義/數值/原文出處 id;註 predeclaration-freehand-v3
+  有 epsilonK=2,但是否即鎖表 epsilon 未確認,不得直接沿用>
+overshoot=<TODO overshoot:定義/容差/原文出處 id>
+hud=<TODO HUD:欄位/規則/原文出處 id>
+
+[evidence plan]
+humanPath=<spawn->...->R->secondR 全路徑>
+logs=<要驗的 log 行清單>
+unverifiedDeclared=<未驗項目明列:Windows 實跑/FPS/音效等>

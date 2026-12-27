@@ -78,6 +78,42 @@ public partial class MyceliumProto : MonoBehaviour
 
     static int selftestStage; // persists across scene reloads during -selftest
 
+    // ---- capture schedule (evidence chain): fixed points, take ALL ----
+    // Every selftest screenshot is declared here in order, before the
+    // run. Shot() checks each capture against this schedule; the
+    // capture manifest (written at DONE) lists file name + sha256 +
+    // the matching log shot line, and flags any count/name mismatch.
+    // Frame-picking rule for the next batch predeclaration: no picking
+    // -- all schedule frames are evidence; a frame may only be
+    // excluded if the manifest marks it missing/corrupt with reason,
+    // declared before looking at results. Saw kerf frames are taken
+    // at stroke counts 0..5 (event-fixed), seq frames every 18 steps
+    // of the 1.1s horizontal scrub.
+    static readonly string[] CaptureSchedule =
+    {
+        "01-spawn-first-frame",
+        "v3-02-before-scrub",
+        "seq-freehand-01", "seq-freehand-02", "seq-freehand-03",
+        "v3-03-freehand-contact-closeup",
+        "v3-04-arm-grip-closeup",
+        "v3-05-depth-state-deep",
+        "v3-06-depth-state-shallow-pass",
+        "v3-07-depth-state-mid-dwell",
+        "v3-08-depth-state-clean-wetstain",
+        "v3-09-saw-kerf-0", "v3-09-saw-kerf-1", "v3-09-saw-kerf-2",
+        "v3-09-saw-kerf-3", "v3-09-saw-kerf-4", "v3-09-saw-kerf-5",
+        "v3-10-after-node-wither",
+        "v3-11-upgrade-tier1",
+        "v3-11b-upgrade-tier2-trial",
+        "v3-12-upgrade-tier2-after",
+        "v3-13-density-low-angle",
+        "v3-14-spawn-return",
+        "07-after-reset",
+        "08-after-second-reset",
+    };
+    static readonly List<string> shotNames = new List<string>();
+    static readonly List<string> shotLogLines = new List<string>();
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
@@ -360,7 +396,14 @@ public partial class MyceliumProto : MonoBehaviour
     Material FungalMat(float seed)
     {
         var sh = Shader.Find("Custom/MyceliumLayer");
-        if (sh == null) { Debug.LogError("[Mycelium] MyceliumLayer shader missing"); sh = Shader.Find("Standard"); }
+        if (sh == null)
+        {
+            // no silent fallback (id1973/1976): abort, reason logged;
+            // Standard only keeps this frame from crashing pre-quit.
+            Debug.LogError("[Mycelium] SHADER-FAILFAST abort reason=shader-not-found in FungalMat");
+            Application.Quit(3);
+            sh = Shader.Find("Standard");
+        }
         var m = new Material(sh);
         m.mainTexture = Tex("fungal_diff");
         m.SetTexture("_BumpMap", Tex("fungal_nor"));
@@ -1984,6 +2027,7 @@ public partial class MyceliumProto : MonoBehaviour
     void Start()
     {
         startTime = Time.time;
+        if (!ValidateMyceliumShader()) return; // fail-fast, reason logged
         MakeMaterials();
         MakeAudio();
         // overcast daylight from a real HDRI sky: true colours, soft
@@ -3639,12 +3683,48 @@ public partial class MyceliumProto : MonoBehaviour
         string dir = System.Environment.GetEnvironmentVariable("MYCELIUM_EVIDENCE_DIR");
         if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../../../evidence-freehand-v3"));
         System.IO.Directory.CreateDirectory(dir);
+        // ---- selftest header (evidence chain): anchor fields ----
+        // codeCommit full sha comes from build-info (ProtoBuild env
+        // MYCELIUM_CODE_COMMIT); startMarkerPostId / preMarkerRuns are
+        // filled by the next batch via env before the evidence run.
+        // Local absolute paths are redacted in our own log lines.
+        {
+            string commit = "UNSET";
+            var info = Resources.Load<TextAsset>("build-info");
+            if (info != null)
+                foreach (string l in info.text.Split('\n'))
+                    if (l.Trim().StartsWith("codeCommit=")) commit = l.Trim().Substring("codeCommit=".Length);
+            string envCommit = System.Environment.GetEnvironmentVariable("MYCELIUM_CODE_COMMIT");
+            if (!string.IsNullOrEmpty(envCommit)) commit = envCommit;
+            string marker = System.Environment.GetEnvironmentVariable("MYCELIUM_START_MARKER_POST_ID");
+            string preRuns = System.Environment.GetEnvironmentVariable("MYCELIUM_PRE_MARKER_RUNS");
+            Debug.Log("[MyceliumSelftest] HEADER stage=" + selftestStage +
+                      " codeCommit=" + commit +
+                      " unityVersion=" + Application.unityVersion +
+                      " seed=" + Seed +
+                      " dtRaw=" + Time.deltaTime.ToString("F5") +
+                      " dtCapMaximumDeltaTime=" + Time.maximumDeltaTime.ToString("F5") +
+                      " selftestDtFixed=" + (1f / 60f).ToString("F5") +
+                      " startMarkerPostId=" + (string.IsNullOrEmpty(marker) ? "UNSET-next-batch" : marker) +
+                      " preMarkerRuns=" + (string.IsNullOrEmpty(preRuns) ? "UNSET-next-batch" : preRuns) +
+                      " passFloorHardClamp=" + passFloorHardClamp +
+                      " floorSemantics=" + (passFloorHardClamp ? "hard-clamp-fast-dwell" : "pass-channel-only") +
+                      " evidenceDir=<redacted>/" + System.IO.Path.GetFileName(dir) +
+                      " captureScheduleCount=" + CaptureSchedule.Length);
+        }
         IEnumerator Shot(string name)
         {
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
             yield return new WaitForSeconds(0.35f);
-            Debug.Log("[MyceliumSelftest] shot " + name + " player=" + player.position);
+            int seq = shotNames.Count;
+            string expected = seq < CaptureSchedule.Length ? CaptureSchedule[seq] : "<none>";
+            string line = "[MyceliumSelftest] shot " + name + " player=" + player.position +
+                          " shotSeq=" + seq + " scheduleName=" + expected +
+                          " scheduleMatch=" + (name == expected);
+            shotNames.Add(name);
+            shotLogLines.Add(line);
+            Debug.Log(line);
         }
         float DepthSum(Patch p)
         {
@@ -3744,28 +3824,93 @@ public partial class MyceliumProto : MonoBehaviour
                       " retainedAndContinued=" + (DepthSum(tile) < sumAfterCancel));
             EndFreehand("scripted-done");
 
-            // ---- two fast passes hit the floor, third does nothing ----
+            // ---- pass floor, channels separated (evidence chain) ----
+            // centre = ONE cell (grid centre), not a cell mean. Judge
+            // value = depth the floor check sees at footprint entry;
+            // report value = same cell after the whole pass. Pass and
+            // dwell deltas are logged separately with raw lateral
+            // coeffs: freehand-v3's 0.342 -> 0.335 on pass3 was
+            // dwell-only (pass blocked at/below floor), not pass leak.
             Patch floorTile = buildings[0].patches[4];
             PlacePlayerAt(floorTile);
             yield return new WaitForSeconds(0.3f);
-            // fast pass: 0.64m in 0.25s = 2.56m/s, dwell negligible
-            yield return Scrub(floorTile, new Vector3(-0.34f, 0f, 0), new Vector3(0.34f, 0f, 0), 0.25f);
-            EndFreehand("pass1");
-            v3Clock += 0.5f; // cooldown expiry (scripted clock)
-            float centre1 = floorTile.depth[(floorTile.gridH / 2) * floorTile.gridW + floorTile.gridW / 2];
-            yield return Scrub(floorTile, new Vector3(0.34f, 0f, 0), new Vector3(-0.34f, 0f, 0), 0.25f);
-            EndFreehand("pass2");
-            v3Clock += 0.5f;
-            float centre2 = floorTile.depth[(floorTile.gridH / 2) * floorTile.gridW + floorTile.gridW / 2];
-            yield return Scrub(floorTile, new Vector3(-0.34f, 0f, 0), new Vector3(0.34f, 0f, 0), 0.25f);
-            EndFreehand("pass3");
-            float centre3 = floorTile.depth[(floorTile.gridH / 2) * floorTile.gridW + floorTile.gridW / 2];
+            int fci = (floorTile.gridH / 2) * floorTile.gridW + floorTile.gridW / 2;
+            float[] centres = new float[3];
+            float[] passDeltas = new float[3];
+            float[] dwellDeltas = new float[3];
+            for (int pass = 1; pass <= 3; pass++)
+            {
+                WatchCell(floorTile, fci);
+                Vector3 from = new Vector3(pass % 2 == 1 ? -0.34f : 0.34f, 0f, 0);
+                Vector3 to = new Vector3(pass % 2 == 1 ? 0.34f : -0.34f, 0f, 0);
+                // fast pass: 0.68 local units in 0.25s; dwell decayed
+                yield return Scrub(floorTile, from, to, 0.25f);
+                EndFreehand("pass" + pass);
+                v3Clock += 0.5f; // cooldown expiry (scripted clock)
+                centres[pass - 1] = floorTile.depth[fci];
+                passDeltas[pass - 1] = watchPassDelta;
+                dwellDeltas[pass - 1] = watchDwellDelta;
+                Debug.Log("[MyceliumV3] PASS-FLOOR-PASS pass=" + pass +
+                          " judgeDepth=" + watchJudgeDepth.ToString("F4") +
+                          " reportDepth=" + centres[pass - 1].ToString("F4") +
+                          " passDelta=" + watchPassDelta.ToString("F4") +
+                          " dwellDelta=" + watchDwellDelta.ToString("F4") +
+                          " latCoeffPass=" + watchLatCoeffPass.ToString("F4") +
+                          " latCoeffDwell=" + watchLatCoeffDwell.ToString("F4") +
+                          " entries=" + watchPassEntries +
+                          " floor=" + TierPassFloor[tier].ToString("F2") +
+                          " hardClamp=" + passFloorHardClamp);
+            }
             Debug.Log("[MyceliumV3] PASS-FLOOR tier=" + tier + " floor=" + TierPassFloor[tier].ToString("F2") +
-                      " centreAfterPass1=" + centre1.ToString("F3") +
-                      " afterPass2=" + centre2.ToString("F3") +
-                      " afterPass3=" + centre3.ToString("F3") +
-                      " hitFloor=" + (centre2 <= TierPassFloor[tier] + 0.06f) +
-                      " thirdNoRaise=" + (centre3 <= centre2 + 0.001f));
+                      " centreAfterPass1=" + centres[0].ToString("F3") +
+                      " afterPass2=" + centres[1].ToString("F3") +
+                      " afterPass3=" + centres[2].ToString("F3") +
+                      " passDelta3=" + passDeltas[2].ToString("F4") +
+                      " dwellDelta3=" + dwellDeltas[2].ToString("F4") +
+                      " passChannelBlockedAtFloor=" + (passDeltas[2] == 0f) +
+                      " semantics=" + (passFloorHardClamp ? "hard-clamp-fast-dwell" : "pass-channel-only-dwell-may-cross"));
+
+            // ---- hard-floor verification cell (tunable clamp ON) ----
+            // Fresh tile, clamp on: centre must stop exactly at the
+            // floor and pass3 total delta (pass+dwell) must be 0.
+            bool prevHardClamp = passFloorHardClamp;
+            passFloorHardClamp = true;
+            Patch hardTile = buildings[0].patches[6];
+            PlacePlayerAt(hardTile);
+            yield return new WaitForSeconds(0.3f);
+            int hci = (hardTile.gridH / 2) * hardTile.gridW + hardTile.gridW / 2;
+            float[] hardCentres = new float[3];
+            float[] hardPass = new float[3];
+            float[] hardDwell = new float[3];
+            for (int pass = 1; pass <= 3; pass++)
+            {
+                WatchCell(hardTile, hci);
+                Vector3 from = new Vector3(pass % 2 == 1 ? -0.34f : 0.34f, 0f, 0);
+                Vector3 to = new Vector3(pass % 2 == 1 ? 0.34f : -0.34f, 0f, 0);
+                yield return Scrub(hardTile, from, to, 0.25f);
+                EndFreehand("hard-pass" + pass);
+                v3Clock += 0.5f;
+                hardCentres[pass - 1] = hardTile.depth[hci];
+                hardPass[pass - 1] = watchPassDelta;
+                hardDwell[pass - 1] = watchDwellDelta;
+                Debug.Log("[MyceliumV3] PASS-FLOOR-HARD-PASS pass=" + pass +
+                          " judgeDepth=" + watchJudgeDepth.ToString("F4") +
+                          " reportDepth=" + hardCentres[pass - 1].ToString("F4") +
+                          " passDelta=" + watchPassDelta.ToString("F4") +
+                          " dwellDelta=" + watchDwellDelta.ToString("F4") +
+                          " latCoeffPass=" + watchLatCoeffPass.ToString("F4") +
+                          " latCoeffDwell=" + watchLatCoeffDwell.ToString("F4"));
+            }
+            Debug.Log("[MyceliumV3] PASS-FLOOR-HARD floor=" + TierPassFloor[tier].ToString("F2") +
+                      " centreAfterPass2=" + hardCentres[1].ToString("F4") +
+                      " centreAfterPass3=" + hardCentres[2].ToString("F4") +
+                      " passDelta3=" + hardPass[2].ToString("F4") +
+                      " dwellDelta3=" + hardDwell[2].ToString("F4") +
+                      " hardFloorHeld=" + (Mathf.Abs(hardCentres[1] - TierPassFloor[tier]) < 0.0005f &&
+                                           hardPass[2] == 0f && hardDwell[2] == 0f &&
+                                           hardCentres[2] == hardCentres[1]));
+            passFloorHardClamp = prevHardClamp;
+            WatchCell(null, -1);
 
             // ---- stationary dwell: centre cell clean time vs prediction ----
             Patch dwellTile = buildings[0].patches[5];
@@ -3824,6 +3969,10 @@ public partial class MyceliumProto : MonoBehaviour
                     sawStrokes = 0; sawProgress = 0f;
                 }
             // ---- saw cut: reciprocate 15cm+ strokes x6 ----
+            // kerf frames at event-fixed points: stroke counts 0..5,
+            // one frame each (no same-name overwrite, no picking)
+            yield return Shot("v3-09-saw-kerf-0");
+            int kerfShotAtStroke = 0;
             float sawT = 0f;
             while (nodeA.alive && sawT < 9f)
             {
@@ -3832,8 +3981,9 @@ public partial class MyceliumProto : MonoBehaviour
                 AimAt(aimW);
                 SawTickV3(nodeA, aimW, 4f, 1f / 60f);
                 sawT += 1f / 60f;
-                if ((int)(sawT * 60f) % 24 == 0)
+                if (sawStrokes > kerfShotAtStroke && sawStrokes < SawStrokesToCut)
                 {
+                    kerfShotAtStroke = sawStrokes;
                     yield return Shot("v3-09-saw-kerf-" + sawStrokes);
                 }
                 if ((int)(sawT * 60f) % 10 == 0) yield return null;
@@ -3922,6 +4072,47 @@ public partial class MyceliumProto : MonoBehaviour
             Debug.Log("[MyceliumV3] SPREAD-BLOCK blockedDelta=" + (spreadOntoCleaned - blockedBefore) +
                       " note=patch0-not-cleaned-so-may-spawn");
             Debug.Log("[MyceliumSelftest] DONE freehand-v3 player=" + player.position + " " + CleanedByCause());
+            // ---- capture manifest: name + sha256 + log shot line ----
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("# capture manifest: fixed schedule, all frames, no picking");
+                sb.AppendLine("scheduleCount=" + CaptureSchedule.Length + " shotCount=" + shotNames.Count);
+                int filesPresent = 0;
+                for (int i = 0; i < shotNames.Count; i++)
+                {
+                    string file = shotNames[i] + ".png";
+                    string path = System.IO.Path.Combine(dir, file);
+                    string hash = "MISSING";
+                    if (System.IO.File.Exists(path))
+                    {
+                        filesPresent++;
+                        using (var sha = System.Security.Cryptography.SHA256.Create())
+                            hash = System.BitConverter.ToString(
+                                sha.ComputeHash(System.IO.File.ReadAllBytes(path)))
+                                .Replace("-", "").ToLowerInvariant();
+                    }
+                    sb.AppendLine(file + " sha256=" + hash + " logLine=\"" + shotLogLines[i] + "\"");
+                }
+                var extras = new List<string>();
+                foreach (string f in System.IO.Directory.GetFiles(dir, "*.png"))
+                {
+                    string n = System.IO.Path.GetFileNameWithoutExtension(f);
+                    if (!shotNames.Contains(n)) extras.Add(System.IO.Path.GetFileName(f));
+                }
+                bool aligned = shotNames.Count == CaptureSchedule.Length &&
+                               filesPresent == shotNames.Count && extras.Count == 0;
+                for (int i = 0; i < shotNames.Count && i < CaptureSchedule.Length; i++)
+                    if (shotNames[i] != CaptureSchedule[i]) aligned = false;
+                sb.AppendLine("filesPresent=" + filesPresent +
+                              " extraFiles=" + (extras.Count == 0 ? "none" : string.Join(",", extras)) +
+                              " aligned=" + aligned);
+                System.IO.File.WriteAllText(
+                    System.IO.Path.Combine(dir, "capture-manifest.txt"), sb.ToString());
+                Debug.Log("[MyceliumSelftest] CAPTURE-MANIFEST schedule=" + CaptureSchedule.Length +
+                          " shots=" + shotNames.Count + " files=" + filesPresent +
+                          " extras=" + extras.Count + " aligned=" + aligned +
+                          " manifestFile=capture-manifest.txt");
+            }
             Application.Quit();
         }
     }
