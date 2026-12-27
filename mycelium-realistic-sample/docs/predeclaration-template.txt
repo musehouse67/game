@@ -27,7 +27,15 @@ eligible/edge/adjacency 用 none、adjacency 無向正規化、
 B 同對多列未定、OTHER 佔比舊口徑與 25% 寫死、
 attempt created_at 嚴格遞增與舊 marker 格式、
 edited_at 晚於才降級）一律以第六批取代，舊寫法
-不雙讀。本模板不宣稱 pass；整體 inconclusive，直到證據
+不雙讀。第七批修訂照圓桌 id2108（red Onkey 七洞）、
+  id2109（Piggy 反例向量驗收口徑）、id2111（fat dog
+  假過口）併入；第七批與先前寫法牴觸處（inclusionChain
+  型別混寫、n 單 id、adjacency 方向與 edgeBoolean 無序
+  查法、seed/pool 五角 hash domain、排除理由碼跑前填
+  實值與模板 hash 自引、負向量類別式描述、start/attempt
+  marker 關係未定與 attempt 總次數跑前填、borderline
+  包含序未指明集合）一律以第七批取代，舊寫法不雙讀。
+本模板不宣稱 pass；整體 inconclusive，直到證據
 run 後逐 cell 核。）
 填寫規則：標「跑前填實值」的欄位，跑前必須填入實值與出處；
 未填、填不齊，該欄對應 cell 直接 inconclusive，不事後補判、
@@ -38,18 +46,37 @@ batchName：跑前填實值
 date：跑前填實值（Asia/Taipei）
 externalTimeAnchor：跑前填實值（填寫/貼出本檔的外部時間來源與時刻，
   例圓桌 post 時間）
-startMarkerPostId：跑前填實值（圓桌 start marker post id＋
-  created_at 原文，逐字抄錄不改格式，僅供對照、不作證據，
-  平台時間以 QA 直讀為準（照 barrierB）；證據 run 必須
-  在此之後，時間鏈細則照 barrierB）
+startMarkerPostId：start marker 貼出後、run 前填實值
+  （圓桌 start marker post id＋created_at 原文，逐字抄錄
+  不改格式，僅供對照、不作證據，平台時間以 QA 直讀為準
+  （照 barrierB）；與錨 post／首 attempt marker／run
+  起點的 id 與時間雙序照 attemptChain 時間軸，證據 run
+  必須在此之後）
+markerAuthor：跑前填實值（錨 post 宣告的 marker author
+  帳號顯示名原文；錨 post／attempt marker／start marker
+  作者皆須與此相符，不符照 attemptChain 判 inconclusive；
+  未填照未預宣告清單判 inconclusive）
+exclusionCodeAnchorPostId：跑前填實值（排除理由碼錨
+  post id，須 < startMarkerPostId，細則照
+  scanScopeReconciliation；未填或順序不符，掃描範圍
+  cell inconclusive）
+templateHashRecord：外部紀錄、start marker 後 run 前
+  貼出（本欄不填 hash／紀錄 post id，避免模板自引
+  循環；外部紀錄 post 引用 startMarkerPostId 並載
+  填完模板檔 sha256，QA 以 start marker id 查該紀錄
+  對帳。紀錄後模板任何改動（含排除理由碼表）使
+  hash 失效，須重新紀錄且仍在 run 前，細則照
+  scanScopeReconciliation）
 bAnchorClaim：跑前填實值（B 錨點所選 (a)/(b)＋宣稱原文＋
   錨點參照＋B_SHA256 標籤行，細則照 barrierB；未填或混寫
   B cell inconclusive）
-attemptDeclaration：跑前填實值（attempt 總次數＋逐次
-  attempt_seq／marker post id／結果（完成/中止/失敗）＋
-  選用規則，細則照 attemptChain；尚無 attempt 時明寫
-  attempt 總次數 0，不得以 pre-marker run 名義繞過
-  attempt 定義）
+attemptDeclarationPreRun：跑前填實值（只填跑前可知欄：
+  錨 post id、markerAuthor、選用規則、FIRST_COMPLETE
+  必填清單（選該規則者）；attempt 總次數跑前不可知，
+  明寫 attemptTotalPreRun=unknown，禁填 0、禁預填總數、
+  禁事後回填本表。逐次 seq／marker post id／結果屬
+  run 後欄，照 attemptChain 分表填 log，不得以
+  pre-marker run 名義繞過 attempt 定義）
 attemptSelectionRule：跑前填實值（選用哪一次申報的
   預宣告規則，例首個完成者或全數呈報；禁事後挑最好）
 unityVersion：跑前填實值
@@ -196,11 +223,23 @@ scanScopeReconciliation（第四批，第五批修訂）：掃描範圍逐項對
   ∪排除清單＝該 commit tree 或 zip 條目全集，兩清單不交，
   逐項對帳；對不上、重疊或有全集外項目，掃描範圍 cell
   inconclusive。掃描清單每行含正規化路徑＋內容 sha256。排除理由碼
-  另表列死：跑前填實值全文（每碼定義＋必填佐證欄）＋
-  版本錨（模板版本＋模板檔 hash），填入後即為該版列死
-  碼表、跑中不得增刪；表外碼排除不成立，缺佐證欄排除
-  不成立；新增排除理由碼＝新版模板，舊申報失效、須以
-  新版重新申報。掃描器設定檔/ignore hash 進 log，缺者
+  另表列死（第七批）：既有掃描排除語意不足以在本模板
+  內列死封閉碼表（排除對象類別未定），故碼表不得在本
+  模板跑前填實值自創、亦不得以模板檔 hash 自引作版本
+  錨。唯一合法路徑：錨 post（exclusionCodeAnchorPostId）
+  在 run 前外部列死全部排除理由碼（每碼定義＋必填
+  佐證欄＋適用排除對象），且該錨 post id 嚴格 <
+  start marker post id（平台時間亦須早於 start marker，
+  照 attemptChain 時間軸）；模板只引用錨 post id，不
+  複製碼表充列死。填完模板後以 templateHashRecord 外部
+  紀錄填完模板 sha256；hash 紀錄後碼表或模板任何改動
+  使該 hash 失效，改碼須新錨 post＋新 hash 紀錄且兩者
+  仍在 run 前（新錨 post id 仍須 < start marker id，
+  故 start marker 貼出後不得再改碼表），否則掃描範圍
+  cell inconclusive。錨未列死、錨 id ≥ start marker
+  id、或佐證欄缺失前，該 cell 一律 inconclusive，
+  表外碼排除不成立；新增排除理由碼＝新版模板＋新錨，
+  舊申報失效、須以新版重新申報。掃描器設定檔/ignore hash 進 log，缺者
   範圍 cell 降級 inconclusive（照 scannerAnchor）。
 scanIndexRequired：掃描器工具名＋版本＋pattern 集 hash＋
   script/binary 版本錨＋實際執行指令（相對路徑版）＋
@@ -232,20 +271,31 @@ setHashRule（第五批 id2083＋id2084，第六批
   id2089–id2101 修訂，唯一版、取代一切舊 hash
   定義）：每份集合序列化首行 domain header：
   len(domain):domain，domain＝set-v1/<kind>/<corner>，
-  kind 恰限 {candidate,n,declared,b,eligible,seed,pool,
-  edge,adjacency,config,config-common}，corner 恰限
+  kind 恰限 {candidate,n,declared,b,eligible,
+  eligiblesurface,seed,pool,edge,adjacency,config,
+  config-common}，corner 恰限
   {nominal,pp,pm,mp,mm,none}（pp=++、pm=+-、mp=-+、
   mm=--）；kind/corner 閉集外自創標籤者該 hash 不成立。
   kind×corner×arity 矩陣列死（第六批），表外組合
   invalid、同 kind 缺角或多角 inconclusive：
-  candidate/declared/edge＝無序對 len(A):A|len(B):B、
-  A<B、禁自環，五角 {nominal,pp,pm,mp,mm}、禁 none；
-  n/eligible＝單 id len(id):id，五角、禁 none
-  （eligible 逐角申報，不得以 none 互換冒充）；
-  seed/pool＝單 id、僅 none，前提為模板錨預宣告其為
-  corner-invariant 輸入（不變性證據照 inclusionChain；
-  逐角生成或篩選者不得用 seed/pool/none，改以
-  eligible 五角申報，混用 invalid）；
+  型別分工寫死（第七批）：candidate/n/declared/b/
+  adjacency 的端點是 surface_id 對；eligible/seed/pool
+  是單一 cell_id；edge 是 cell_id 對；eligiblesurface
+  是單一 surface_id（eligible 格投影，定義照
+  inclusionChain）。candidate/n/declared/edge＝無序對
+  len(A):A|len(B):B、A<B、禁自環，五角
+  {nominal,pp,pm,mp,mm}、禁 none（n 為 surface 對，
+  舊 n 單 id 行作申報 invalid，見測試向量註）；
+  eligible/eligiblesurface＝單 id len(id):id，五角、
+  禁 none（eligible 逐角申報，不得以 none 互換冒充；
+  eligiblesurface 逐角由同角 eligible 投影重算）；
+  seed/pool＝單一 cell_id、僅 none，前提為模板錨預宣告
+  其為 corner-invariant 輸入（不變性證據照
+  inclusionChain：五角版只作元素集合直接比對、不開
+  seed/pp 等驗證專用 hash domain，作申報 hash 即
+  表外組合 invalid；逐角生成或篩選者不得用
+  seed/pool/none，改以 eligible 五角申報，混用
+  invalid）；
   adjacency＝有向序對 len(A):A|len(B):B，不做 A<B
   正規化、反向為異行，五角、禁 none；A=B 自環僅在
   模板錨預宣告自環屬宇宙且另報自環數時合法，否則
@@ -254,11 +304,12 @@ setHashRule（第五批 id2083＋id2084，第六批
   config-common＝三欄列、僅 none（細則照
   configSerialization）。同內容不同 kind/corner hash
   必不同，欄位互換即對不上。
-  其後元素行：無序對集合（candidate/declared/edge）
+  其後元素行：無序對集合（candidate/n/declared/edge）
   每對先正規化，A<B（序定義見下）、A=B 判 invalid，
   行＝len(A):A|len(B):B；adjacency 有向序對照原方向
   行＝len(A):A|len(B):B；單 id 集合
-  （n/eligible/seed/pool）行＝len(id):id；屏障 B 行＝
+  （eligible/eligiblesurface/seed/pool）行＝
+  len(id):id；屏障 B 行＝
   len(A):A|len(B):B|len(reason):reason|len(source_id):source_id
   （細則照 barrierB）；config/config-common 行＝
   len(key):key|len(type):type|len(value):value（細則照
@@ -298,8 +349,11 @@ setHashRule（第五批 id2083＋id2084，第六批
   向量不過模板退回；\n 為單一 LF）：
   - candidate/pp {(b,a),(a,c)} → `19:set-v1/candidate/pp\n1:a|1:b\n1:a|1:c\n` → 9699513ae7a68853554c253b5a3d8e046cbe9da777f9acf10faa553d67b30a5a
   - candidate/nominal {(é,a)} → `24:set-v1/candidate/nominal\n1:a|2:é\n` → 57ac7edf5c4ee9a4bb7079530f462555f442272a718abc4ea3841550b031e4b2
-  - n/nominal {ab,a} → `16:set-v1/n/nominal\n1:a\n2:ab\n` → be429eada5458399792c9d270c29de8f3635fa597f3e162bb64379d9826dd903
-  - n/nominal {a|b:c} → `16:set-v1/n/nominal\n5:a|b:c\n` → 997c1d47e4e2e07c1aba5bf4b0dc477662e4cc7bf1c18148df2279ab6f2a1a93
+  - n/nominal 單 id 行 {ab,a}（僅驗序列化排序示例；
+    第七批 n 為 surface 對，單 id 行作 n 申報 invalid，
+    不得據此向量申報 n 單 id）→ `16:set-v1/n/nominal\n1:a\n2:ab\n` → be429eada5458399792c9d270c29de8f3635fa597f3e162bb64379d9826dd903
+  - n/nominal 單 id 行 {a|b:c}（僅驗 len 解析序列化；
+    作 n 申報 invalid，同上）→ `16:set-v1/n/nominal\n5:a|b:c\n` → 997c1d47e4e2e07c1aba5bf4b0dc477662e4cc7bf1c18148df2279ab6f2a1a93
   - eligible/none {aaaaaaaaa,bbbbbbbbbb}（9/10 byte，`10:` 行排在 `9:` 前，僅驗整行排序之序列化示例；第六批矩陣下 eligible/none 為表外組合、作申報 invalid，不得以此向量授權 eligible 用 none）→ `20:set-v1/eligible/none\n10:bbbbbbbbbb\n9:aaaaaaaaa\n` → e51ac1314a1165350ee1f9b4c26404d40e556719a95b666de1e139adc85313f3
   - declared/mm 空集合 → `18:set-v1/declared/mm\n` → 510681009b878af3390bad274b068b9eec1c46ba59472dd04805fc4706772c99
   - b/none 單列 (a,b,OTHER,s1) → `13:set-v1/b/none\n1:a|1:b|5:OTHER|2:s1\n` → b976bf425684616850a702461facba11d9e4a68a5359852ea4cf5f3cb98b1888
@@ -310,28 +364,105 @@ setHashRule（第五批 id2083＋id2084，第六批
   - config/pp {(threshold,num,0.6),(mode,enum,FAST),(enabled,bool,true),(note,str,""),(path,path,a/b.txt)} → `16:set-v1/config/pp\n4:mode|4:enum|4:FAST\n4:note|3:str|0:\n4:path|4:path|7:a/b.txt\n7:enabled|4:bool|4:true\n9:threshold|3:num|3:0.6\n` → 514bf498fefdaea026709f1483b9c1bc49c0f3a135ec708b94b8815b7205908e（id2089 原寫 17: 版與其 hash 4b08873f… 作廢、不雙讀）
   - config-common/none（上列移除 threshold）→ `25:set-v1/config-common/none\n4:mode|4:enum|4:FAST\n4:note|3:str|0:\n4:path|4:path|7:a/b.txt\n7:enabled|4:bool|4:true\n` → 47bdf5f348e7f399df0c19341f814a058a5f6942bc7907bad1531a29f3209603
   - b/none 空集合（canonical header-only）→ `13:set-v1/b/none\n` → cb11a2f00ffad61d55b541488f547671b9ff2e2dda416694f6a9b5a7b59e6c96
-negativeVectors（第六批）：QA 先驗程序含負向量集，
-  模板列死、預期結果一律 invalid，parser 接受任一
-  即對應 cell inconclusive；負向量與正向量同批先驗、
-  任一不符模板退回。各至少一例：len 不符多吃
-  （17:set-v1/config/pp，len 大於實際 byte 長）、
-  len 不符少吃（2:abc，解析後殘留 byte）、overlong
-  UTF-8（C0 AF）、surrogate 編碼（ED A0 80）、
-  >U+10FFFF（F4 90 80 80）、C1 字元（id 含 U+0085）、
-  首末 Unicode 空白（id 以 NBSP 開頭／U+3000 結尾）、
-  Cf 字元（id 含 U+200B／U+202E）、path 含 ..
-  （a/../b）、path 尾隨點（a.txt.）、path 保留名
-  （CON.txt）、-0（num 值 -0）、溢位 Inf（有限十進位
-  解析成 Inf）、非零解析成 0、重複 key、重複行、
-  尾隨空白填充（元素行尾加空格）、B reason 表外碼。
+negativeVectors（第六批，第七批 exact bytes 版）：
+  QA 先驗程序含負向量集，預期結果一律 invalid，
+  parser/validator 接受任一即對應 cell inconclusive；
+  正負向量同批先驗、任一不符模板退回。拒絕層分
+  parse（len/UTF-8/行結構）與 validate（domain 矩陣/
+  值域/型別上下文）兩層，下表逐例寫死。bytes 以
+  字面（\n＝單一 LF）或 hex 寫死；「×N」為前一字元
+  恰重複 N 次的 exact 構造。上下文未寫者為該行所屬
+  集合申報本身。
+  parse 層：
+  - NV-P1 len 多吃：`17:set-v1/config/pp\n`（header，
+    domain 實際 16 byte，len 17 吃過行尾）→ parse 拒。
+  - NV-P2 len 少吃：n/nominal 元素行 `2:abc\n`
+    （解析 2 byte 後殘留 c）→ parse 拒。
+  - NV-P3 overlong UTF-8：n/nominal 元素行 bytes
+    hex 32 3A C0 AF 0A（`2:`＋C0 AF＋LF）→ parse 拒。
+  - NV-P4 surrogate 編碼：元素行 hex
+    33 3A ED A0 80 0A（`3:`＋ED A0 80＋LF）→ parse 拒。
+  - NV-P5 >U+10FFFF：元素行 hex
+    34 3A F4 90 80 80 0A（`4:`＋F4 90 80 80＋LF）
+    → parse 拒。
+  - NV-P6 尾隨空白填充：n/nominal 元素行
+    `1:a \n`（a 後一空格 0x20 再 LF）→ parse 拒。
+  - NV-P7 重複行：`16:set-v1/n/nominal\n1:a|1:b\n1:a|1:b\n`
+    （n surface 對行重複）→ parse/validate 拒
+    （重複行 invalid，不去重）。
+  validate 層（id 值域，上下文 eligible/nominal 單
+  cell_id 元素行）：
+  - NV-V1 C1 字元 U+0085：元素行 hex
+    32 3A C2 85 0A（`2:`＋U+0085 UTF-8＋LF）→ validate 拒。
+  - NV-V2 首 NBSP U+00A0：元素行 hex
+    33 3A C2 A0 61 0A（`3:`＋NBSP＋a＋LF）→ validate 拒。
+  - NV-V3 末 U+3000：元素行 hex
+    34 3A 61 E3 80 80 0A（`4:`＋a＋U+3000＋LF）
+    → validate 拒。
+  - NV-V4 Cf U+200B：元素行 hex
+    34 3A 61 E2 80 8B 0A（`4:`＋a＋U+200B＋LF）
+    → validate 拒；U+202E 版 hex 34 3A 61 E2 80 AE 0A
+    同拒。
+  validate 層（config 值域，上下文 config/pp 三欄行）：
+  - NV-V5 path 含 ..：`4:path|4:path|6:a/../b\n`
+    → validate 拒（段 ..）。
+  - NV-V6 path 尾隨點：`4:path|4:path|6:a.txt.\n`
+    → validate 拒（段尾隨 .）。
+  - NV-V7 path 保留名：`4:path|4:path|7:CON.txt\n`
+    → validate 拒（保留名含副檔名）。
+  - NV-V8 num -0：`9:threshold|3:num|2:-0\n`
+    → validate 拒（canonical 十進位禁 -0）。
+  - NV-V9 重複 key：config/pp 序列化
+    `16:set-v1/config/pp\n4:mode|4:enum|4:FAST\n4:mode|4:enum|4:SLOW\n`
+    → validate 拒（同 key 重複，不論 value）。
+  validate 層（實際門檻型別上下文 actualThreshold，
+  消費型別 f64，申報十進位轉 f64）：
+  - NV-V10 溢位 Inf：申報十進位 exact bytes＝
+    `1`＋`0`×309（310 位整數，canonical 合法），
+    config 行寫法 `9:threshold|3:num|310:`＋該 310
+    byte＋LF；轉 f64 溢位 Inf → validate 拒。
+  - NV-V11 非零解析成 0：申報十進位 exact bytes＝
+    `0.`＋`0`×399＋`1`（402 byte，canonical 合法），
+    config 行寫法 `9:threshold|3:num|402:`＋該 402
+    byte＋LF；轉 f64 解析成 0 → validate 拒。
+  validate 層（B reason，上下文 b/none，錨列死 reason
+  閉集恰 {OTHER}）：
+  - NV-V12 B 表外碼：`13:set-v1/b/none\n1:a|1:b|3:FOO|2:s1\n`
+    → validate 拒（FOO 不在閉集 {OTHER}）。
+  validate 層（domain 矩陣表外組合，header exact
+  bytes，元素行不論內容先拒 domain；作申報 hash
+  使用即 invalid，僅序列化示例不授權申報）：
+  - NV-V13 `20:set-v1/eligible/none\n`（eligible/none
+    正向量僅驗序列化排序，作申報須拒，照測試向量註）。
+  - NV-V14 `14:set-v1/seed/pp\n`、`14:set-v1/pool/mm\n`
+    （seed/pool 五角不開 hash domain，五角比對照
+    inclusionChain 元素集合直接比對）。
+  - NV-V15 `21:set-v1/adjacency/none\n`、
+    `21:set-v1/candidate/none\n`、`13:set-v1/n/none\n`、
+    `20:set-v1/declared/none\n`、`16:set-v1/edge/none\n`、
+    `27:set-v1/eligiblesurface/none\n`、
+    `11:set-v1/b/pp\n`、`18:set-v1/config/none\n`、
+    `23:set-v1/config-common/pp\n`，及以上未列的
+    一切矩陣表外 kind×corner 組合 → validate 拒。
   正向量全過但負向量任一被接受者，模板退回、
   對應 cell inconclusive，不得宣稱 parser 已驗。
-edgeBoolean：兩 eligible 格 A、B 為邊，若且唯若
+edgeBoolean：兩 eligible 格 A、B（cell 對，edge/nominal
+  元素）為邊，若且唯若
   dist3D(centreA,centreB) ≤ 0.075m AND NOT occluded(A,B) AND
   [ (surface_idA = surface_idB AND |yA−yB| ≤ 0.06m) OR
-    (surface_idA ≠ surface_idB AND {surface_idA,surface_idB}
-     ∈ 預宣告相鄰表 AND normalAngle ≤ 60°) ]
-  （id2045 §1 完整布林式，逐字比對，不得另解。）
+    (surface_idA ≠ surface_idB AND
+     (surface_idA,surface_idB) ∈ adjacency/nominal AND
+     (surface_idB,surface_idA) ∈ adjacency/nominal AND
+     normalAngle ≤ 60°) ]
+  （id2045 §1 布林式，第七批僅把無序集查法
+  {surface_idA,surface_idB}∈相鄰表寫死為雙向查法：
+  跨 surface 邊須 adjacency/nominal 兩向皆列，單向
+  列入者 edgeBoolean＝false，不得以任一向存在放行。
+  BFS 池判定只用 adjacency/nominal（名義角表）導出
+  的 edge/nominal 格邊；adjacency/pp、pm、mp、mm
+  四角表僅供 borderline 逐角申報/包含序診斷重算，
+  不進池、不改池，池 cell 不得引用四角表放行或
+  排除格子。）
 normalScope：法線夾角 ≤60° 只管跨 patch、同 surface 豁免；
   前提是 manifest 明列每 patch 為單一連通可刮面（建築＋面別）；
   patch 若混裝不連通面，須先拆 patch，否則法線 ≤60° 改管
@@ -347,9 +478,14 @@ surfaceId：surface_id＝authored/baked patch id，禁用 runtime
 adjacencyTable（第六批矩陣修訂）：相鄰表序列化為
   有向序對 len(A):A|len(B):B，不做 A<B 正規化、反向
   為異行，五角申報（domain＝set-v1/adjacency/<corner>，
-  corner 為 nominal/pp/pm/mp/mm，禁 none）；語意上
-  雙向可用者須兩向各列一行，不得以無序對單行代替
-  （BFS 池不得隨種子側而變，缺向即該向 false）。
+  corner 為 nominal/pp/pm/mp/mm，禁 none）；第七批
+  對稱性寫死：非自環行須成對出現，(A,B)∈adjacency/c
+  若且唯若 (B,A)∈adjacency/c（逐角 c 各自成立），
+  單向列入即該角 adjacency 申報 invalid、依賴該角
+  的 cell inconclusive，不得解讀為單向可用、不得以
+  無序對單行代替雙向兩行（有向序列化保留正是為
+  查出不對稱）。BFS 池只用 adjacency/nominal，
+  四角表用途照 edgeBoolean（僅 borderline 診斷）。
   全表依整行 len(A):A|len(B):B unsigned bytewise 排序
   （排序鍵唯一，照 setHashRule；不排 (前,後) tuple、
   不去重掩蓋）；未知 surface_id、重複行，任一出現即
@@ -432,8 +568,18 @@ borderline（id2063/id2064，第三批 id2069–id2071、第四批
   成員變化為準：任一非 B 對在任一擾動角改變申報成員
   （對名義角申報），池 inconclusive；只有 B 對豁免此池
   判定（B 對進出候選/申報只列 B_out 與計數，不判死）。
-  包含序 (--)⊆(+-)、(-+)⊆(++)（前符號距離門檻 −/+、後
-  符號角度門檻 −/+）必須成立，違反 inconclusive。名義角
+  包含序集合寫死（第七批）：candidate 與 declared
+  兩集合皆須滿足 (--)⊆(+-)、(-+)⊆(++)（前符號距離
+  門檻 −/+、後符號角度門檻 −/+），逐角集合定義照
+  本段（candidate/c、declared/c＝candidate/c−N/c−
+  (B∩candidate/c)，c∈{mm,pm,mp,pp}）。依據：距離
+  放寬、角度不變時 candidate 只增、N 只減（距離合格
+  格對變多使「全部 > 角度門檻」更難成立）、B 固定，
+  故 declared 亦只增；兩式皆查，任一違反 inconclusive。
+  判定須用完整清單實算集合包含；計數只能偵測
+  |左|>|右| 的違反，計數相符不證包含（反例照
+  acceptanceVectors AV7），hash 只是承諾、不能由
+  hash 本身驗包含，缺完整清單該角 inconclusive。名義角
   |候選|＝0 且 |B|＝0 時 B 佔比 null 合法、申報為空集，
   但相鄰完整性未測，相關 cell inconclusive，不得
   vacuous pass；名義角 |候選|＝0 且 |B|>0 即 B⊄候選
@@ -710,9 +856,31 @@ barrierB（屏障 B 防注入＋錨點，id2063/id2064，第三批
   降級。明寫強度上限：本錨點只是程序約定＋時間一致性
   檢查，非密碼學證明，不得宣稱已密碼學證明 B 於 run 前
   定版。
-attemptChain（第五批，第六批 id2089–id2101 修訂）：
-  attempt 總次數申報照 batch header
-  attemptDeclaration／attemptSelectionRule。每次
+attemptChain（第五批，第六批 id2089–id2101 修訂，
+  第七批時間軸修訂）：attempt 申報分表寫死——跑前表
+  （batch header attemptDeclarationPreRun＋錨 post）只
+  載跑前可知欄（錨 post id、markerAuthor、選用規則、
+  FIRST_COMPLETE 必填清單、attemptTotalPreRun=unknown）；
+  run 後表（log）才載 attempt 總次數＋逐次 seq／
+  marker post id／結果（完成/中止/失敗）／run 起訖，
+  總次數與結果不得回填跑前表、不得改跑前表冒充預
+  宣告。時間軸四者 id 與時間雙序寫死：錨 post
+  （anchor_post，含選用規則、markerAuthor、排除理由
+  碼表、B 錨宣稱）→ 首 attempt marker（seq=1）→
+  start marker（批次級、只貼一次，作者＝markerAuthor，
+  內容引用 anchor_post 與 seq=1 marker post id）→
+  templateHashRecord 外部紀錄 → attempt 1 的 run 起點。
+  id 序：anchor_post id < seq=1 marker id < start
+  marker id < templateHashRecord post id（以 post 紀錄
+  者）；平台 created_at 同序非遞減且錨 post 嚴格早於
+  start marker（照 barrierB (a) 路），run 起點（log
+  UTC＋時鐘來源）嚴格晚於 start marker created_at
+  與 templateHashRecord 時刻。任一逆序、start marker
+  早於首 attempt marker、或 run 起點不晚於 start
+  marker，該鏈 inconclusive。seq≥2 的 attempt marker
+  在前一次 attempt 結束後、該次 run 起點前貼出，
+  不重貼 start marker；每次 attempt 的 run 起點皆須
+  晚於其 marker created_at。每次
   attempt 的 marker 在開跑前貼出，marker post 內須
   恰一行整行錨定格式：
   ^ATTEMPT_MARKER_V1 seq=[1-9][0-9]* prev=(none|[1-9][0-9]*) prev_sha256=[0-9a-f]{64} anchor_post=[1-9][0-9]* anchor_commit=[0-9a-f]{40} selection=(FIRST_COMPLETE|ALL_ATTEMPTS|FIRST_ATTEMPT)$
@@ -759,26 +927,66 @@ attemptChain（第五批，第六批 id2089–id2101 修訂）：
   或序號與 marker 對不上，該 cell 降 inconclusive。
   marker 不得跨 attempt 重用。edited_at 三態、等值與
   粒度口徑照 barrierB 平台時間直讀（第六批）。
-inclusionChain（第六批）：模板錨須在跑前逐對列死
-  跨集合包含關係或明文「無包含關係、QA 不得假設」，
-  逐角以完整清單實算、違反即 inconclusive。最低
-  強制鏈（錨不得事後放寬，跑前明文宣告不同者照宣告
-  核、未宣告照此核）：declared⊆candidate；candidate
-  每對兩端點 ∈ eligible（同角）；n⊆eligible（同角）；
-  adjacency 每行兩端點 ∈ eligible（同角）；B 對兩
-  端點 ∈ eligible/nominal，或錨明文宣告 B 可含
-  eligible 外端點並另報該類列數。edge 與 candidate／
-  adjacency 的關係、seed／pool 與 eligible 的關係由
-  錨逐對表態（⊆／＝／無關係三選一），未表態者依賴
-  該關係的 cell inconclusive。
-  seed/pool 不變性證據二選一：(a) 附五角完整清單
-  （矩陣修訂：seed/pool 五角版僅作不變性驗證、none
-  版為摘要，QA 核五份元素集合全等且與 none 相等）；
+inclusionChain（第六批，第七批型別修訂）：先定義投影，
+  再寫包含鏈，型別不一致的包含式不得照字面實算。
+  cell→surface 映射：manifest 錨定每 cell_id 恰對應
+  一個 surface_id（authored/baked patch id，照
+  surfaceId，禁用 runtime instanceID）；映射缺失、
+  一格多 surface、或 surface_id 不在 manifest 者，
+  依賴投影的 cell inconclusive。eligibleSurface/c
+  （kind eligiblesurface，c∈{nominal,pp,pm,mp,mm}）
+  ＝{ surface(cell) | cell ∈ eligible/c }，多對一
+  去重（同 surface 多格只計一次，任一格 eligible
+  即該 surface 入集，不要求同 surface 全部格
+  eligible）；逐角由同角 eligible/c 重算，不得沿用
+  名義角或其他角投影。逐角附完整清單（canonical
+  序列化 bytes，domain set-v1/eligiblesurface/c）
+  供 QA 由 eligible/c 清單＋manifest 映射重算比對；
+  hash 只是承諾，缺清單且 QA 無法重算者 inconclusive。
+  型別表態寫死：candidate/n/declared/b/adjacency
+  端點為 surface_id；eligible/seed/pool 元素為
+  cell_id；edge 元素為 cell_id 對；eligiblesurface
+  元素為 surface_id。最低強制鏈（錨不得事後放寬，
+  逐角以完整清單實算，違反即 inconclusive）：
+  declared/c ⊆ candidate/c（surface 對）；
+  candidate/c、n/c、declared/c 每對兩端點 ∈
+  eligibleSurface/c（同角）；adjacency/c 每行兩端點
+  ∈ eligibleSurface/c（同角，自環行端點亦同）；
+  B 每列兩端點 ∈ eligibleSurface/nominal，或錨明文
+  宣告 B 可含 eligibleSurface/nominal 外端點並另報
+  該類列數；edge/c 每對兩端點 cell ∈ eligible/c
+  （同角；池用 edge/nominal，端點 ∈ eligible/nominal）；
+  seed、pool 元素 cell 與 eligible 的關係由錨逐對
+  表態（⊆ eligible/nominal／＝／無關係三選一），
+  未表態者依賴該關係的 cell inconclusive。
+  edge↔candidate/adjacency 映射寫死：edge 格對
+  (u,v) 的 surface 投影＝{surface(u),surface(v)}；
+  同 surface 者投影為自環類、不進 candidate/
+  declared/adjacency 跨 surface 對，另報同 surface
+  edge 數；跨 surface 者投影無序對須 ∈ declared/
+  nominal 且兩向序對皆 ∈ adjacency/nominal（照
+  edgeBoolean 雙向查法），投影不在 declared/nominal
+  的跨 surface edge 即 inconclusive。反向不成立：
+  declared/adjacency 有 surface 對不保證任一格對
+  成 edge（距離/遮擋/法線逐格判），QA 不得由
+  surface 對推定 edge 存在。模板錨另須在跑前逐對
+  列死上列以外的跨集合包含關係或明文「無包含關係、
+  QA 不得假設」。
+  seed/pool 不變性證據（第七批二選一寫死，不開
+  驗證專用 hash domain）：(a) 附五角元素清單直接
+  比對——nominal/pp/pm/mp/mm 五份 cell_id 元素清單
+  （明文清單、非 hash 申報，seed/pp 等 domain 作
+  申報 hash 即表外組合 invalid，照 negativeVectors
+  NV-V14），逐份報元素數，QA 實算五份集合兩兩差集
+  與對 none 摘要清單的差集，差集全空且五份全等
+  none 清單才算不變性成立，任一差集非空即違反、
+  依賴 corner-invariant 的 cell inconclusive；
   或 (b) 附 QA 可獨立重算的錨定來源（錨定輸入＋
-  工具錨＋設定）逐角重算相符。只報 none 清單＋錨
-  預宣告＝builder 宣稱，不算驗證；五角 hash 同理
-  只是承諾、hash-only 不升級。兩者皆無者，依賴
-  corner-invariant 的 cell 上限 inconclusive。
+  工具錨＋設定）逐角重算，同樣報五份元素數＋差集
+  全空才成立。只報 none 清單＋錨預宣告＝builder
+  宣稱，不算驗證；五角 hash 只是承諾、hash-only
+  不升級。兩者皆無者，依賴 corner-invariant 的
+  cell 上限 inconclusive。
   自環與投影計數：自環數＝adjacency 清單 A=B 行數，
   QA 實算、另報數字不符即 inconclusive；自環不進
   candidate。candidate 為無序對集合，雙向邊
@@ -790,6 +998,95 @@ inclusionChain（第六批）：模板錨須在跑前逐對列死
   SUBSET_OF_PROJECTION（candidate⊆無序投影且錨另列
   篩選判準，QA 逐對核判準）；錨未選或對帳式不成立
   即 inconclusive，不得事後換投影規則挪動分母。
+  註：投影規則管 candidate 產生口徑，不放寬
+  adjacencyTable 對稱性（單向 adjacency 申報仍
+  invalid）與 edgeBoolean 雙向查法。
+acceptanceVectors（第七批驗收反例向量，圓桌
+  id2109/id2111）：本段僅供模板驗收、QA 重跑判定，
+  不進申報 hash、不進 run 輸入、不得引為申報證據。
+  每組寫死輸入、舊文（f4b9bc34 版）兩讀法與新文
+  唯一判定；舊文行號指 f4b9bc34 版（1,207 行）對應
+  段落，新文判定引本版段落名（行號見填完檢查
+  check10 的對照，patch 後行數另報）。QA 以本段
+  輸入重跑 parser/判定，任一判定與下文不符模板退回。
+  AV1 型別投影（舊 inclusionChain 第 762–773 行
+  「candidate 每對兩端點 ∈ eligible」）：輸入格
+  c1、c2 同 surface S，c3 屬 surface T；nominal 角
+  eligible/nominal＝{c1,c3}（c2 不 eligible），
+  candidate/nominal＝{{S,T}}。舊讀法一：端點 S、T
+  須 ∈ eligible（cell 集）→ 型別不符永遠不成立；
+  舊讀法二：S 的全部格須 eligible → c2 使其不成立。
+  新文唯一判定（inclusionChain）：eligibleSurface/
+  nominal＝{S,T}（多對一去重、任一格 eligible 即
+  入集），candidate 端點 ∈ eligibleSurface/nominal
+  成立。edge 映射同組：edge/nominal 含格對 (c1,c3)
+  投影 {S,T} ∈ declared/nominal 且 (S,T)、(T,S)
+  皆 ∈ adjacency/nominal 才合法；edge 含同 surface
+  格對 (c1,c2)（假設 c2 eligible 時）投影為自環類、
+  不進 candidate、另報同 surface edge 數。
+  AV2 方向（舊 edgeBoolean 第 329–334 行無序集查法
+  與 adjacencyTable 第 347–352 行有向/缺向 false）：
+  輸入 adjacency/nominal 恰 {(S,T)} 單向，格對
+  (c1∈S,c3∈T) 幾何/遮擋/法線皆合格。舊讀法一：
+  {S,T}∈相鄰表 → edge 成立、池雙向可達；舊讀法二：
+  缺 (T,S) 該向 false → 池僅 S→T。新文唯一判定
+  （edgeBoolean＋adjacencyTable）：adjacency/nominal
+  不對稱申報 invalid，edgeBoolean(c1,c3)＝false，
+  BFS 池不得使用此表放行（池只用 adjacency/nominal
+  且須對稱）；四角 adjacency 即使雙向齊全亦不進池、
+  僅 borderline 診斷。
+  AV3 seed/pool domain（舊 inclusionChain 第 774–781
+  行五角版與 setHashRule 第 245–248 行僅 none）：
+  輸入申報 hash domain `14:set-v1/seed/pp\n`＋元素
+  行 `2:c1\n`。舊讀法一：五角驗證版合法 hash；
+  舊讀法二：矩陣表外 invalid。新文唯一判定
+  （setHashRule＋inclusionChain＋negativeVectors
+  NV-V14）：作申報 hash invalid；不變性只認五份
+  元素清單直接比對（報五份元素數＋差集），本輸入
+  無五份清單 → 不變性未證、依賴 cell inconclusive。
+  AV4 排除理由碼（舊 scanScopeReconciliation
+  第 198–203 行跑前填實值＋模板檔 hash 版本錨）：
+  輸入排除碼 FOO 只寫在填完模板內、版本錨填該模板
+  自身 sha256，錨 post 無 FOO 或錨 post id ≥ start
+  marker id。舊讀法一：填入即列死、hash 自證；
+  舊讀法二：自引循環不成立。新文唯一判定
+  （scanScopeReconciliation）：排除不成立、掃描範圍
+  cell inconclusive；合法路徑僅錨 post id < start
+  marker id 且錨內列死 FOO＋佐證欄，hash 紀錄後
+  改碼使 hash 失效。
+  AV5 負向量 exact bytes（舊 negativeVectors
+  第 313–328 行類別式描述）：輸入 NV-V10 溢位
+  （`1`＋`0`×309，f64 上下文）、NV-V11 非零解析 0
+  （`0.`＋`0`×399＋`1`，f64 上下文）、NV-V9 重複
+  key 序列化、NV-P7 重複行序列化、NV-V12 B 表外碼
+  `13:set-v1/b/none\n1:a|1:b|3:FOO|2:s1\n`（閉集
+  {OTHER}）。舊讀法一：類別描述無確切輸入、parser
+  可自行挑例放行；舊讀法二：任一同類輸入皆拒但
+  無法重現。新文唯一判定（negativeVectors）：
+  五例 exact bytes 皆 validate 拒；eligible/none
+  正向量 bytes 序列化 hash 相符但作申報 validate
+  拒（NV-V13）。
+  AV6 marker 時間軸（舊 batch header 第 41–52 行
+  start/attempt 並列跑前填、attemptChain 第 713–761
+  行未定 start 關係）：輸入 anchor_post id=100、
+  seq=1 marker id=90、start marker id=110、run 起點
+  晚於三者，跑前表 attempt 總次數回填為 1。舊讀法
+  一：id 序不證先後、總次數跑前填 1 合法；舊讀法二：
+  首 marker 早於錨不成立。新文唯一判定
+  （attemptChain 時間軸＋分表）：anchor id 須 <
+  seq=1 marker id，本例 100<90 不成立 → 鏈
+  inconclusive；總次數回填跑前表另判違規，總次數
+  只進 run 後表。
+  AV7 borderline 包含序（舊 borderline 第 435–436
+  行未指明集合）：輸入 candidate/mm＝{{S,T}}（計數
+  1）、candidate/pm＝{{S,U},{T,U}}（計數 2），
+  declared 同 candidate（N、B 皆空）。舊讀法一：
+  包含序指 candidate，計數 1≤2 看似成立；舊讀法二：
+  指 declared，同樣計數看似成立。新文唯一判定
+  （borderline）：candidate 與 declared 兩式皆查
+  且須完整清單實算，{S,T}∉candidate/pm → 包含序
+  違反、inconclusive；計數偵測不到此違反（1≤2），
+  hash 本身亦不能驗包含，缺清單即 inconclusive。
 occlusionMethod：occluded(A,B) 用 RaycastAll 測收縮段：
   邊長 L、收縮 s 預宣告單一值（不得逐邊自選），且
   s ≤ 0.005m（格寬 0.05m 的 1/10）；逐邊實際收縮
@@ -990,15 +1287,21 @@ hash＋完整性差集）、格座標與 manifest hash、候選邊宇宙
 preimage 欄位與工具本體錨（走閘門路者）、掃描器版本錨
 （工具版本＋pattern 集 hash＋script/binary commit 全碼
 或檔案 hash＋實際執行指令相對路徑版＋設定檔/ignore
-hash）、排除理由碼表全文＋版本錨與掃描範圍對帳、逐命中
+hash）、排除理由碼錨 post（id < start marker id，
+錨內列死碼表＋佐證欄）＋templateHashRecord＋掃描
+範圍對帳、markerAuthor 宣告、逐命中
 allowlist（理由碼＋每碼佐證欄）、遮擋 s exact 值與 layer
 mask/層名、dwell 容差與量測起訖、anchor chain 實值、
-start marker post id＋created_at 原文、attempt 總次數
-與逐次 seq／marker 鏈＋選用規則、逐角實際門檻
+start marker post id＋created_at 原文、attempt 跑前表
+（anchor_post＋markerAuthor＋選用規則＋
+attemptTotalPreRun=unknown）與 marker 鏈、逐角實際門檻
 （canonical 十進位＋消費型別＋實際表示＋型別錨／
 FTZ-DAZ 申報）＋五份 config 清單與 CONFIG_SHA256
 ＋key 全集／key→type／enum 合法值集錨＋包含鏈逐對
-表態＋seed/pool 不變性證據（a)/(b)＋投影規則三選一
+表態＋cell→surface manifest 映射＋逐角
+eligiblesurface 完整清單＋seed/pool 不變性證據
+（a) 五份元素清單＋元素數＋差集／(b) 重算＋同報
+＋投影規則三選一
 ＋B reason 閉集與 OTHER cap 分數＋marker 錨
 （anchor_post/anchor_commit/selection 預宣告＋
 FIRST_COMPLETE 必填清單，選該規則者）、逐角候選／
@@ -1143,8 +1446,8 @@ check9：第六批（id2086–id2101，以 id2089/2093/2094/
   cb11a2f0…、僅 LF/CRLF 空白行與 header 寫進檔
   invalid；(4) kind×corner×arity 矩陣表外 invalid
   缺角多角 inconclusive（candidate/declared/edge
-  無序對 A<B 禁自環五角禁 none、n/eligible 單 id
-  五角禁 none、seed/pool 單 id 僅 none 前提錨預宣告
+  無序對 A<B 禁自環五角禁 none、n surface 對/
+  eligible 單 cell id 五角禁 none（第七批）、seed/pool 單 cell id 僅 none 前提錨預宣告
   corner-invariant 逐角生成改 eligible 五角混用
   invalid、adjacency 有向序對不 A<B 正規化反向異行
   五角 A=B 僅錨預宣告自環宇宙＋另報自環數合法自環
@@ -1185,11 +1488,11 @@ check9：第六批（id2086–id2101，以 id2089/2093/2094/
   edited_at 上限現在鏈自洽；(7) 包含鏈錨跑前逐對
   列死或明文無關係 QA 不得假設逐角完整清單實算違反
   inconclusive、最低 declared⊆candidate 與 candidate
-  端點/n/adjacency 端點同角 eligible、B 端點
-  eligible/nominal 或錨宣告外端點另報、edge 與
-  candidate/adjacency 及 seed/pool 與 eligible 錨逐對
-  表態未表態依賴 cell inconclusive、seed/pool 不變性
-  二選一五角完整清單或 QA 獨立重算皆無上限
+  端點/n/adjacency 端點同角 eligiblesurface、B 端點
+  eligiblesurface/nominal 或錨宣告外端點另報（第七批
+  型別修訂）、edge 投影映射照 inclusionChain、seed/pool
+  與 eligible 錨逐對表態未表態依賴 cell inconclusive、
+  seed/pool 不變性五份元素清單直接比對或 QA 重算皆無上限
   inconclusive hash-only 不升級、自環數＝adjacency
   A=B 行數 QA 實算、candidate 雙向投影恆一對分母
   照此、投影錨三選一＋對帳式未選或不成立
@@ -1200,6 +1503,26 @@ check9：第六批（id2086–id2101，以 id2089/2093/2094/
   解析 0/重複 key/重複行/尾隨空白填充/B reason
   表外碼各至少一例、正負同批先驗任一不符模板退回）。
   缺任一對應 cell inconclusive。
+check10：第七批（圓桌 id2108 七洞、id2109 反例向量、
+  id2111 假過口）齊全——(1) 型別分工與 eligiblesurface
+  投影（多對一去重、逐角重算、manifest 映射來源）、
+  n 為 surface 對、edge 格對投影映射；(2) adjacency
+  對稱性＋edgeBoolean 雙向查法＋BFS 池只用
+  adjacency/nominal、四角僅 borderline 診斷；(3)
+  seed/pool 五份元素清單直接比對（元素數＋差集）、
+  不開五角 hash domain；(4) 排除理由碼錨 post 外部
+  列死（錨 id < start marker id）＋templateHashRecord、
+  markerAuthor 進未預宣告清單；(5) negativeVectors
+  exact bytes＋型別/上下文＋parse/validate 拒絕層、
+  eligible/none 僅序列化作申報拒、表外組合負向量；
+  (6) marker 時間軸 id 與時間雙序（錨 post→首 attempt
+  marker→start marker→templateHashRecord→run 起點）、
+  attempt 跑前/run 後分表總次數不回填；(7) borderline
+  包含序 candidate 與 declared 兩式＋完整清單實算。
+  acceptanceVectors AV1–AV7 逐組重跑判定相符（舊文
+  行號指 f4b9bc34 版 1,207 行；新文段落行號以本版
+  實檔為準、回報另列 patch 後行數）。缺任一對應
+  cell inconclusive。
 check3：第七項齊全（MYCELIUM_PASS_FLOOR_HARD=1、快慢門檻含
   EMA 遲滯、pass/dwell 同 tick 順序、六個 log 欄位），
   缺任一對應 cell inconclusive。
