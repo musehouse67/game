@@ -7,8 +7,11 @@ inert 豁免、舊裸格式 hash 三項舊寫法均已撤回），第三批定�
 id2066–id2071 併入，其中以 id2069＋id2070＋id2071 為準，
 id2067 傾向版不雙讀、不得以 id2067 判讀；第三批與先前寫法
 牴觸處（B⊆候選一律 invalid、佔比分母/零候選口徑、B 錨點
-單一口徑、tuple/前綴排序、掃描以檔處置）一律以第三批取代，
-本模板不得再以舊寫法判讀。本模板不宣稱 pass；整體
+單一口徑、tuple/前綴排序、掃描以檔處置）一律以第三批取代。
+第四批定案照 id2073–id2077 併入；第四批與先前寫法牴觸處
+（N∩B 單一歸屬、allowlist 理由碼舊碼表、min–max 含名義角、
+名義零候選一律 invalid、id 正規化形式註明口徑）一律以
+第四批取代，本模板不得再以舊寫法判讀。本模板不宣稱 pass；整體
 inconclusive，直到證據 run 後逐 cell 核。）
 填寫規則：標「跑前填實值」的欄位，跑前必須填入實值與出處；
 未填、填不齊，該欄對應 cell 直接 inconclusive，不事後補判、
@@ -19,11 +22,12 @@ batchName：跑前填實值
 date：跑前填實值（Asia/Taipei）
 externalTimeAnchor：跑前填實值（填寫/貼出本檔的外部時間來源與時刻，
   例圓桌 post 時間）
-startMarkerPostId：跑前填實值（圓桌 start marker post id；
-  證據 run 必須在此之後）
+startMarkerPostId：跑前填實值（圓桌 start marker post id＋
+  created_at 原文，逐字抄錄不改格式；證據 run 必須在此之後，
+  時間鏈細則照 barrierB）
 bAnchorClaim：跑前填實值（B 錨點所選 (a)/(b)＋宣稱原文＋
-  錨點參照＋B hash，細則照 barrierB；未填或混寫 B cell
-  inconclusive）
+  錨點參照＋B hash 標籤行，細則照 barrierB；未填或混寫
+  B cell inconclusive）
 preMarkerRuns：跑前填實值（marker 之前跑過的 run 申報：
   次數/用途/是否作廢；無則明寫 none）
 unityVersion：跑前填實值
@@ -85,7 +89,8 @@ framePickingRule=不挑幀：排程內全部幀皆為證據；幀只能因
   log 不對齊＝該批截圖證據 inconclusive，不得補造或事後挑選。
 
 [打包後全檔掃描＋allowlist 逐命中]（id2035、id2040、
-id2047-3、id2050 §3；allowlist 細則第三批 id2069–id2071）
+id2047-3、id2050 §3；allowlist 細則第三批 id2069–id2071、
+第四批 id2073–id2077 修訂）
 scanTool=tools/scan-evidence.py（可重跑；pattern 定義檔在 repo
   外供給，pattern 原文含裸 username 不得進 repo/index/log，
   index 只列 pattern id/類別＋逐命中欄位＋pattern 集 hash）
@@ -95,51 +100,83 @@ scanScope：鬆散檔、zip 全部條目（巢狀壓縮檔遞迴展開）、
   redact 工具只遮部分路徑前綴，opt 目錄前綴與裸 username
   不遮；不得只靠 redact 工具宣稱歸零，打包/redact 後必須
   全檔掃描殘留（id2035、id2040）。
-allowlistPerHit（第三批）：allowlist 逐命中申報，不得以檔
-  放行——同檔多處命中逐處各一條，整檔 disposition、逐檔
-  命中數或「保留理由」自由文字均不構成放行。每條欄位齊全：
-  (1) 檔案路徑：只准 repo 相對路徑或 zip 條目路徑，禁絕對
-  路徑；zip 命中另記條目序號（central directory 順序、0 起），
-  巢狀 zip 逐層記條目路徑＋序號；(2) 行號：1 起、以 LF 計行；
-  (3) pattern id（只記 id/類別，不複製 pattern 原文）；
-  (4) 行 hash（定義照 lineHash）；(5) 處置理由碼：封閉枚舉、
-  禁自由文字，枚舉恰為 TOOL_LITERAL（掃描/redact 工具內
-  pattern 字面）、PREV_BATCH_RAW（上一批原始證據保留）兩碼；
-  新增理由碼須跑前修模板並重掃，不得現場自創。理由若非以
-  理由碼表達而須寫文字，該文字先過同一掃描（同一 pattern 集）
-  且命中逐處申報，否則該條 allowlist 不成立。欄位任一與
-  實掃命中不完全吻合（路徑/序號/行號/pattern id/行 hash），
-  該命中視同未申報。命中新增、位移（行號或條目序號改變）
-  或內容改變（行 hash 改變），一律重新申報，舊條目不得沿用
-  套到新位置/新內容。
+allowlistPerHit（第三批，第四批 id2073–id2077 修訂）：allowlist
+  逐命中申報，不得以檔放行——同檔多處命中逐處各一條，整檔
+  disposition、逐檔命中數或「保留理由」自由文字均不構成
+  放行。每條欄位齊全：(1) 檔案路徑：只准 repo 相對路徑或
+  zip 條目路徑，禁絕對路徑、禁 ~ 開頭、禁含使用者名段；
+  路徑正規化後申報，禁 .. 段、禁 . 段、禁重複斜線，同一檔
+  不得兩種寫法並存；zip 命中另記條目序號（central
+  directory 順序、0 起）＋條目路徑＋未壓縮 bytes，缺序號
+  該條申報不成立，巢狀 zip 逐層記條目路徑＋序號＋未壓縮
+  bytes；(2) 行號：1 起、以 LF 計行；(3) pattern id（只記
+  id/類別，不複製 pattern 原文）；(4) 行 hash（定義照
+  lineHash）；(5) 處置理由碼：完整碼表列死於此，恰為
+  PATTERN_LITERAL（pattern 字面本身）、TEST_FIXTURE（測試
+  fixture 內命中）、DOC_EXAMPLE（文件範例內命中）、
+  PREV_BATCH_RAW（上一批原始證據保留）四碼；表外碼申報
+  不成立，禁自由文字充理由。每碼必填佐證欄，缺佐證申報
+  不成立：PATTERN_LITERAL 附 pattern id；TEST_FIXTURE 附
+  fixture 路徑（照 (1) 正規化）＋所屬測試名；DOC_EXAMPLE
+  附文件路徑（照 (1) 正規化）＋範例所在節號；
+  PREV_BATCH_RAW 附上一批 batchName＋該命中上一批申報
+  參照。新增理由碼視同 pattern 集變動：舊 allowlist 全數
+  失效、全部命中重新申報，不得現場自創或沿用舊條目。
+  模板外說明文字先過同一掃描（同一 pattern 集）且命中
+  逐處申報，否則該條 allowlist 不成立。欄位任一與實掃
+  命中不完全吻合（路徑/序號/未壓縮 bytes/行號/pattern id/
+  行 hash/理由碼/佐證欄），該命中視同未申報。命中新增、
+  位移（行號或條目序號改變）或內容改變（行 hash 改變），
+  一律重新申報，舊條目不得沿用套到新位置/新內容。
 lineHash（第三批）：命中行 raw bytes 去恰一 LF（LF 前緊鄰的
   CR 一併去）後取 sha256；其餘 bytes 全計，含尾隨空白與 tab；
   不 decode、不做任何正規化。末行無 LF 者不去任何 byte
   （含尾 CR 全計）；只去恰一 LF，不得連去多個 LF/CR。
-scannerAnchor（第三批）：掃描結論附掃描器工具名＋工具版本＋
-  pattern 集 hash＋script/binary 版本錨（commit 全碼 40 碼或
-  檔案 sha256，二選一寫明）。pattern 集 hash 一變，舊
-  allowlist 全數失效、全部命中重新申報；pattern 改窄使命中
-  消失不算閉合——閉合只認同一 pattern 集（hash 相同）重掃
-  歸零，改窄後的零命中只記未閉合。做不到版本錨（無 commit
-  全碼亦無檔案 hash 可綁）者，明寫「掃描結論為 builder
-  自報」，掃描 cell 降級 inconclusive，不得寫成已驗證歸零。
+scannerAnchor（第三批，第四批修訂）：log 附掃描器工具名＋
+  工具版本＋pattern 集 hash＋script/binary 版本錨（commit
+  全碼 40 碼或檔案 sha256，二選一寫明）＋實際執行指令
+  （相對路徑版，禁絕對路徑/含使用者名段）＋掃描器設定檔/
+  ignore 檔 hash。QA 由錨定工具重算 pattern 集 hash，
+  與 log 所載相符才算已核；重算不到或不相符者，明寫
+  「掃描結論為 builder 自報」，掃描 cell 降級
+  inconclusive，不得寫成已驗證歸零。pattern 集 hash 一變
+  （含新增 allowlist 理由碼），舊 allowlist 全數失效、
+  全部命中重新申報；pattern 改窄使命中消失不算閉合——
+  閉合只認同一 pattern 集（hash 相同）重掃歸零，改窄後
+  的零命中只記未閉合。做不到版本錨（無 commit 全碼亦無
+  檔案 hash 可綁）者同降 builder 自報 inconclusive。
+  設定檔/ignore hash 缺載，掃描範圍 cell 降級
+  inconclusive。
 nonTextHits（第三批）：非文字命中（圖片/mp4 metadata、binary
   bytes、檔名本身等無行結構者）不准 allowlist，只能移除/
   redact（檔名者改名）後重掃歸零，否則掃描 cell
   inconclusive；metadata 宣稱已清除者附清除前後對照。
 legacySelftest（第三批）：舊 evidence-freehand-v3/selftest.log
   的既有命中逐處列類別＋allowlistPerHit 全部欄位（路徑/行號/
-  pattern id/行 hash/理由碼 PREV_BATCH_RAW），不複製原文進
+  pattern id/行 hash/理由碼 PREV_BATCH_RAW＋佐證欄），
+  不複製原文進
   index/log/模板；下一批以同一 pattern 集（hash 相同）掃描
   該檔（或其 redact 後繼檔）歸零才算閉合，未歸零前每批續列。
   明寫：history 不消失——即使工作樹與 zip 已 redact/移除，
   git history 舊 commit 仍含原文，不得宣稱歷史已清除。
+scanScopeReconciliation（第四批）：掃描範圍逐項對帳——
+  log 掃描清單 hash＋掃描檔數＋排除清單（逐項路徑照
+  allowlistPerHit (1) 正規化＋逐項排除理由碼）。掃描清單
+  ∪排除清單＝該 commit tree 或 zip 條目全集，兩清單不交，
+  逐項對帳；對不上、重疊或有全集外項目，掃描範圍 cell
+  inconclusive。掃描清單每行含路徑＋內容 sha256 或 blob
+  hash（二選一全清單一致寫明）。排除理由碼表跑前填實值
+  全文＋版本錨（模板版本＋模板檔 hash）；表外碼排除
+  不成立；新增排除理由碼＝新版模板，舊申報失效、須以
+  新版重新申報。掃描器設定檔/ignore hash 進 log，缺者
+  範圍 cell 降級 inconclusive（照 scannerAnchor）。
 scanIndexRequired：掃描器工具名＋版本＋pattern 集 hash＋
-  script/binary 版本錨、受掃清單 hash、清單總數 vs 實掃數
-  （未掃數須為 0，否則 inconclusive）、逐命中清單與逐命中
-  allowlist 對照（未申報命中數須為 0）、非文字命中處置
-  （移除/redact 或 inconclusive）。
+  script/binary 版本錨＋實際執行指令（相對路徑版）＋
+  設定檔/ignore hash、掃描清單 hash＋檔數＋排除清單逐項
+  理由碼與範圍對帳結果、清單總數 vs 實掃數（未掃數須為
+  0，否則 inconclusive）、逐命中清單與逐命中 allowlist
+  對照（未申報命中數須為 0）、非文字命中處置（移除/
+  redact 或 inconclusive）。
 
 [鎖表欄1 試用增量/延伸池]（id2037 §1；出處 id1978/1983/1989/2001）
 snapshotTiming：取得「鋒」事件幀、該幀剝除更新之前快照，
@@ -159,7 +196,8 @@ zoneRule：未解鎖區格排除池外；已解鎖他區池格雙計
   （信用＋該區進度），逐格 log 區 id。
 saveLoad：存讀原樣恢復、集合 hash 相等（hash 格式照欄2
   setHashRule（id2063/id2064 統一長度前綴，排序鍵第三批
-  id2069–id2071 定死，不得混用）：排序鍵唯一——所有集合
+  id2069–id2071 定死，串接/id 細則第四批 id2073–id2077，
+  不得混用）：排序鍵唯一——所有集合
   hash 一律以正規化後的整行 bytewise unsigned 排序為鍵，
   不排 tuple、不只排前綴、不先排 id 再排其餘欄位。單一 id
   集合（seed/pool/eligible 及其他 cell_id 集合）每行
@@ -170,13 +208,16 @@ saveLoad：存讀原樣恢復、集合 hash 相等（hash 格式照欄2
   整行即排序鍵（細則照 barrierB）。len 一律 UTF-8 byte 長，
   以 ASCII 十進位寫、無前導零、無正號，0 只寫 0；len:id
   同理（例空 source 寫 0:）。串接：行與行之間單一 LF、
-  末行恰一 LF，不得多加空行；空集合串接結果為空字串，
-  count=0、hash＝空字串 sha256，明列不得省略。id 以其
-  UTF-8 bytes 原樣入 hash、不做正規化；manifest id 若含
-  非 ASCII，預宣告須註明其正規化形式（manifest 產出時所用
-  形式）或明文限 ASCII，未註明又出現非 ASCII id 者該集合
-  hash cell inconclusive。id 禁空、禁首尾空白；集合內
-  重複 id/重複對/重複行一律 invalid，不去重掩蓋。混用舊
+  末行恰一 LF，不得多加空行，禁 BOM、禁 CRLF、禁行尾
+  空白；空集合串接結果為空字串，count=0、hash＝空字串
+  sha256，明列不得省略。串法有差（LF 數/BOM/CRLF/行尾
+  空白任一不符）即對帳失敗，不豁免、不以等值內容放行。
+  id 以其 UTF-8 bytes 原樣入 hash、不做正規化，bytewise
+  unsigned 排序；manifest id 含非 ASCII 者，manifest
+  另列該 id 的 UTF-8 hex，未列者該集合 hash cell
+  inconclusive；NFC 與 NFD 形式視為相異 id，不合併、
+  不去重。id 禁空、禁首尾空白；集合內重複 id/重複對/
+  重複行一律 invalid，不去重掩蓋。混用舊
   裸格式 hash（無長度前綴或 tuple 排序所生）對帳者，該
   cell inconclusive，不得以舊格式 hash 放行。
 edgeBoolean：兩 eligible 格 A、B 為邊，若且唯若
@@ -220,94 +261,141 @@ adjacencyCompleteness：hash 只證前後一致，完整性靠產生規則。
   N＝所有距離合格格對的 normalAngle 皆 >60°
   （N 碼須附最小 normalAngle 格對 id＋其 centre 距離，
   另 log 該對最小 normalAngle 與合格格對數）；B＝預宣告
-  屏障對（細則照 barrierB，run 後不得補）。N∩B 對的
-  reason 歸屬寫死一種：歸 B（B 優先，第三批選定並註明
-  於此），差集清單該對只列 B 一次；原始計數 |N|、
-  |N∩候選|、|N∩B∩候選| 仍照集合原值 log，不因歸屬
-  扣減，B 佔比與 B_out 亦不受歸屬挪動（照 barrierB/
-  borderline 原式）。無理由碼或理由不成立的差集對存在，
-  池重現 inconclusive。
+  屏障對（細則照 barrierB，run 後不得補）。N 與 B 雙軌
+  不互斥（第四批）：N∩B 對同時具 N 資格與 B 資格，差集
+  清單該對 N、B 兩碼並列，不單一歸屬；申報移除只計
+  一次，靠對帳式加回 |N∩B∩候選|（照 borderline）；
+  B 佔比與 B_out 以 B 資格計，不因同屬 N 移出 B 計數。
+  診斷欄 |(B\N)∩候選| 逐角必填，對帳
+  |(B\N)∩候選|＝|B∩候選|−|N∩B∩候選|，對不上該角
+  inconclusive。原始計數 |N|、|N∩候選|、|N∩B|、
+  |N∩B∩候選| 照集合原值 log。無理由碼或理由不成立的
+  差集對存在，池重現 inconclusive。
   inert 豁免撤回（id2063/id2064）：名義值下非候選對
   （inert）不再豁免，仍屬母集並受 borderline 四角檢查；
   只有 B 豁免池判定（見 borderline）。候選∩申報的每對
   log 最小 centre 距離、距離合格格對數、其中最小
   normalAngle；屏障清單與申報表交集數須明報且為 0，
   交集非空即退回（id2054 §3）。
-borderline（id2063/id2064，第三批 id2069–id2071 補死）：
-  四角擾動（距離門檻 0.075±epsilon_d、epsilon_d=0.0005m ×
-  角度門檻 60±epsilon_a、epsilon_a=0.5°）各重算完整管線：
-  候選→N 排除→申報→inert 檢查，不得只重算局部。四角 B
-  固定同一 B 表、同一 B hash，不得逐角重選/增刪 B
-  （B hash 與名義角相同，逐角 log 核對）。逐角（名義角＋
-  四擾動角）申報一律申報＝候選−N−(B∩候選)，其中候選/N
-  為該角重算值、B 為固定表。名義角 B⊄候選才 invalid；
-  擾動角 B 掉出候選（B_out＝B−候選非空）為預期
-  borderline、不判死、不 invalid，該角申報式只扣
-  B∩候選。逐角 log：|候選|、|N|、|B∩候選|、B_out
-  清單（逐對列全，空則明寫空）、申報 hash（setHashRule
-  格式），另 log |N∩候選|、|N∩B∩候選|、|申報|；對帳式
-  |申報|＝|候選|−|N∩候選|−|B∩候選|＋|N∩B∩候選|
-  逐角成立，對不上該角（及池）inconclusive。N∩B 對
-  reason 歸屬 B 優先（照 adjacencyCompleteness 寫死），
-  歸屬不挪動 B 佔比/B_out/對帳計數。翻轉以申報成員變化
-  為準：任一非 B 對在任一擾動角改變申報成員（對名義角
-  申報），池 inconclusive；只有 B 對豁免此池判定（B 對
-  進出候選/申報只列 B_out 與計數，不判死）。包含序
-  (--)⊆(+-)、(-+)⊆(++)（前符號距離門檻 −/+、後符號
-  角度門檻 −/+）必須成立，違反 inconclusive。零候選
-  invalid 只限名義角：名義角 |候選|＝0 即 invalid；
-  擾動角 |候選|＝0 不判死，該角 B 佔比為 null、B_out
-  全列（即全 B 表逐對列出）。逐角 B 佔比分子＝
+borderline（id2063/id2064，第三批 id2069–id2071、第四批
+  id2073–id2077 補死）：四角擾動（距離門檻 0.075±epsilon_d、
+  epsilon_d=0.0005m ×角度門檻 60±epsilon_a、epsilon_a=0.5°）
+  各重算完整管線：候選→N 排除→申報→inert 檢查，不得只
+  重算局部；N 逐角以該角門檻完整管線重算，不得沿用
+  名義角 N。四角 B 固定同一 B 表、同一 B hash，不得逐角
+  重選/增刪 B（B hash 與名義角相同，逐角 log 核對）。
+  逐角（名義角＋四擾動角）申報集合明文一律
+  申報＝候選−N−(B∩候選)，其中候選/N 為該角重算值、B 為
+  固定表。逐角必填計數：|候選|、|N|、|B|、|N∩候選|、
+  |B∩候選|、|N∩B|、|N∩B∩候選|、|B_out|、|申報|，另必填
+  申報 hash 與診斷欄 |(B\N)∩候選|（對帳照
+  adjacencyCompleteness）；逐角另報 N、候選、申報三集合
+  hash（len 前綴對格式，照 setHashRule），QA 以逐角清單
+  重算三集合交集並核 hash，核不到或不符該角
+  inconclusive。逐角對帳兩式皆成立：
+  |申報|＝|候選|−|N∩候選|−|B∩候選|＋|N∩B∩候選|，且
+  |B_out|＝|B|−|B∩候選|（B_out＝B−候選）；分割對帳
+  |候選|＝|申報|＋|N∩候選|＋|(B\N)∩候選|，且申報、
+  N∩候選、(B\N)∩候選三集合兩兩不交，重複出現即
+  invalid。任一對帳式不成立，該角（及池）inconclusive。
+  N∩B 雙軌不互斥（照 adjacencyCompleteness）：申報移除
+  計一次靠對帳式加回，B 佔比/B_out 以 B 資格計、不因
+  同屬 N 移出。名義角 B⊄候選 invalid；擾動角 B 掉出
+  候選（B_out 非空）為預期 borderline、不判死、不
+  invalid，該角申報式只扣 B∩候選。B_out 清單逐對列全
+  （空則明寫空），canonical 排序（len 前綴整行 bytewise
+  unsigned，照 setHashRule），重複即 invalid。翻轉以申報
+  成員變化為準：任一非 B 對在任一擾動角改變申報成員
+  （對名義角申報），池 inconclusive；只有 B 對豁免此池
+  判定（B 對進出候選/申報只列 B_out 與計數，不判死）。
+  包含序 (--)⊆(+-)、(-+)⊆(++)（前符號距離門檻 −/+、後
+  符號角度門檻 −/+）必須成立，違反 inconclusive。名義角
+  |候選|＝0 且 |B|＝0 時 B 佔比 null 合法、申報為空集，
+  但相鄰完整性未測，相關 cell inconclusive，不得
+  vacuous pass；名義角 |候選|＝0 且 |B|>0 即 B⊄候選
+  invalid。擾動角 |候選|＝0 不判死，該角 B 佔比 null、
+  B_out 全列（即全 B 表逐對列出）。逐角 B 佔比分子＝
   |B∩候選|、分母＝|候選|，|B| 與 |B_out| 另欄 log，
-  不得拿 |B| 當分子；佔比 min–max 只取非 null 角
-  （名義角＋四擾動角中佔比非 null 者），全 null 時
-  min–max 報 null、不寫 0。borderline 清單列量測落帶
-  對：最小 centre 距離 ∈[0.075−epsilon_d,
-  0.075+epsilon_d] 者，或距離 ≤0.075+epsilon_d 的格對中
-  最小 normalAngle ∈[60−epsilon_a,60+epsilon_a] 者；
-  附格對 id 與原值（距離精度 1e-7m、角度精度 0.001°，
-  未四捨五入原值）。
+  不得拿 |B| 當分子；佔比比較一律分數交叉相乘（整數
+  運算），不用捨入後百分比判讀。min–max 只取四擾動角中
+  佔比非 null 者，另報四角中 null 角數與哪幾角（名義角
+  佔比另列，null 時另標）；四角全 null 時 min–max 報
+  null、不寫 0。min–max 僅描述性，不得作 gate 上界；
+  名義佔比落在四角 min–max 之外時明文標示，不得宣稱
+  bracket（名義佔比在內亦只記描述，不升級判讀）。
+  borderline 清單列量測落帶對：最小 centre 距離
+  ∈[0.075−epsilon_d, 0.075+epsilon_d] 者，或距離
+  ≤0.075+epsilon_d 的格對中最小 normalAngle
+  ∈[60−epsilon_a,60+epsilon_a] 者；附格對 id 與原值
+  （距離精度 1e-7m、角度精度 0.001°，未四捨五入原值）。
 barrierB（屏障 B 防注入＋錨點，id2063/id2064，第三批
-  id2069–id2071 補死；此 B 與欄4 epsilon 的 B 計數無關，
-  不得混讀）：行格式
+  id2069–id2071、第四批 id2073–id2077 補死；此 B 與欄4
+  epsilon 的 B 計數無關，不得混讀）：行格式
   len(A):A|len(B):B|reason|len(source_id):source_id
   （len 照 setHashRule：UTF-8 byte 長、ASCII 十進位、
   無前導零無正號、0 只寫 0；無 source 寫 0:）；A<B
   bytewise unsigned、禁 A=B、重複行 invalid 不去重；
   全表依正規化整行 bytewise unsigned 排序（排序鍵唯一，
   不排 (A,B) tuple、不只排前綴，照 setHashRule）、單一
-  LF 串接＋末行恰一 LF，取 sha256 為 B hash。reason
+  LF 串接＋末行恰一 LF（禁 BOM/CRLF/行尾空白，串法差
+  即對帳失敗不豁免），取 sha256 為 B hash。reason
   枚舉僅 WALL/LOCKED/OTHER；OTHER 的 source_id 必填，
   且須能在錨定設計出處索引（預宣告附其 hash）中解析；
   WALL/LOCKED 若填 source_id，同樣須可解析，解析不到
   即 invalid。B⊆候選只在名義角判：名義角 B⊄候選
   invalid，擾動角 B_out 非空不判死（照 borderline）。
   佔比口徑照 borderline：逐角分子 |B∩候選|/分母
-  |候選|，|B|、|B_out| 另欄，min–max 只取非 null 角、
-  全 null 報 null 不寫 0；名義角 |候選|＝0 invalid，
-  擾動角 |候選|＝0 佔比 null、B_out 全列不判死。
-  OTHER 佔比＝OTHER 數/|B|（固定 B 表全表計，不逐角、
-  不受 N∩B 歸屬挪動）；|B|＝0 時 OTHER 佔比為 null、
-  不觸發門檻；OTHER 佔比 >25% 整批退回。
-  B 錨點二選一宣稱分級（第三批）：預宣告跑前選定 (a) 或
-  (b) 並 log 錨點參照＋B hash＋所選 (a)/(b)＋宣稱原文，
-  不得混寫、不得事後改選升級。(a) 強宣稱「run 前定版」
-  只認兩路之一：其一 B 錨 post 嚴格早於 start marker，
-  兩者時間戳皆來自 post/marker 本身（平台時刻，非
-  builder 自填）；其二工具強制閘門——無 marker id 拒
-  啟動、啟動紀錄由工具產生，log 工具名＋版本＋啟動
-  紀錄 hash 及紀錄內容欄位（marker id、B hash、起始
-  時間）供重算。post id 序不證 run 先後，不得以 id
-  大小代替時間戳/閘門證據。(b) B hash 只進 start
-  marker 同刻者，宣稱降級、只准寫「提交前定版」，且
-  B cell inconclusive。三方 hash 相等兩路皆適用：錨內
-  所載 B hash＝log 所填 B hash＝B 表重算 hash，任一
-  不等 B cell inconclusive。log 表頭記 run 起始 UTC＋
-  時鐘來源，該起始時刻不得早於 marker created_at，
-  早於者自動降 (b)（宣稱改「提交前定版」、B cell
-  inconclusive）；(a) 證據不齊同樣不得維持強宣稱。
-  明寫強度上限：本錨點只是程序約定＋時間一致性檢查，
-  非密碼學證明，不得宣稱已密碼學證明 B 於 run 前定版。
+  |候選|，|B|、|B_out| 另欄，min–max 只取四擾動角非
+  null 者並另報 null 角數與角別、僅描述性不作 gate
+  上界，比較用分數交叉相乘；名義角 |候選|＝0 且
+  |B|＝0 佔比 null 合法但相鄰完整性未測、相關 cell
+  inconclusive 不得 vacuous pass，|B|>0 則 B⊄候選
+  invalid；擾動角 |候選|＝0 佔比 null、B_out 全列
+  不判死。OTHER 佔比＝OTHER 數/名義 |B|（固定 B 表
+  全表計，不逐角，N∩B 雙軌不挪動）；|B|＝0 時 OTHER
+  佔比為 null、不觸發門檻；OTHER 佔比 >25%（交叉相乘
+  OTHER 數×4>|B|）整批退回。
+  B 錨點二選一宣稱分級（第三批，第四批時間鏈/preimage
+  細則）：預宣告跑前選定 (a) 或 (b) 並 log 錨點參照＋
+  B hash 標籤行＋所選 (a)/(b)＋宣稱原文，不得混寫、
+  不得事後改選升級。(a) 強宣稱「run 前定版」只認兩路
+  之一：其一 B 錨 post 嚴格早於 start marker，兩者
+  時間戳皆來自 post/marker 本身（平台時刻，非 builder
+  自填）；其二工具強制閘門——無 marker id 拒啟動、啟動
+  紀錄由工具產生（preimage 細則見下）。post id 序不證
+  run 先後，不得以 id 大小代替時間戳/閘門證據。(b) B
+  hash 只進 start marker 同刻者，宣稱降級、只准寫
+  「提交前定版」，且 B cell inconclusive；(b) 路即使
+  三方 hash 相等亦不升級宣稱。marker/run 時間鏈：log
+  必填 run 起始與結束 UTC（秒以下精度）＋時鐘來源
+  （來源跑前申報），及 marker post id＋created_at 原文；
+  run 起始早於 marker created_at、任一欄缺、或時鐘來源
+  未申報者，自動降 (b)（宣稱改「提交前定版」、B cell
+  inconclusive），不得補填升格；(a) 證據不齊同樣不得
+  維持強宣稱。工具閘門 preimage：欄位固定序為 marker
+  id、B hash、run 起始、工具名、工具版本、工具本體錨
+  （commit 全碼 40 碼或檔案 sha256，二選一寫明）；演算法
+  sha256，正規化為各欄 len 前綴（len 照 setHashRule：
+  UTF-8 byte 長、ASCII 十進位）後以單一 LF 串接、末行
+  恰一 LF，欄位序固定不得調換；log 載 preimage 全文＋
+  其 sha256 供重算。缺工具本體錨、或只載 hash 無
+  preimage 者，降 (b)。明寫：preimage＋工具本體錨仍屬
+  builder 自報；除非外部紀錄（圓桌 post 或工具端 log）
+  載同一 preimage hash 且其時刻早於 run，否則不得宣稱
+  閘門於 run 前執行，該 cell 上限 inconclusive。
+  三方 hash 相等兩路皆適用：錨內所載 B hash＝log 所填
+  B hash＝B 表重算 hash，任一不等 B cell inconclusive。
+  錨與 log 各載標籤行恰一行，整行須合
+  ^B_SHA256=[0-9a-f]{64}$（hex 小寫、全長 sha256、LF
+  結尾、無尾隨空白）；錨或 log 內其餘任何位置出現標籤
+  字面，該 cell inconclusive。QA 重算 B 表取自錨指向
+  來源（錨內載表，或錨定 commit 全碼＋路徑），不得用
+  log 內包的 B 表副本重算。錨須為不可編輯前提；錨可
+  編輯者，log 引用其 edited_at 或修訂 hash，編輯時刻
+  晚於 run 起始者降 (b)，edited_at/修訂 hash 缺載同降
+  (b)。明寫強度上限：本錨點只是程序約定＋時間一致性
+  檢查，非密碼學證明，不得宣稱已密碼學證明 B 於 run 前
+  定版。
 occlusionMethod：occluded(A,B) 用 RaycastAll 測收縮段：
   邊長 L、收縮 s 預宣告單一值（不得逐邊自選），且
   s ≤ 0.005m（格寬 0.05m 的 1/10）；逐邊實際收縮
@@ -501,11 +589,15 @@ unverifiedDeclared：跑前填實值（未驗項目明列：Windows 實跑/
 min/max 與 D/R 實值、標示型式/遮擋/淡出、相鄰表（對數＋
 hash＋完整性差集）、格座標與 manifest hash、候選邊宇宙
 錨定（manifest hash＋eligible 集合 hash＋產生規則原文）、
-屏障 B 清單＋B hash＋錨點參照＋所選 (a)/(b) 與宣稱原文＋
-設計出處索引 hash、掃描器版本錨（工具版本＋pattern 集
-hash＋script/binary commit 全碼或檔案 hash）與逐命中
-allowlist、遮擋 s exact 值與 layer mask/層名、dwell 容差
-與量測起訖、anchor chain 實值、start marker post id。
+屏障 B 清單＋B hash 標籤行＋錨點參照＋所選 (a)/(b) 與
+宣稱原文＋設計出處索引 hash＋時鐘來源申報＋工具閘門
+preimage 欄位與工具本體錨（走閘門路者）、掃描器版本錨
+（工具版本＋pattern 集 hash＋script/binary commit 全碼
+或檔案 hash＋實際執行指令相對路徑版＋設定檔/ignore
+hash）、排除理由碼表全文＋版本錨與掃描範圍對帳、逐命中
+allowlist（理由碼＋每碼佐證欄）、遮擋 s exact 值與 layer
+mask/層名、dwell 容差與量測起訖、anchor chain 實值、
+start marker post id＋created_at 原文。
 
 [填完檢查清單]
 check1：未填標記掃描計數須為 0（掃描 token 集與計數方式見
@@ -516,24 +608,53 @@ check2：逐欄對 id2037 原文核（節號＋出處 id 已註於各欄），
   布林式與四洞細則對 id2045 逐字核，補充對 id2050/id2054/
   id2056 核，第二批定案對 id2057–id2064 核（牴觸處以
   id2063/id2064 為準），第三批定案對 id2069–id2071 核
-  （id2067 傾向版不雙讀）；舊寫法不得雙讀，防轉述漂移。
+  （id2067 傾向版不雙讀），第四批定案對 id2073–id2077
+  核；舊寫法不得雙讀，防轉述漂移。
   id2042 不另立版、不雙讀。
 check5：欄2 第二批六項齊全——候選邊宇宙先錨定與三數
   對帳、canonical＋反向四判、borderline 四角完整管線、
   屏障 B 防注入＋錨點、集合 hash 長度前綴統一、t 三區
   摘要；缺任一對應 cell inconclusive。
-check6：第三批四項齊全——(1) 四角 B 固定同一 hash、名義
-  角才判 B⊆候選與零候選 invalid、逐角申報式與對帳式、
-  B_out/佔比 null 與 min–max 口徑、N∩B 歸 B、包含序；
+check6：第三批四項齊全（第四批修訂處照 check7）——(1) 四角
+  B 固定同一 hash、名義角才判 B⊆候選、逐角申報式與
+  對帳式、B_out/佔比 null 與 min–max 口徑、包含序；
   (2) B 錨點 (a)/(b) 二選一宣稱分級、三方 hash 相等、
-  log 表頭 run 起始 UTC＋時鐘來源不早於 marker
-  created_at、強度上限明寫；(3) 集合 hash 排序鍵唯一
-  （整行 bytewise unsigned）、len/串接/空集合/id 正規化
-  口徑、重複 invalid、混用舊格式 inconclusive；
-  (4) allowlist 逐命中欄位與理由碼封閉枚舉、行 hash
+  強度上限明寫；(3) 集合 hash 排序鍵唯一（整行 bytewise
+  unsigned）、len/串接/空集合口徑、重複 invalid、混用
+  舊格式 inconclusive；(4) allowlist 逐命中欄位、行 hash
   定義、掃描器版本錨與 pattern 集 hash 失效/改窄不閉合、
   非文字命中不准 allowlist、舊 selftest.log 逐處列且
   history 不消失明寫。缺任一對應 cell inconclusive。
+check7：第四批（id2073–id2077）齊全——(1) N∩B 雙軌不
+  互斥、診斷欄 |(B\N)∩候選| 對帳、逐角九計數＋申報
+  hash＋N/候選/申報集合 hash、N 逐角重算、分割對帳三
+  集合兩兩不交、OTHER 佔比名義 |B| 口徑；(2) min–max
+  另報 null 角數與角別、僅描述性不作 gate 上界、佔比
+  交叉相乘、名義佔比在四角 min–max 外標示不宣稱
+  bracket、名義零候選且 |B|＝0 佔比 null 合法但完整性
+  未測 inconclusive 不 vacuous pass、B_out canonical
+  排序重複 invalid；(3) marker/run 時間鏈（run 起訖 UTC
+  秒以下精度＋時鐘來源、marker post id＋created_at
+  原文、缺欄/早於/來源未申報自動降 (b) 不補填升格）、
+  工具閘門 preimage 固定欄位序＋工具本體錨、缺錨或只
+  hash 無 preimage 降 (b)、無外部紀錄早於 run 不得宣稱
+  閘門 run 前執行 cell 上限 inconclusive；(4) 集合 hash
+  串接禁 BOM/CRLF/行尾空白、id UTF-8 原樣 bytewise
+  排序、非 ASCII manifest 另列 UTF-8 hex、NFC/NFD 相異
+  不合併、串法差對帳失敗不豁免；(5) allowlist 路徑
+  正規化（禁絕對/~/使用者名段/.. 與 . 段/重複斜線）、
+  理由碼完整碼表四碼＋每碼佐證欄、表外碼不成立、新增
+  碼視同 pattern 集變動舊 allowlist 全重申、模板外說明
+  先過同一掃描、掃描器版本錨＋實際執行指令相對路徑版、
+  QA 由錨定工具重算 pattern hash、zip 命中序號＋條目
+  路徑＋未壓縮 bytes、掃描範圍對帳（掃描∪排除＝全集
+  不交逐項對帳、排除理由碼表版本錨、掃描清單每行內容
+  hash、設定檔/ignore hash 缺者範圍 cell 降級）；
+  (6) 三方 hash 標籤行恰一行合式、其餘位置標籤字面
+  inconclusive、QA 重算取錨指向來源不取 log 副本、錨
+  不可編輯或 edited_at/修訂 hash 編輯晚於 run 起始降
+  (b)、(b) 路三方相等不升級。缺任一對應 cell
+  inconclusive。
 check3：第七項齊全（MYCELIUM_PASS_FLOOR_HARD=1、快慢門檻含
   EMA 遲滯、pass/dwell 同 tick 順序、六個 log 欄位），
   缺任一對應 cell inconclusive。
