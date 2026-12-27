@@ -1,0 +1,57 @@
+Asset manifest - mycelium-contact-v2
+All photographic textures: Poly Haven CC0. License: https://polyhaven.com/license (CC0 1.0, no attribution required).
+Downloaded via api.polyhaven.com/files/<slug>; 2026-12-27 files md5+size verified against API metadata.
+Normal convention: OpenGL (nor_gl) for all normal maps. Paid assets: none.
+Density rule (id1878): diff >=512px/m; nor/ao/rough may drop one level if declared below.
+VRAM estimate (RGBA + mips, uncompressed): ~460 MB total texture set.
+
+roof_diff.jpg | slug=roof_slates_02 | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=2039152 | density=tile 2.86m -> 716px/m | license=CC0 https://polyhaven.com/license
+roof_nor.jpg | slug=roof_slates_02 | normal OpenGL nor_gl | downloaded=2026-12-27 | pixels=2048x2048 | bytes=2919261 | density=716px/m | license=CC0 https://polyhaven.com/license
+roof_rough.jpg | slug=roof_slates_02 | roughness | downloaded=2026-12-27 | pixels=2048x2048 | bytes=1126001 | density=716px/m | license=CC0 https://polyhaven.com/license
+roof_ao.jpg | slug=roof_slates_02 | ambient occlusion | downloaded=2026-12-27 | pixels=2048x2048 | bytes=1701208 | density=716px/m | license=CC0 https://polyhaven.com/license
+roof_height.jpg | slug=roof_slates_02 | displacement (parallax) | downloaded=2026-12-27 | pixels=2048x2048 | bytes=510235 | density=716px/m | license=CC0 https://polyhaven.com/license
+roof_smooth.png | slug=roof_slates_02 rough inverted (derived) | smoothness | downloaded=2026-12-27 | pixels=1024x1024 | bytes=860291 | density=358px/m declared | license=CC0 https://polyhaven.com/license
+bark_diff.jpg | slug=bark_brown_02 | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=2667267 | density=UV metres x0.35 -> 706px/m | license=CC0 https://polyhaven.com/license
+bark_nor.jpg | slug=bark_brown_02 | normal OpenGL nor_gl | downloaded=2026-12-27 | pixels=2048x2048 | bytes=3707907 | density=706px/m | license=CC0 https://polyhaven.com/license
+bark_rough.jpg | slug=bark_brown_02 | roughness | downloaded=2026-12-27 | pixels=2048x2048 | bytes=1236654 | density=706px/m | license=CC0 https://polyhaven.com/license
+bark_ao.jpg | slug=bark_brown_02 | ambient occlusion | downloaded=2026-12-27 | pixels=2048x2048 | bytes=1919982 | density=706px/m | license=CC0 https://polyhaven.com/license
+bark_smooth.png | slug=bark_brown_02 rough inverted (derived) | smoothness | downloaded=2026-12-27 | pixels=1024x1024 | bytes=1028185 | density=353px/m declared | license=CC0 https://polyhaven.com/license
+overcast_sky.hdr | slug=kloofendal_overcast_puresky | HDRI 2k equirect | downloaded=2026-12-27 | pixels=2048x1024 | bytes=4335717 | density=skybox+env light | license=CC0 https://polyhaven.com/license
+wood_diff.jpg | slug=dark_wooden_planks | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=1286160 | density=diff>=512px/m at declared tiling | license=CC0 https://polyhaven.com/license
+wood_nor.jpg | slug=dark_wooden_planks | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=467650 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+wood_rough.jpg | slug=dark_wooden_planks | roughness | downloaded=2026-12-26 | pixels=1024x1024 | bytes=92792 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+wood_ao.jpg | slug=dark_wooden_planks | ambient occlusion | downloaded=2026-12-26 | pixels=1024x1024 | bytes=418121 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+wood_smooth.png | slug=dark_wooden_planks rough inverted (derived) | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=71741 | density=declared | license=CC0 https://polyhaven.com/license
+plaster_diff.jpg | slug=dirty_plaster | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=3392885 | density=diff>=512px/m at declared tiling | license=CC0 https://polyhaven.com/license
+plaster_nor.jpg | slug=dirty_plaster | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=959148 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+plaster_rough.jpg | slug=dirty_plaster | roughness | downloaded=2026-12-26 | pixels=1024x1024 | bytes=421151 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+plaster_ao.jpg | slug=dirty_plaster | ambient occlusion | downloaded=2026-12-26 | pixels=1024x1024 | bytes=488395 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+plaster_smooth.png | slug=dirty_plaster rough inverted (derived) | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=167651 | density=declared | license=CC0 https://polyhaven.com/license
+stone_diff.jpg | slug=stone_wall | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=3808852 | density=diff>=512px/m at declared tiling | license=CC0 https://polyhaven.com/license
+stone_nor.jpg | slug=stone_wall | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=1282621 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+stone_rough.jpg | slug=stone_wall | roughness | downloaded=2026-12-26 | pixels=1024x1024 | bytes=476684 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+stone_ao.jpg | slug=stone_wall | ambient occlusion | downloaded=2026-12-26 | pixels=1024x1024 | bytes=693435 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+stone_smooth.png | slug=stone_wall rough inverted (derived) | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=176724 | density=declared | license=CC0 https://polyhaven.com/license
+ground_diff.jpg | slug=forest_ground_04 | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=4529321 | density=diff>=512px/m at declared tiling | license=CC0 https://polyhaven.com/license
+ground_nor.jpg | slug=forest_ground_04 | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=1326812 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+ground_rough.jpg | slug=forest_ground_04 | roughness | downloaded=2026-12-26 | pixels=1024x1024 | bytes=627507 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+ground_ao.jpg | slug=forest_ground_04 | ambient occlusion | downloaded=2026-12-26 | pixels=1024x1024 | bytes=831864 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+ground_smooth.png | slug=forest_ground_04 rough inverted (derived) | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=219561 | density=declared | license=CC0 https://polyhaven.com/license
+road_diff.jpg | slug=cobblestone_floor_04 | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=4620918 | density=diff>=512px/m at declared tiling | license=CC0 https://polyhaven.com/license
+road_nor.jpg | slug=cobblestone_floor_04 | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=980112 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+road_rough.jpg | slug=cobblestone_floor_04 | roughness | downloaded=2026-12-26 | pixels=1024x1024 | bytes=527666 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+road_ao.jpg | slug=cobblestone_floor_04 | ambient occlusion | downloaded=2026-12-26 | pixels=1024x1024 | bytes=685815 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+road_smooth.png | slug=cobblestone_floor_04 rough inverted (derived) | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=178683 | density=declared | license=CC0 https://polyhaven.com/license
+lichen_diff.jpg | slug=lichen_rock | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=4010129 | density=diff>=512px/m at declared tiling | license=CC0 https://polyhaven.com/license
+lichen_nor.jpg | slug=lichen_rock | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=1259569 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+lichen_rough.jpg | slug=lichen_rock | roughness | downloaded=2026-12-26 | pixels=1024x1024 | bytes=573955 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+lichen_ao.jpg | slug=lichen_rock | ambient occlusion | downloaded=2026-12-26 | pixels=1024x1024 | bytes=708601 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+lichen_smooth.png | slug=lichen_rock rough inverted (derived) | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=214056 | density=declared | license=CC0 https://polyhaven.com/license
+fungal_diff.jpg | slug=lichen_rock tinted+procedural hyphae (derived) | diffuse | downloaded=2026-12-26 | pixels=1024x1024 | bytes=558766 | density=tile 0.42m -> >2000px/m | license=CC0 https://polyhaven.com/license
+fungal_nor.jpg | slug=lichen_rock | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=1259569 | density=tile 0.42m | license=CC0 https://polyhaven.com/license
+fungal_smooth.png | slug=procedural | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=171496 | density=declared | license=CC0 https://polyhaven.com/license
+peelmask.png | slug=procedural (self-made) | peel mask | downloaded=2026-12-26 | pixels=512x512 | bytes=163456 | density=mask | license=CC0 https://polyhaven.com/license
+residue.png | slug=procedural (self-made) | residue alpha | downloaded=2026-12-26 | pixels=512x512 | bytes=154652 | density=mask | license=CC0 https://polyhaven.com/license
+
+Geometry: all self-made procedural (roof tile trim, twisted cord strands + fuzz shell,
+layered branching trees, cloud domes with procedural cloud texture). Sound: procedural synthesis.

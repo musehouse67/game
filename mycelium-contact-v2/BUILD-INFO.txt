@@ -1,0 +1,73 @@
+mycelium-contact-v2 (Unity 6000.7.1f1, Windows x86_64 Mono)
+Base: mycelium-realistic-sample (pingu verdict 2026-12-27: direction ok,
+peel feel 2/5 no tool contact, atmosphere 4/5 keep, gaps roof/sky/tree/cords)
+
+WHAT CHANGED
+- Tool contact: blade edge is placed on the mat surface and follows the
+  surface normal; peel front trails the blade by 4-7cm (hard cap 10cm);
+  filaments stretch between lip and blade and snap on tear; debris/spores
+  erupt from the blade contact point; tool micro-jitter 2-4mm, release
+  rebound 8mm, camera shake <=0.3deg. Holding still = front frozen;
+  lifting off surface / angle >55deg freezes the front (Approach state).
+- Rhythm: Approach->Bite(0.08-0.15s)->Tension->Tear->Release cycle;
+  resistance zones soft 0.6x / fibre 1.0x / anchor 1.6x (area 5:4:1);
+  micro tear every ~0.7-1.0s, residue islands remain for re-scrape;
+  six sound layers bound to contact events (scrape loop by tension,
+  stretch creaks, tear pop same frame, wet peel, delayed debris patter,
+  saw bite vs slip). Saw: teeth must bite (aim at node), 0.14s beats,
+  10 beats = locked 1.4s, unbitten = slip sound, zero progress.
+- Speed declaration (roundtable id1883/1887/1889/1892/1893/1894/1895):
+  blade actual nominal 0.25 m/s band 0.20-0.30 (fibre baseline);
+  input nominal 0.50 m/s is a NEW column with saturation rule (excess ->
+  lag/tension offset cap 1.5cm, then discarded, blade never out of band);
+  front advance cap fixed 0.30 m/s; lags input->blade 30-60ms,
+  blade->front 4-7cm cap 10cm. Locked params unchanged: spread 45s,
+  epsilon 2, scrapeDps 0.85 (hp drains with blade travel, 0.85/s at
+  nominal blade speed), saw 1.4s, reach 3.2. Interactive tiles are
+  0.48m peel travel x 0.58m so the locked dps + 0.25 blade speed give
+  a slow thin-membrane peel instead of a solid block vanishing.
+- Gaps: roof slate 2K four maps (diff/nor/rough/ao) + displacement
+  parallax + physical eave tile trim; overcast HDRI 2k skybox/env light
+  + two drifting cloud domes + fog alignment (before/after same-position
+  shots in evidence); bark 2K four maps, 2-3 layer branching trees,
+  layered pine cones, sparse dead-leaf clusters; cords are self-made
+  3-strand twisted tubes + fuzz shell + anchor pinch, dark wet sheen.
+- Atmosphere kept: same fog/exposure family, no grey filter added.
+
+MEASUREMENT (scripted selftest, declared input profile, dt=1/60)
+Full table: docs/contact-v2-declaration.txt in repo + evidence dir.
+- fibre in-band 1.000 (floor 0.80), soft 0.763 (floor 0.70),
+  anchor 1.000 in 0.13-0.19 (floor 0.70), pooled 0.803 report-only,
+  untruncated p90 0.300 (limit 0.330).
+- soft cap-hit: count share 0.526, duration share 0.423 (<=50% so soft
+  judged normally); soft p90 at cap is truncation, not control evidence.
+- lags: input->blade p50 46.9ms p90 55.2ms; blade->front p50 6.6cm
+  p90 7.0cm. Attribution 100ms windows: far ratio 0.000, inconclusive
+  windows 2.1%. Throughput house workload 14.03s wall, residual 0%.
+- A/P quality: death 0 all thickness layers; warning mid 8/25 and
+  thick 7/27 exceed floor(n/4)=6 quota (disclosed, not hidden).
+- Human path selftest: spawn->scrape (tool-contact dist 0.005m)->
+  saw node wither (dist 0.046m)->R->second R, state hash equals initial
+  both times; verb-boundary fixture all true; spread spawned on neutral
+  ground only, cleaned never regressed.
+- Evidence: evidence-contact-v2/ (contact closeups, 100ms frame
+  sequences + contact sheets + mp4 with sync flash/click marker,
+  roof/sky/tree/cord shots, HDRI before/after, spawn first frame).
+  Saw closeup is partially occluded by the sleeve; sequence frames and
+  CONTACT log line are the saw evidence. Overlay (F3) is builder
+  self-evidence only; 10cm ruler + 27cm blade are scale references.
+
+ASSETS / LICENSES
+All photographic textures Poly Haven CC0 (https://polyhaven.com/license),
+per-file manifest in Assets/Resources/asset-manifest.txt (slug, date,
+pixels, bytes, density, normal convention OpenGL). New this version:
+roof_slates_02 nor/rough/ao/displacement 2k, bark_brown_02 nor/rough/ao
+2k, kloofendal_overcast_puresky HDRI 2k (md5 verified vs API).
+Geometry/sound/cloud texture procedural self-made. Paid assets: none.
+Texture VRAM estimate ~460MB uncompressed RGBA+mips.
+
+UNVERIFIED
+Windows .exe not run on Windows (built on Linux VM); FPS on RTX 4060
+not measured for this build (previous sample was 60); sound sync
+<=80ms is by construction (same-frame trigger) + sync marker, not
+measured on device; peel feel is pingu's call.
