@@ -1,0 +1,64 @@
+PREDECLARATION freehand-v3 (written BEFORE evidence run; params frozen after this)
+date=2026-12-27 Asia/Taipei
+unityVersion=6000.7.1f1 LTS
+seed=20261226
+codeCommit=PENDING-BRANCH-HEAD (feat/fatmonkey-mycelium-freehand-v3; anchor = this file committed before evidence batch, commit hash recorded in BUILD-INFO after push; any param change after evidence run voids batch)
+reference=pingu Peel the Earth demo video 2026-12-27 21:35 (material/fibre density/light realism target; mood stays overcast-dead, NOT sunny; area m2 feedback adapted, no money HUD; reference tool has no hand, we MUST show arm)
+verdictBasis=contact-v2 2026-12-27 21:29 contact3/5 peel2/5 atmosphere4/5 biggestGap=tool/arm
+
+[depth field]
+cellSizeM=0.05 gridPerPatch=ceil(scale/0.05) depthInit=1.0 cleanThreshold<=0.05
+bands shallow>0.6 mid0.35-0.6 deep<0.35 clean<=0.05
+roughness depth1.0->0.95 0.65->0.75 0.35->0.55 <=0.05->0.35(wet stain residue mesh)
+unreachableCells=cell centres outside layer ellipse edge>0.92 (excluded from denominators; list count logged per patch at start; roof-edge patch + wall patches above reach 3.2m from ground declared unreachable-by-scrape, clearable only via node wither)
+
+[pass channel]
+trigger=cell enters footprint (edge transition only; continuous contact no re-deduct)
+cooldownSecPerCell=0.4 (re-entry inside cooldown: no pass, no queue)
+passAmount tierDull/Li/Feng=0.35/0.45/0.55 (times lateral coeff)
+passFloor=0.35/0.28/0.20 (depth<=floor: pass zero, never raises depth)
+passAmountIndependentOfBladeSpeed=true antiTunneling=swept segment prevAim->aim coverage
+
+[dwell channel]
+dwellRateDepthPerSec=0.45/0.75/1.30 (times lateral coeff, current footprint only)
+bladeSpeedMeasure=contact point speed, EMA tau=80ms
+dwellSpeedFactor speed<0.25m/s =>1.0 ; >=0.25 =>0.25
+hysteresis enterDecayed>=0.30m/s exitDecayed<=0.20m/s (0.20-0.30 band keeps previous state; declared interpretation)
+centreCellStationaryCleanPredictionSec=1.33/0.67/0.31
+  derivation: pass first (1-0.35=0.65) then dwell (0.65-0.05)/0.45=1.33 ; (1-0.45=0.55-0.05)/0.75=0.67 ; (1-0.55=0.45-0.05)/1.30=0.31
+
+[footprint]
+widthWcm=20/28/36 footprintLengthM=0.10 (along move dir, declared)
+lateralCoeff |x|<=0.3W:1.0 ; 0.3W<|x|<=0.5W:linear 1.0->0.25 ; >0.5W:0
+bladeAxis=perpendicular to move dir in surface plane (stationary: last axis / camera-right projected)
+
+[cancel]
+releaseMouseOrE => tool stop <=100ms, post-release depth delta = 0, debris/sound tail <=200ms
+depthPersists=true resumeAllowed=true noLockedTrajectory=true
+
+[upgrade]
+startTier=dull(鈍)
+milestoneA=first building >=80% reachable cells <=0.05 ; milestoneB=first node cut
+whicheverFirst => tier Li(利) formal ; whicheverSecond => tier Feng(鋒) TRIAL
+trialZone=next uncleared building patches (fallback street patches); trialZone >=80% cells <=0.05 => Feng formal
+feedback=HUD tier+width, toast, sound pitch, blade width/edge brightness change
+
+[saw]
+snapRadiusM=0.18 angleToleranceDeg=+-35 (aim angle to node centre vs blade axis alignment declared in log)
+stroke=full reciprocation travel>=0.15m counts 1 stroke; cutDepthPerStroke=1/6 node diameter; strokesToCut=6
+slip=stroke not counted, depth retained; overTolerance=jitter+ dull thud + angle hint HUD, never silent fail
+sawTrialGrid offsetsCm=0/9/18/27 x anglesDeg=0/+-20/+-35/+-50 (scripted, logged)
+
+[kept]
+spreadIntervalSec=45 epsilonK=2 cleanedNeverRegress=true reachM=3.2
+oldScrapeDpsFixedTrack=DISABLED (ScrapeTick not called by Update/selftest v3)
+
+[evidence plan]
+humanPath=spawn->freehand scrub H/V/diag/reverse->cancel->resume->upgrade 3 tiers->saw cut->R->secondR
+logs=cancel<=100ms depthZeroDelta, twoPassHitsFloor, stationaryZeroAutoAdvance, saw grid, tier transitions, area m2
+shots=spawn, freehand contact closeup, arm grip closeup, 4-state depth same camera, saw kerf, upgrade before/after, density vs PeelEarth same-angle
+unverifiedDeclared=Windows not run on device, RTX4060 FPS not measured (cloud no GPU), sound sync not device-measured
+
+[amendment 2026-12-27 21:41 roundtable id1971]
+trialZone=Piggy two-order version: whichever milestone first => Li formal, second => Feng trial; trial formal when trial-zone clean frac rises >=15 percentage points above the snapshot taken at trial grant (not absolute 80%). Other anchors unchanged.
+shaderNote=MyceliumLayer.shader on disk is the depth-field version (_DepthTex/_BladeUV/_BladeOn, no _DepthMode); FreehandV3.cs aligned to it (uniform check before evidence packaging).
