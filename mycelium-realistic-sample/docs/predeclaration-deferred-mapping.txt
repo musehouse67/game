@@ -1,0 +1,180 @@
+PREDECLARATION 第二批對照表＋延後項封閉清單＋語意身分對照
+（菌毯小鎮 freehand；本檔為 predeclaration-template.txt
+第二批的對照文件，模板管轄章節引用本檔路徑。
+本檔不宣稱 pass；整體 inconclusive。延後項實值一律
+不填，等 red 值域 post；本檔出現的欄位路徑是身分
+登記，不是實值。）
+
+[來源登記]
+凍結清單：圓桌 id2119 ①–⑤、id2122、id2129；
+管轄章節登記 id2129-4；id2129-5 修正照 id2132
+（第二批可先開工）；pre-run relabel 防護 id2128-1；
+語意身分對照 id2128-2；exclusionCodeAnchorPostId
+與 anchor_post 相等登記 id2133；補充登記 id2134
+（AV 逐 byte 等價、對照表逐段引用來源 post id）。
+第一批七洞（id2108/id2109/id2111）文字不改，
+本批改動只落在 id2129-4 登記章節＋向量獨立檔
+＋本對照文件；唯一觸及七洞段落處：borderline
+包含序文的 AV7 指標改指獨立向量檔（引用更新，
+不改判定語意）。
+
+[逐語意段對照表]
+缺陷 (a) 五角申報｜來源 id2119/id2122/id2129，
+  管轄登記 id2129-4
+  管轄章節：setHashRule／edgeBoolean／
+    adjacencyTable／adjacencyCompleteness／
+    borderline
+  缺的欄位/定義（本批補）：
+    - eligible 五角清單/hash 欄位：eligibleCorners
+      （逐角 count/hash/list 或可重算錨定來源、
+      eligibleRuleAnchor、逐角 input snapshot hash）
+      → setHashRule
+    - edge 不只 edge/nominal：edgeCorners 逐角
+      count/hash/list → setHashRule；edge/c 逐角
+      布林定義 edgeBooleanCorner、log 指角
+      edgeCornerUsed → edgeBoolean
+    - adjacency 逐角預宣告/log 指角：
+      adjacencyCount/Hash/List[c]、log
+      adjacencyCornerUsed → adjacencyTable
+    - adjacency 五角產生規則定義：
+      adjacencyGeneration（逐角完整管線重算、
+      declared/c 雙向展開＋自環）→ adjacencyTable
+    - candidate 雙定義分母/申報式優先序：
+      candidateDualDefinition（candidateDist/c 為
+      申報式與分母唯一 candidate，candidateProj/c
+      只作投影對帳，三選一對帳關係）→
+      adjacencyCompleteness；borderlineDenominator
+      → borderline
+缺陷 (b) 綁角獨立重算｜來源 id2119/id2122/id2129，
+  管轄登記 id2129-4
+  管轄章節：configSerialization（變換規則另引
+    cornerParams／actualThreshold，不改該兩段
+    既有語意；actualThreshold 本批只加 (e) 延後欄位）
+  缺的欄位/定義（本批補）：
+    - 錨內釘 nominal config 全文/hash：
+      nominalConfigAnchor（全文 bytes＋hash＋
+      commit/路徑）→ configSerialization
+    - 每角變換規則封閉 key 集逐項：cornerTransform
+      Rule（可變 key 恰兩門檻 key，逐角逐 key
+      nominalValue/sign/delta/cornerValue/
+      paramSource）→ configSerialization
+    - 角定義參數來源：cornerParamSource（規格段落
+      id＋參數表 id 逐參數）→ configSerialization
+    - QA 由 nominal 推導五角預期 hash：QA 獨立
+      重算段 → configSerialization
+缺陷 (c) 宇宙＋attempt＋全集對帳｜來源 id2119/
+  id2122/id2129，管轄登記 id2129-4，id2128-1
+  管轄章節：scanScope／scanScopeReconciliation／
+    scanIndexRequired（attempt registry/nonce 在
+    attemptChain，見缺陷 (d) 章節列）
+  缺的欄位/定義（本批補）：
+    - 宇宙定義與錨時序：scanUniverse（kind/root/
+      snapshot hash/entry count，錨早於首 attempt
+      marker，換宇宙＝新 attempt）→ scanScope
+    - 全集對帳：universeReconciliation（全集＝
+      掃描∪排除逐項理由碼，QA 重算三差集）→
+      scanScopeReconciliation
+    - zip 正規化重複/異常逐項：zipPathAnomalies
+      （大小寫摺疊、NFC/NFD 碰撞、反斜線、絕對
+      路徑、../、hardlink/device/FIFO）→
+      scanScopeReconciliation
+    - symlink 與 ../ 逐項申報、tree untracked/
+      ignored/生成檔進全集或排除理由碼：
+      universeMembership → scanScope；
+      treeAnomalies → scanScopeReconciliation
+    - index 必填增補 → scanIndexRequired
+    - attempt registry append-only/連號/產出引用
+      attempt id、challenge nonce＋end marker
+      （id2128-1）→ attemptChain
+缺陷 (d) 錨定義與相等｜來源 id2119/id2122/id2129，
+  管轄登記 id2129-4，相等登記 id2133
+  管轄章節：attemptChain＋barrierB 錨點條款
+  缺的欄位/定義（本批補）：
+    - anchor_commit 含本版模板 commit/路徑/blob：
+      anchorCommitDefinition（templateCommitFull/
+      templatePath/templateBlobSha1/
+      templateBytesSha256）→ attemptChain
+    - B 錨 edited_at 門檻綁 start marker：
+      bAnchorEditedAtGate → barrierB
+    - exclusionCodeAnchorPostId 與 anchor_post
+      同一 post、兩表不同 invalid/inconclusive：
+      anchorPostEquality → attemptChain；
+      exclusionAnchorEquality →
+      scanScopeReconciliation（(c) 章節交叉登記）
+缺陷 (e) 延後項封閉清單｜來源 id2119/id2122/
+  id2129，管轄登記 id2129-4，id2129-5 修正照
+  id2132，語意身分照 id2128-2
+  管轄章節：barrierB OTHER 條款／actualThreshold
+    key type／inclusionChain
+  缺的欄位/定義（本批補，只立欄位、實值不填）：
+    - ①barrierB OTHER cap 分數 p/q：
+      deferred.barrierB.otherCap.p／.q
+      → barrierB deferredOtherCap
+    - ②actualThreshold 逐門檻 key 的 type：
+      deferred.actualThreshold.<thresholdKey>.type
+      → actualThreshold deferredActualThresholdType
+    - ③inclusionChain 宣告關係對最低鏈的偏離：
+      deferred.inclusionChain.
+      deviationFromMinimumChain[<relationKey>]
+      → inclusionChain deferredInclusionDeviation
+    - 封閉清單規則（路徑/key 身分、版本+hash 進
+      錨、改名＝新項、清單外＝範圍外、事後補列＝
+      新版清單＋擴大重核）：deferredClosedList
+      → inclusionChain
+    - 語意身分對照（舊路徑→新路徑、split/merge
+      繼承最嚴格、對照不到預設非延後、映射表隨
+      清單版本+hash 進錨）：semanticIdentityMapping
+      → inclusionChain；對照表本體見本檔下段
+AV 向量移出｜來源 id2119/id2122/id2129，管轄登記
+  id2129-4，逐 byte 等價照 id2134
+  管轄：模板 acceptanceVectors 引用段＋獨立向量檔
+    acceptance-vectors.txt
+  缺的欄位/定義（本批補）：acceptanceVectorFile
+    Path/Sha256/Bytes 引用欄位、exactInputSet
+    對帳（逐檔 exact 清單、路徑正規化、include
+    閉包、run log 綁實際開啟檔路徑+hash、向量
+    路徑與輸入清單交集為空）→ acceptanceVectors 段
+check9 摘要同步｜管轄登記 id2129-4：check9 新增
+  (9) 僅摘要、標缺陷 id、不引入新語意。
+
+[延後項封閉清單]（恰三項；實值不填）
+deferredListVersion：跑前填實值（進錨；本檔不填）
+deferredListHash：跑前填實值（清單 canonical 序列化
+  sha256，進錨；本檔不填）
+① deferred.barrierB.otherCap.p
+   deferred.barrierB.otherCap.q
+   值：（不填，等 red 值域 post）
+② deferred.actualThreshold.distance_threshold_m.type
+   deferred.actualThreshold.angle_threshold_deg.type
+   值：（不填，等 red 值域 post）
+③ deferred.inclusionChain.deviationFromMinimumChain
+     [<relationKey>]（relationKey 逐最低鏈關係 key）
+   值：（不填，等 red 值域 post）
+規則：逐項以欄位路徑/key 為身分；改名＝新項；
+清單外新延後欄位＝範圍外（走正常值域凍結）；
+事後補列＝新版清單（新 version＋新 hash 進新錨）
+＋擴大重核。值域 post 前填入任何實值即範圍外、
+依賴 cell inconclusive。
+
+[語意身分對照表 id2128-2]（舊路徑→新路徑）
+barrierB OTHER cap 分數（錨以分數原值預宣告 p/q）
+  → deferred.barrierB.otherCap.p／.q
+actualThreshold 逐門檻參數消費型別（逐角申報）
+  → deferred.actualThreshold.<thresholdKey>.type
+    （逐 key 身分；既有逐角消費型別申報不免除）
+inclusionChain 宣告關係（最低強制鏈逐對關係）
+  → deferred.inclusionChain.
+    deviationFromMinimumChain[<relationKey>]
+規則：split（舊一欄拆多欄）／merge（多欄合一）
+時新路徑繼承舊路徑最嚴格處置（延後/非延後、
+值域凍結、inconclusive 判準取最嚴者）；對照不到
+的新路徑預設非延後項、走正常值域凍結，不得主張
+延後免填；本映射表隨清單版本+hash 進錨
+（deferredListVersion／deferredListHash），映射
+改版＝新版清單＋擴大重核。
+
+[未驗/維持 inconclusive]
+延後項三項實值未填（等 red 值域 post）；未跑
+run／Windows／FPS／音效；C# 未編譯；本批只修
+模板欄位/定義，未驗任何證據 cell，整體維持
+inconclusive，不宣稱 pass。

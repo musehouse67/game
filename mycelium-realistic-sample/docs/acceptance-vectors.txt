@@ -1,0 +1,86 @@
+acceptanceVectors（第七批驗收反例向量，圓桌
+  id2109/id2111）：本段僅供模板驗收、QA 重跑判定，
+  不進申報 hash、不進 run 輸入、不得引為申報證據。
+  每組寫死輸入、舊文（f4b9bc34 版）兩讀法與新文
+  唯一判定；舊文行號指 f4b9bc34 版（1,207 行）對應
+  段落，新文判定引本版段落名（行號見填完檢查
+  check10 的對照，patch 後行數另報）。QA 以本段
+  輸入重跑 parser/判定，任一判定與下文不符模板退回。
+  AV1 型別投影（舊 inclusionChain 第 762–773 行
+  「candidate 每對兩端點 ∈ eligible」）：輸入格
+  c1、c2 同 surface S，c3 屬 surface T；nominal 角
+  eligible/nominal＝{c1,c3}（c2 不 eligible），
+  candidate/nominal＝{{S,T}}。舊讀法一：端點 S、T
+  須 ∈ eligible（cell 集）→ 型別不符永遠不成立；
+  舊讀法二：S 的全部格須 eligible → c2 使其不成立。
+  新文唯一判定（inclusionChain）：eligibleSurface/
+  nominal＝{S,T}（多對一去重、任一格 eligible 即
+  入集），candidate 端點 ∈ eligibleSurface/nominal
+  成立。edge 映射同組：edge/nominal 含格對 (c1,c3)
+  投影 {S,T} ∈ declared/nominal 且 (S,T)、(T,S)
+  皆 ∈ adjacency/nominal 才合法；edge 含同 surface
+  格對 (c1,c2)（假設 c2 eligible 時）投影為自環類、
+  不進 candidate、另報同 surface edge 數。
+  AV2 方向（舊 edgeBoolean 第 329–334 行無序集查法
+  與 adjacencyTable 第 347–352 行有向/缺向 false）：
+  輸入 adjacency/nominal 恰 {(S,T)} 單向，格對
+  (c1∈S,c3∈T) 幾何/遮擋/法線皆合格。舊讀法一：
+  {S,T}∈相鄰表 → edge 成立、池雙向可達；舊讀法二：
+  缺 (T,S) 該向 false → 池僅 S→T。新文唯一判定
+  （edgeBoolean＋adjacencyTable）：adjacency/nominal
+  不對稱申報 invalid，edgeBoolean(c1,c3)＝false，
+  BFS 池不得使用此表放行（池只用 adjacency/nominal
+  且須對稱）；四角 adjacency 即使雙向齊全亦不進池、
+  僅 borderline 診斷。
+  AV3 seed/pool domain（舊 inclusionChain 第 774–781
+  行五角版與 setHashRule 第 245–248 行僅 none）：
+  輸入申報 hash domain `14:set-v1/seed/pp\n`＋元素
+  行 `2:c1\n`。舊讀法一：五角驗證版合法 hash；
+  舊讀法二：矩陣表外 invalid。新文唯一判定
+  （setHashRule＋inclusionChain＋negativeVectors
+  NV-V14）：作申報 hash invalid；不變性只認五份
+  元素清單直接比對（報五份元素數＋差集），本輸入
+  無五份清單 → 不變性未證、依賴 cell inconclusive。
+  AV4 排除理由碼（舊 scanScopeReconciliation
+  第 198–203 行跑前填實值＋模板檔 hash 版本錨）：
+  輸入排除碼 FOO 只寫在填完模板內、版本錨填該模板
+  自身 sha256，錨 post 無 FOO 或錨 post id ≥ start
+  marker id。舊讀法一：填入即列死、hash 自證；
+  舊讀法二：自引循環不成立。新文唯一判定
+  （scanScopeReconciliation）：排除不成立、掃描範圍
+  cell inconclusive；合法路徑僅錨 post id < start
+  marker id 且錨內列死 FOO＋佐證欄，hash 紀錄後
+  改碼使 hash 失效。
+  AV5 負向量 exact bytes（舊 negativeVectors
+  第 313–328 行類別式描述）：輸入 NV-V10 溢位
+  （`1`＋`0`×309，f64 上下文）、NV-V11 非零解析 0
+  （`0.`＋`0`×399＋`1`，f64 上下文）、NV-V9 重複
+  key 序列化、NV-P7 重複行序列化、NV-V12 B 表外碼
+  `13:set-v1/b/none\n1:a|1:b|3:FOO|2:s1\n`（閉集
+  {OTHER}）。舊讀法一：類別描述無確切輸入、parser
+  可自行挑例放行；舊讀法二：任一同類輸入皆拒但
+  無法重現。新文唯一判定（negativeVectors）：
+  五例 exact bytes 皆 validate 拒；eligible/none
+  正向量 bytes 序列化 hash 相符但作申報 validate
+  拒（NV-V13）。
+  AV6 marker 時間軸（舊 batch header 第 41–52 行
+  start/attempt 並列跑前填、attemptChain 第 713–761
+  行未定 start 關係）：輸入 anchor_post id=100、
+  seq=1 marker id=90、start marker id=110、run 起點
+  晚於三者，跑前表 attempt 總次數回填為 1。舊讀法
+  一：id 序不證先後、總次數跑前填 1 合法；舊讀法二：
+  首 marker 早於錨不成立。新文唯一判定
+  （attemptChain 時間軸＋分表）：anchor id 須 <
+  seq=1 marker id，本例 100<90 不成立 → 鏈
+  inconclusive；總次數回填跑前表另判違規，總次數
+  只進 run 後表。
+  AV7 borderline 包含序（舊 borderline 第 435–436
+  行未指明集合）：輸入 candidate/mm＝{{S,T}}（計數
+  1）、candidate/pm＝{{S,U},{T,U}}（計數 2），
+  declared 同 candidate（N、B 皆空）。舊讀法一：
+  包含序指 candidate，計數 1≤2 看似成立；舊讀法二：
+  指 declared，同樣計數看似成立。新文唯一判定
+  （borderline）：candidate 與 declared 兩式皆查
+  且須完整清單實算，{S,T}∉candidate/pm → 包含序
+  違反、inconclusive；計數偵測不到此違反（1≤2），
+  hash 本身亦不能驗包含，缺清單即 inconclusive。
