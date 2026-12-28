@@ -27,6 +27,7 @@ Shader "Custom/MyceliumLayer"
         LOD 300
         Cull Off
         ZWrite Off
+        Offset -2, -2 // v4: never z-fight / sink into substrate
         Blend SrcAlpha OneMinusSrcAlpha
         CGPROGRAM
         #pragma surface surf Standard vertex:vert fullforwardshadows alpha:blend
@@ -52,8 +53,8 @@ Shader "Custom/MyceliumLayer"
             // THIN membrane whose relief follows the local depth: deep
             // mat sits proud, shallow film hugs the substrate.
             float dome = saturate(1.0 - o.edge*o.edge);
-            v.vertex.z += depth*(0.004 + dome*dome*0.010)
-                        + hash(floor(uv*28.0))*0.003*dome*depth;
+            v.vertex.z += depth*(0.012 + dome*dome*0.030)
+                        + hash(floor(uv*28.0))*0.007*dome*depth; // v4 visible thickness
             // film lifts and curls right at the blade edge while it is
             // in contact (peel lip follows the tool, not a track)
             float bd = length((uv - _BladeUV.xy) * float2(0.48,0.58));
@@ -76,7 +77,9 @@ Shader "Custom/MyceliumLayer"
             fixed4 alb = tex2D(_MainTex, IN.uv_MainTex) * _Color;
             // fibre density octave (Peel the Earth reference)
             fixed4 alb2 = tex2D(_MainTex, IN.uv_MainTex*3.7 + _Seed*0.13);
-            alb.rgb = lerp(alb.rgb, alb2.rgb*_Color.rgb*1.12, 0.42);
+            alb.rgb = lerp(alb.rgb, alb2.rgb*_Color.rgb*1.12, 0.55);
+            fixed4 alb3 = tex2D(_MainTex, IN.uv_MainTex*9.3 + _Seed*0.31);
+            alb.rgb = lerp(alb.rgb, alb3.rgb*_Color.rgb*1.05, 0.35); // fine fibre octave
             float albLum = dot(alb.rgb, float3(0.299,0.587,0.114));
             alb.rgb = lerp(alb.rgb, float3(albLum,albLum,albLum)*float3(0.95,0.93,1.0), 0.34);
 
@@ -85,7 +88,18 @@ Shader "Custom/MyceliumLayer"
             // shallow <0.35: translucent film, roughness ~0.55 -> 0.45
             float deepK = smoothstep(0.35, 0.62, depth);
             float pale = smoothstep(0.55, 0.95, depth);
-            alb.rgb = lerp(alb.rgb*0.92, alb.rgb*1.16 + float3(0.045,0.042,0.05), pale);
+            // v4 depth readability (was 1/5 unreadable): hard value steps
+            // thick=pale matte / torn=mid violet / mottled=dark islands /
+            // wet film=near-black glossy. No rainbow bands.
+            float isl = smoothstep(0.42, 0.62, tex2D(_PeelMask, IN.uv_MainTex*3.1 + _Seed*0.17).r);
+            float3 bandCol = alb.rgb * 0.38;                       // wet film dark
+            bandCol = lerp(bandCol, alb.rgb*0.62*(0.75+0.5*isl), smoothstep(0.10,0.30,depth)); // mottled
+            bandCol = lerp(bandCol, alb.rgb*0.95, smoothstep(0.32,0.52,depth));               // torn
+            bandCol = lerp(bandCol, alb.rgb*1.28 + float3(0.06,0.055,0.07), pale);            // thick pale
+            alb.rgb = bandCol;
+            // pale torn contour lines at band thresholds: edge you can see
+            float contour = smoothstep(0.035,0.0,abs(depth-0.32)) + smoothstep(0.035,0.0,abs(depth-0.55));
+            alb.rgb = lerp(alb.rgb, _EdgeColor.rgb, saturate(contour)*0.45*step(0.06,depth));
             float rim = smoothstep(1.0,0.84,IN.edge);
             alb.rgb = lerp(alb.rgb*0.84, alb.rgb, rim);
             // torn pale hyphae right at the blade contact
@@ -112,7 +126,7 @@ Shader "Custom/MyceliumLayer"
             o.Emission = float3(0.55,0.58,0.64) * fres * _Wet * 0.14
                          * (1.0-_Wither) * (1.0-deepK*0.7);
             // alpha: deep opaque, shallow film translucent, feathered rim
-            float filmAlpha = lerp(0.42, 1.0, smoothstep(0.05, 0.38, depth));
+            float filmAlpha = lerp(0.62, 1.0, smoothstep(0.05, 0.32, depth));
             float alpha = filmAlpha * (0.55 + 0.45*rim);
             alpha *= 1.0 - _Wither*0.85;
             o.Alpha = saturate(alpha);
