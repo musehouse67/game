@@ -1,4 +1,4 @@
-Asset manifest - mycelium-contact-v2
+Asset manifest - mycelium-v4-feel
 All photographic textures: Poly Haven CC0. License: https://polyhaven.com/license (CC0 1.0, no attribution required).
 Downloaded via api.polyhaven.com/files/<slug>; 2026-12-27 files md5+size verified against API metadata.
 Normal convention: OpenGL (nor_gl) for all normal maps. Paid assets: none.
@@ -68,3 +68,5 @@ cloth_rough.jpg | slug=denim_fabric_04 | roughness | downloaded=2026-12-27 | pix
 cloth_ao.jpg | slug=denim_fabric_04 | ambient occlusion | downloaded=2026-12-27 | pixels=1024x1012 | bytes=650377 | density=declared | license=CC0 https://polyhaven.com/license
 cloth_smooth.png | slug=denim_fabric_04 rough inverted (derived) | smoothness | downloaded=2026-12-27 | pixels=512x512 | bytes=265923 | density=declared | license=CC0 https://polyhaven.com/license
 Geometry v3: self-made procedural arm (leather glove, jointed fingers, denim sleeve), merged dead-grass blades, moss clumps. Paid assets: none.
+
+v4 notes (2026-12-28): arm/hand/sleeve removed per verdict; brown_leather + denim_fabric_04 no longer used by any material. No new external assets in v4: density increase is procedural merged grass/moss geometry using existing CC0 textures. Paid assets: none.
