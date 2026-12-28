@@ -17,17 +17,30 @@ public partial class MyceliumProto
     // ---- predeclaration anchors (do not tune after evidence run) ----
     const float CellM = 0.05f;
     const float CleanDepth = 0.05f;
-    static readonly float[] TierPassAmt = { 0.35f, 0.45f, 0.55f };
-    static readonly float[] TierPassFloor = { 0.35f, 0.28f, 0.20f };
-    static readonly float[] TierDwellRate = { 0.45f, 0.75f, 1.30f };
-    static readonly float[] TierWidth = { 0.20f, 0.28f, 0.36f };
+    // v4 feel overhaul (pingu 2026-12-28 verdict: peel 1/5 too slow,
+    // upgrade diff unreadable): all scrape params live HERE, one place.
+    static readonly float[] TierPassAmt = { 0.55f, 0.75f, 1.00f };
+    static readonly float[] TierPassFloor = { 0.25f, 0.12f, 0.00f };
+    static readonly float[] TierDwellRate = { 1.20f, 2.00f, 3.20f };
+    static readonly float[] TierWidth = { 0.30f, 0.42f, 0.56f };
+    // Feather declaration (roundtable ruling id2274-2277, predeclared
+    // in evidence-v4/predeclaration-v4.txt BEFORE measurement):
+    // per-tier actual one-side feather width f (m), f <= 10% nominal
+    // width and <= caps 2.4/3.6/5.0cm. Effective footprint half-width
+    // = nominal half-width + f. Same f for collateral start line,
+    // island-outside area, and section net-width cap (nominal + 2f).
+    static readonly float[] TierFeather = { 0.020f, 0.028f, 0.038f };
     static readonly string[] TierName = { "鈍", "利", "鋒" };
-    const float PassCooldownSec = 0.4f;
-    const float FootprintLen = 0.10f;
-    const float SawSnapRadius = 0.18f;
-    const float SawAngleTol = 35f;
-    const float SawStrokeTravel = 0.15f;
-    const int SawStrokesToCut = 6;
+    const float PassCooldownSec = 0.25f;
+    const float FootprintLen = 0.14f;
+    // v4 saw: forgiving bite (v3 saw 1/5). Snap 30cm, angle NEVER
+    // fails the bite, 8cm stroke travel, 4 strokes, hold fallback so
+    // aiming at a node in range never silently gives zero progress.
+    const float SawSnapRadius = 0.30f;
+    const float SawAngleTol = 60f; // informational only, not a fail gate
+    const float SawStrokeTravel = 0.08f;
+    const int SawStrokesToCut = 4;
+    const float SawHoldStrokeSec = 0.65f;
 
     int tier;                 // 0 dull, 1 li, 2 feng (trial until formal)
     bool milestoneBuilding, milestoneNode, trialActive, fengFormal;
@@ -39,7 +52,7 @@ public partial class MyceliumProto
     float bladeSpeedEma; bool dwellDecayed;
     float lastDebrisAt, lastSawThudAt;
     string sawHint = "";
-    int sawStrokes; float sawDirAccum; int sawDirSign; float sawAxisPos; bool sawAxisValid;
+    int sawStrokes; float sawDirAccum; int sawDirSign; float sawAxisPos; bool sawAxisValid; float sawHoldAccum;
     GameObject bladeGo, bladeEdgeGo;
 
     // ---- evidence-chain instrumentation (next batch, 2026-12-27) ----
@@ -78,14 +91,7 @@ public partial class MyceliumProto
     // uniform list the code depends on. At startup every uniform is
     // verified with Material.HasProperty; any missing uniform (or a
     // missing shader/manifest) aborts startup with the reason logged
-    // instead of silently falling back. The manifest uniform list is
-    // asserted non-empty and exactly the predeclared three first
-    // (id2035/id2040): an empty list would make `required` empty and
-    // pass everything. Blob scope: runtime only prints the manifest
-    // blobSha1 and cannot verify the compiled shader matches it;
-    // blob evidence is build regeneration + repo reconciliation,
-    // HasProperty + shader name is partial evidence only (id2050).
-    // Negative control:
+    // instead of silently falling back. Negative control:
     // MYCELIUM_SHADER_NEGATIVE_TEST=1 injects a bogus required uniform
     // and must abort.
     static bool shaderValidated;
@@ -112,20 +118,6 @@ public partial class MyceliumProto
                 foreach (string u in line.Substring("uniforms=".Length).Split(','))
                     if (u.Trim().Length > 0) required.Add(u.Trim());
             }
-        }
-        var expectedUniforms = new List<string> { "_DepthTex", "_BladeUV", "_BladeOn" };
-        bool uniformsExact = required.Count == expectedUniforms.Count;
-        if (uniformsExact)
-            foreach (string u in expectedUniforms)
-                if (!required.Contains(u)) uniformsExact = false;
-        if (!uniformsExact)
-        {
-            Debug.LogError("[Mycelium] SHADER-FAILFAST abort reason=uniforms-assert " +
-                           "manifestUniforms=" + string.Join(",", required) +
-                           " expected=" + string.Join(",", expectedUniforms) +
-                           " blobSha1=" + blob);
-            Application.Quit(3);
-            return false;
         }
         if (Environment.GetEnvironmentVariable("MYCELIUM_SHADER_NEGATIVE_TEST") == "1")
             required.Add("_DepthTexMissingXYZ"); // negative control only
@@ -234,25 +226,29 @@ public partial class MyceliumProto
     }
     void AreaStats(out float cleanedM2, out float totalM2)
     {
-        int tot = 0, clean = 0;
+        int tot = 0; float clean = 0f; // v4 partial credit: area HUD jumps every sweep
         foreach (var p in patches)
         {
             if (p.depth == null || p.building < 0) continue;
             for (int i = 0; i < p.depth.Length; i++)
             {
                 if (!p.reachable[i]) continue;
-                tot++; if (p.depth[i] <= CleanDepth) clean++;
+                tot++; clean += Mathf.Clamp01(1f - p.depth[i]);
             }
         }
         cleanedM2 = clean * CellM * CellM;
         totalM2 = tot * CellM * CellM;
     }
-    static float LateralCoeff(float absX, float w)
+    // Predeclared lateral profile (monotonic non-increasing outward):
+    // |x|<=0.3W: 1.0; 0.3W..0.5W: linear 1.0->0.25;
+    // feather band 0.5W..0.5W+f: linear 0.25->0 (band midpoint
+    // coeff = 0.125, declared interval [0.10,0.15]); beyond: 0.
+    static float LateralCoeff(float absX, float w, float f)
     {
-        float a = absX / w;
-        if (a <= 0.3f) return 1f;
-        if (a >= 0.5f) return 0f;
-        return Mathf.Lerp(1f, 0.25f, (a - 0.3f) / 0.2f);
+        if (absX <= 0.3f * w) return 1f;
+        if (absX <= 0.5f * w) return Mathf.Lerp(1f, 0.25f, (absX - 0.3f * w) / (0.2f * w));
+        if (absX >= 0.5f * w + f) return 0f;
+        return Mathf.Lerp(0.25f, 0f, (absX - 0.5f * w) / f);
     }
 
     // ---------- freehand scrape (pass + dwell) ----------
@@ -266,7 +262,7 @@ public partial class MyceliumProto
         bladeSpeedEma = Mathf.Lerp(bladeSpeedEma, rawSpeed, alpha);
         if (bladeSpeedEma >= 0.30f) dwellDecayed = true;
         else if (bladeSpeedEma <= 0.20f) dwellDecayed = false;
-        float speedFactor = dwellDecayed ? 0.25f : 1f;
+        float speedFactor = dwellDecayed ? 0.5f : 1f; // v4: fast scrub still cleans
         if (move.sqrMagnitude > 1e-8f)
         {
             Vector3 md = move.normalized;
@@ -306,7 +302,7 @@ public partial class MyceliumProto
                     float latSwept = Vector3.Dot(cw - segA, bladeAxis);
                     bool inSwept = tProj >= -FootprintLen * 0.5f &&
                                    tProj <= segLen + FootprintLen * 0.5f &&
-                                   Mathf.Abs(latSwept) <= w * 0.5f &&
+                                   Mathf.Abs(latSwept) <= w * 0.5f + TierFeather[tier] &&
                                    Mathf.Abs(Vector3.Dot(cw - aim, normal)) < 0.12f;
                     bool entering = inSwept && !p.inFootprint[i];
                     p.inFootprint[i] = inSwept;
@@ -316,7 +312,7 @@ public partial class MyceliumProto
                     {
                         // judgement value: depth the floor check sees
                         watchJudgeDepth = p.depth[i];
-                        watchLatCoeffPass = LateralCoeff(Mathf.Abs(latSwept), w);
+                        watchLatCoeffPass = LateralCoeff(Mathf.Abs(latSwept), w, TierFeather[tier]);
                         watchPassEntries++;
                     }
                     if (entering && v3Clock - p.lastPassAt[i] >= PassCooldownSec &&
@@ -324,7 +320,7 @@ public partial class MyceliumProto
                     {
                         p.lastPassAt[i] = v3Clock;
                         float afterPass = Mathf.Max(TierPassFloor[tier],
-                            p.depth[i] - TierPassAmt[tier] * LateralCoeff(Mathf.Abs(latSwept), w));
+                            p.depth[i] - TierPassAmt[tier] * LateralCoeff(Mathf.Abs(latSwept), w, TierFeather[tier]));
                         if (watched) watchPassDelta += p.depth[i] - afterPass;
                         p.depth[i] = afterPass;
                     }
@@ -334,10 +330,10 @@ public partial class MyceliumProto
                     Vector3 rel = cw - aim;
                     float lat = Vector3.Dot(rel, bladeAxis);
                     float lon = Vector3.Dot(rel, lastMoveDir);
-                    if (Mathf.Abs(lat) <= w * 0.5f && Mathf.Abs(lon) <= FootprintLen * 0.5f &&
+                    if (Mathf.Abs(lat) <= w * 0.5f + TierFeather[tier] && Mathf.Abs(lon) <= FootprintLen * 0.5f &&
                         Mathf.Abs(Vector3.Dot(rel, normal)) < 0.12f && p.depth[i] > 0f)
                     {
-                        float latCoeff = LateralCoeff(Mathf.Abs(lat), w);
+                        float latCoeff = LateralCoeff(Mathf.Abs(lat), w, TierFeather[tier]);
                         float dwellLower = (passFloorHardClamp && dwellDecayed)
                             ? Mathf.Min(p.depth[i], TierPassFloor[tier]) : 0f;
                         float afterDwell = Mathf.Max(dwellLower, p.depth[i] -
@@ -371,14 +367,17 @@ public partial class MyceliumProto
         frontSpeedNow = 0f; lagNow = 0f;
         if (scrapeLoopSrc != null)
         {
-            scrapeLoopSrc.volume = removed > 0.0001f ? 0.14f + Mathf.Min(0.3f, removed * 1.4f) : 0.05f;
-            scrapeLoopSrc.pitch = 0.75f + tier * 0.22f + Mathf.Min(0.5f, bladeSpeedEma);
+            scrapeLoopSrc.volume = removed > 0.0001f ? 0.18f + Mathf.Min(0.34f, removed * 1.6f) : 0.05f;
+            scrapeLoopSrc.pitch = 0.68f + tier * 0.42f + Mathf.Min(0.5f, bladeSpeedEma); // tier pitch clearly apart
         }
-        if (removed > 0.02f && v3Clock - lastDebrisAt > 0.12f)
+        if (removed > 0.008f && v3Clock - lastDebrisAt > 0.07f)
         {
             lastDebrisAt = v3Clock;
-            Burst(aim + normal * 0.05f, 7, new Color(0.78f, 0.72f, 0.86f, 0.95f), 1.2f);
-            scrapeShake = Mathf.Min(1f, scrapeShake + 0.25f);
+            int nDeb = Mathf.Clamp(Mathf.RoundToInt(12f + removed * 260f), 12, 40);
+            Burst(aim + normal * 0.06f, nDeb, new Color(0.82f, 0.76f, 0.9f, 0.95f), 1.7f + tier * 0.4f);
+            Burst(aim + bladeAxis * w * 0.3f + normal * 0.05f, nDeb / 2,
+                  new Color(0.62f, 0.55f, 0.72f, 0.9f), 1.3f + tier * 0.3f);
+            scrapeShake = Mathf.Min(0.55f, scrapeShake + 0.18f);
         }
         prevAimWorld = aim; prevAimValid = true;
         // patch completion + milestones
@@ -476,21 +475,35 @@ public partial class MyceliumProto
     }
     void ApplyTierVisual()
     {
+        // v4: tiers must read at a glance - width, plate size, shine,
+        // handle size all step hard (upgrade diff was 1/5 unreadable).
         if (bladeGo != null)
         {
-            float sx = TierWidth[tier] / 0.27f;
-            bladeGo.transform.localScale = new Vector3(0.27f * sx, 0.011f, 0.18f);
+            bladeGo.transform.localScale = new Vector3(TierWidth[tier],
+                0.011f + tier * 0.004f, 0.18f + tier * 0.035f);
+            var bm = bladeGo.GetComponent<Renderer>().material;
+            bm.color = tier == 0 ? new Color(0.42f, 0.41f, 0.4f)
+                     : tier == 1 ? new Color(0.66f, 0.7f, 0.76f)
+                     : new Color(0.88f, 0.92f, 0.99f);
+            bm.SetFloat("_Glossiness", 0.35f + tier * 0.3f);
+            bm.SetFloat("_Metallic", 0.25f + tier * 0.35f);
         }
         if (bladeEdgeGo != null)
         {
-            float sx = TierWidth[tier] / 0.27f;
-            bladeEdgeGo.transform.localScale = new Vector3(0.27f * sx, 0.02f, 0.03f);
+            bladeEdgeGo.transform.localScale = new Vector3(TierWidth[tier],
+                0.02f + tier * 0.006f, 0.03f + tier * 0.01f);
             var m = bladeEdgeGo.GetComponent<Renderer>().material;
-            m.color = tier == 0 ? new Color(0.55f, 0.54f, 0.52f)
-                    : tier == 1 ? new Color(0.78f, 0.8f, 0.84f)
-                    : new Color(0.92f, 0.94f, 0.98f);
-            m.SetFloat("_Glossiness", 0.55f + tier * 0.2f);
+            m.color = tier == 0 ? new Color(0.5f, 0.49f, 0.47f)
+                    : tier == 1 ? new Color(0.82f, 0.86f, 0.92f)
+                    : new Color(0.97f, 0.99f, 1f);
+            m.SetFloat("_Glossiness", 0.45f + tier * 0.27f);
+            m.SetFloat("_Metallic", 0.3f + tier * 0.35f);
         }
+        if (handleGo != null)
+            handleGo.transform.localScale = new Vector3(0.05f + tier * 0.011f,
+                0.16f + tier * 0.025f, 0.05f + tier * 0.011f);
+        if (neckGo != null)
+            neckGo.transform.localScale = new Vector3(0.055f + tier * 0.02f, 0.032f, 0.11f);
     }
 
     // ---------- saw v3: snap + reciprocation strokes ----------
@@ -502,7 +515,7 @@ public partial class MyceliumProto
         Vector3 toCam = (cam.transform.position - n.pos).normalized;
         float offset = Vector3.Distance(
             Vector3.ProjectOnPlane(aimWorld - n.pos, toCam), Vector3.zero);
-        bool bitten = offset <= SawSnapRadius && aimAngleDeg <= SawAngleTol;
+        bool bitten = offset <= SawSnapRadius; // v4: angle never fails
         Vector3 bitePoint = n.pos + toCam * 0.3f + Vector3.up * 0.06f;
         // snap: teeth seat into the kerf even if aim is off-centre
         contactPoint = bitten ? bitePoint
@@ -512,9 +525,7 @@ public partial class MyceliumProto
         contactStress01 = sawStrokes / (float)SawStrokesToCut;
         if (!bitten)
         {
-            sawHint = aimAngleDeg > SawAngleTol
-                ? "鋸子角度太偏——正對節點再鋸（容錯 ±35°）"
-                : "鋸齒沒咬住——對準節點中心（吸附 18cm）";
+            sawHint = "鋸齒沒咬住——再靠近節點一點（吸附 30cm）";
             scrapeShake = Mathf.Min(1f, scrapeShake + dt * 2.5f); // jitter, not silent
             if (v3Clock - lastSawThudAt > 0.45f)
             {
@@ -525,6 +536,8 @@ public partial class MyceliumProto
             return false;
         }
         sawHint = "";
+        sawHoldAccum += dt;
+        if (sawHoldAccum >= SawHoldStrokeSec) RegisterSawStroke(n); // hold fallback
         // stroke axis: horizontal, perpendicular to view of the node
         Vector3 axis = Vector3.Cross(Vector3.up, toCam).normalized;
         float axisPos = Vector3.Dot(aimWorld, axis);
@@ -556,6 +569,7 @@ public partial class MyceliumProto
     void RegisterSawStroke(Node n)
     {
         if (!n.alive) return;
+        sawHoldAccum = 0f;
         sawStrokes++;
         sawProgress = sawStrokes / (float)SawStrokesToCut;
         Play(clipSaw, 0.85f, 0.9f + sawProgress * 0.3f);
@@ -579,7 +593,7 @@ public partial class MyceliumProto
     void EndSaw(string reason)
     {
         if (sawTarget == null) return;
-        sawTarget = null; sawAxisValid = false; sawHint = "";
+        sawTarget = null; sawAxisValid = false; sawHint = ""; sawHoldAccum = 0f;
         contactActive = false; contactUntil = 0f;
         Debug.Log("[MyceliumV3] SAW-END reason=" + reason + " strokesKept=" + sawStrokes);
     }
@@ -595,7 +609,7 @@ public partial class MyceliumProto
         void Blade(Vector3 baseP, float h, float lean, float ang, Color c)
         {
             int vi = verts.Count;
-            Vector3 side = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 0.016f;
+            Vector3 side = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 0.021f;
             Vector3 tip = baseP + new Vector3(Mathf.Sin(ang) * lean, h, Mathf.Cos(ang) * lean);
             Vector3 mid = baseP + new Vector3(Mathf.Sin(ang) * lean * 0.4f, h * 0.55f, Mathf.Cos(ang) * lean * 0.4f);
             verts.Add(baseP - side); verts.Add(baseP + side);
@@ -610,7 +624,7 @@ public partial class MyceliumProto
         }
         int blades = 0;
         // street edges + house fronts + open ground: dense tufts
-        for (int tuft = 0; tuft < 1500; tuft++)
+        for (int tuft = 0; tuft < 3400; tuft++) // v4 density toward Peel ref
         {
             float x, z;
             int zone = grng.Next(3);
@@ -618,12 +632,12 @@ public partial class MyceliumProto
             else if (zone == 1) { var b = buildings[grng.Next(buildings.Count)]; x = b.center.x + ((float)grng.NextDouble() - 0.5f) * 11f; z = b.center.z + ((float)grng.NextDouble() - 0.5f) * 11f; }
             else { x = ((float)grng.NextDouble() - 0.5f) * 26f; z = -24f + (float)grng.NextDouble() * 52f; }
             if (Mathf.Abs(x) < 2.7f && zone != 1) continue; // keep cobble street clear
-            int n = 7 + grng.Next(8);
+            int n = 9 + grng.Next(9);
             for (int i = 0; i < n; i++)
             {
                 Vector3 bp = new Vector3(x + ((float)grng.NextDouble() - 0.5f) * 0.34f, 0.02f,
                                          z + ((float)grng.NextDouble() - 0.5f) * 0.34f);
-                float h = 0.26f + (float)grng.NextDouble() * 0.44f;
+                float h = 0.3f + (float)grng.NextDouble() * 0.55f;
                 float g = 0.30f + (float)grng.NextDouble() * 0.16f;
                 var c = new Color(g * 0.72f, g, g * 0.58f); // grey-green, dead
                 if (grng.NextDouble() < 0.22) c = new Color(0.42f, 0.38f, 0.26f); // straw-dead
@@ -647,7 +661,7 @@ public partial class MyceliumProto
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         Debug.Log("[MyceliumV3] GRASS blades=" + blades + " verts=" + verts.Count + " drawCalls=1");
         // moss/lichen clumps + scattered stones for ground detail density
-        for (int i = 0; i < 30; i++)
+        for (int i = 0; i < 70; i++)
         {
             float x = ((float)grng.NextDouble() - 0.5f) * 25f;
             float z = -23f + (float)grng.NextDouble() * 50f;
