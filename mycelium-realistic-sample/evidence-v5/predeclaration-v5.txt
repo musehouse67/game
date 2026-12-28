@@ -1,0 +1,79 @@
+# 菌毯小鎮 v5 fix slice predeclaration (written BEFORE evidence run)
+# Basis: pingu v4 verdict 2026-12-28 21:42/21:46 four named defects +
+# Piggy tutorial spec (roundtable id2405) numbers fat monkey must fix.
+# Scope: four fixes only. Realism overhaul is NOT this slice.
+
+## Fix 1 saw must cut INTO the node body (no solid block, no hold-to-vanish)
+# v4 defects: sawNotch was a solid dark box (0.1 x up-to-0.63 x 0.34)
+# popping in beside the node; hold fallback (0.65s) registered strokes
+# while standing still; stroke accumulator summed |delta| so jitter
+# accumulated. All three removed.
+SawStrokeMinTravelM=0.07        # min one-direction run to bank a stroke
+SawReverseHysteresisM=0.025     # reversal confirmed only after 2.5cm back
+SawAxisLockTravelM=0.03         # dominant tangent axis locks after 3cm
+SawStrokesToCut=6               # banked half-strokes (3 full cycles)
+SawSnapMarginM=0.12             # bite allowed <=12cm past sac silhouette,
+                                # bite point clamped ONTO sac surface
+SawAngleTolDeg=55               # incidence vs node front; beyond = skate
+SawEmbedDepthM=0.018            # teeth embedded into sac at bite point
+SawBladeOffsetClampM=0.09       # blade follows player aim along axis
+SawLongRunCapM=0.21             # one drag banks at most 1 stroke per 21cm
+# Jitter rule: extreme-tracking, never |delta| summation. Excursion
+# below hysteresis never flips direction and never accumulates.
+# Hold rule: zero aim motion = zero progress, no time fallback.
+KerfWidthM=0.014                # slit thickness (was 0.10 solid block)
+KerfMaxDepthM=0.34              # into sac along -front at progress=1
+KerfFaceOpenDeg=6..22           # pale cut faces open with progress
+PopCap: kerf depth grows ONLY with banked strokes, max +0.057m per
+  stroke (0.34/6); nothing appears at full size in one frame. Node
+  death is deflate+drop only, scale pop = 0 (never >1.0x base).
+Expected selftest: hold 2.0s strokes=0; jitter +-1cm 8Hz 1.5s
+  strokes=0; aim 0.60m off-centre bitten=false; aim at silhouette
+  +0.06m bitten=true with bite point on sac surface; grid
+  offset{0,0.20,0.47,0.60} x incidence{0,35,55,70} bitten iff
+  offset<=0.47 and incidence<=55 (12/16 true); reciprocate +-8cm
+  cuts node in 6 strokes.
+
+## Fix 2 cords wither in segments and clear completely
+# v4 defect: node roots/caps/tendrils/eave strands/cord bumps were
+# never registered, so a cleaned house kept its hyphal cords forever.
+# v5: every fungal decor object registered as a CordUnit with owner
+# building + distance from node. Node cut OR building done triggers
+# ALL units of that building: grey + shrink + drop in a wave delayed
+# by distance (segmented wither), then inactive.
+CordWitherDelaySecPerM=0.35
+CordShrinkSec=0.9
+Expected selftest: after node A cut + wave, activeCordUnits(building0)=0;
+  manual path (scripted FinishPatch all building1 patches, node never
+  sawed) -> activeCordUnits(building1)=0 and node sac inactive.
+  Residue stain ghost (5-15%) is substrate stain, not cords; stays.
+
+## Fix 3 tool tracks view with zero lag; smoothing only for surface align
+# v4 defect: final tool rotation low-passed (tau 90ms) + capped
+# 150deg/s + deadzone, so the tool visibly rotated toward the view
+# late. v5 decomposition: rot = camRot * idleLocal * dev, where dev
+# is ONLY the surface-align deviation and is the only smoothed part.
+ViewFollowLagDeg=0              # by construction, measured in selftest
+DevCapDegPerSec=240             # surface-align deviation rate cap
+DevDeadzoneDeg=0.8
+ContactErrMaxM=0.02             # blade edge origin vs aim/contact point
+BladePlaneAngMaxDeg=35          # blade plate vs surface tangent plane
+EngageBlendMaxMs=120            # contact engage: continuous blend,
+                                # no single-frame teleport (pop cap)
+Expected selftest: idle yaw sweep 180deg/s, tool-vs-camera relative
+  rotation deviation from idleLocal <=0.5deg throughout; contact
+  sweep viewLag=0.00deg, contactErr<=0.02m, bladePlaneAng<=35deg.
+
+## Fix 4 no hover/prompt explanatory text
+# Center prompt (all branches), saw hint text, and the persistent HUD
+# controls line removed. Mechanics explained once in the opening
+# tutorial overlay (before start click), never repeated on hover.
+Expected: hoverPromptDraws=0 in selftest log; source scan for prompt
+  strings = 0. Toasts (event feedback) and state HUD (building
+  status, area, tool tier) are not explanatory hover text; they stay.
+
+## Regression anchors (unchanged from v4)
+sunkPatches=0 sunkNodes=0; cancel depthDelta=0; R + second R
+stateHashEqualsInitial=True; tier sweep widths 30/42/56cm.
+Unverified by construction: Windows device, RTX 4060 FPS, sound sync,
+real-mouse feel of the new saw (scripted aim only).
