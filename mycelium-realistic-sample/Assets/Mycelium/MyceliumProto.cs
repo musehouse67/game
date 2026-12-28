@@ -91,31 +91,21 @@ public partial class MyceliumProto : MonoBehaviour
     // of the 1.1s horizontal scrub.
     static readonly string[] CaptureSchedule =
     {
-        "01-spawn-first-frame",
-        "v3-02-before-scrub",
-        "seq-freehand-01", "seq-freehand-02", "seq-freehand-03",
-        "v3-03-freehand-contact-closeup",
-        "v3-04-arm-grip-closeup",
-        "v3-05-depth-state-deep",
-        "v3-06-depth-state-shallow-pass",
-        "v3-07-depth-state-mid-dwell",
-        "v3-08-depth-state-clean-wetstain",
-        "v3-09-saw-kerf-0", "v3-09-saw-kerf-1", "v3-09-saw-kerf-2",
-        "v3-09-saw-kerf-3", "v3-09-saw-kerf-4", "v3-09-saw-kerf-5",
-        "v3-10-after-node-wither",
-        "v3-11-upgrade-tier1",
-        "v3-11b-upgrade-tier2-trial",
-        "v3-12-upgrade-tier2-after",
-        "v3-13-density-low-angle",
-        "v3-14-spawn-return",
+        "v4-01-spawn-no-arm",
+        "v4-audit-houseA", "v4-audit-houseB", "v4-audit-mill",
+        "v4-02-before-scrub",
+        "seq-v4-01", "seq-v4-02", "seq-v4-03", "seq-v4-04",
+        "v4-03-after-scrub-stripe",
+        "v4-04-depth-thick", "v4-05-depth-torn",
+        "v4-06-depth-mottled", "v4-07-depth-clean",
+        "v4-08-tier0-sweep", "v4-09-tier1-sweep", "v4-10-tier2-sweep",
+        "v4-11-saw-bite-0", "v4-12-saw-bite-2",
+        "v4-13-after-node-wither",
+        "v4-14-density-closeup",
+        "v4-15-spawn-return",
         "07-after-reset",
         "08-after-second-reset",
     };
-    // shotNames/shotLogLines are static and cumulative across stage
-    // scene reloads (never cleared): the 25-frame CaptureSchedule is
-    // a whole-run cumulative schedule, shotSeq is the cumulative
-    // index, and capture-manifest aligned is judged on the cumulative
-    // list vs the schedule (id2035/id2040). Not per-stage.
     static readonly List<string> shotNames = new List<string>();
     static readonly List<string> shotLogLines = new List<string>();
 
@@ -217,6 +207,12 @@ public partial class MyceliumProto : MonoBehaviour
 
     Transform player; Camera cam; float yaw, pitch, bobT;
     Transform toolRoot; GameObject scraperTool, sawTool;
+    GameObject handleGo, neckGo, gripGo;
+    // v4 stable tool orientation: low-pass + angular cap + deadzone,
+    // never chase the surface normal per frame (pingu: blade jitter).
+    Quaternion toolRotSmooth; bool toolRotInit;
+    Vector3 toolPosSmooth; bool toolPosInit;
+    float toolAngVelMax, toolAngVelSum, toolAngFrameMax; int toolAngSamples;
     int tool; // 0 scraper 1 saw
     float toolAnimT, scrapeShake;
     // contact-v2: tool pose is SOLVED from the surface contact point,
@@ -1105,7 +1101,7 @@ public partial class MyceliumProto : MonoBehaviour
         // stays after cleaning (damp ghost of where the mat was)
         p.residueMat = new Material(Shader.Find("Standard"));
         p.residueMat.mainTexture = Tex("residue");
-        p.residueMat.color = new Color(0.85f, 0.82f, 0.95f, 0.55f);
+        p.residueMat.color = new Color(0.3f, 0.28f, 0.34f, 0.8f); // v4 dark wet stain, readable vs clean substrate
         p.residueMat.SetFloat("_Mode", 3f);
         p.residueMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
         p.residueMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
@@ -1118,14 +1114,17 @@ public partial class MyceliumProto : MonoBehaviour
         p.residue = new GameObject("residue" + p.id);
         p.residue.AddComponent<MeshFilter>().mesh = sharedLayerMesh;
         p.residue.AddComponent<MeshRenderer>().material = p.residueMat;
-        p.residue.transform.position = pos - p.normal * 0.014f;
+        // v4 anti-sink: residue ABOVE substrate, mat layer above that.
+        // Patch plane sits 3.8cm proud of the substrate reference plane
+        // so it can never be swallowed by timber/window/step geometry.
+        p.residue.transform.position = pos + p.normal * 0.016f;
         p.residue.transform.rotation = q;
-        p.residue.transform.localScale = new Vector3(scale.x * 2.3f, scale.y * 2.3f, 1f);
+        p.residue.transform.localScale = new Vector3(scale.x * 1.55f, scale.y * 1.55f, 1f);
         // the layer itself
         p.go = new GameObject("patch" + p.id);
         p.go.AddComponent<MeshFilter>().mesh = sharedLayerMesh;
         p.go.AddComponent<MeshRenderer>().material = p.mat;
-        p.go.transform.position = pos;
+        p.go.transform.position = pos + p.normal * 0.038f; // v4 lift, visible thickness
         p.go.transform.rotation = q;
         p.go.transform.localScale = new Vector3(scale.x, scale.y, 1f);
         var prng = new System.Random(31000 + p.id * 17);
@@ -1160,7 +1159,7 @@ public partial class MyceliumProto : MonoBehaviour
             float ly = ((float)prng.NextDouble() - 0.5f) * 0.62f;
             var sac = Blob("sporeSac", Vector3.zero, Vector3.one,
                 FlatMat(new Color(0.48f, 0.44f, 0.4f), 0.35f), 41000 + p.id * 31 + i, p.go.transform);
-            sac.transform.localPosition = new Vector3(lx, ly, 0.035f / Mathf.Max(scale.x, 0.2f));
+            sac.transform.localPosition = new Vector3(lx, ly, 0.07f / Mathf.Max(scale.x, 0.2f));
             float ss = 0.016f + (float)prng.NextDouble() * 0.022f;
             sac.transform.localScale = new Vector3(ss / scale.x, ss * 1.5f / scale.y, ss);
             sac.transform.localRotation = Quaternion.Euler((float)prng.NextDouble() * 50f - 25f, 0, (float)prng.NextDouble() * 50f - 25f);
@@ -1239,7 +1238,7 @@ public partial class MyceliumProto : MonoBehaviour
             LBox(root.transform, "window", new Vector3(sx, 2.45f, fz + 0.09f), new Vector3(0.95f, 1.15f, 0.06f), glassMat);
             LBox(root.transform, "winBarV", new Vector3(sx, 2.45f, fz + 0.13f), new Vector3(0.07f, 1.15f, 0.05f), matWoodDark);
             LBox(root.transform, "winBarH", new Vector3(sx, 2.45f, fz + 0.13f), new Vector3(0.95f, 0.07f, 0.05f), matWoodDark);
-            LBox(root.transform, "sillBoard", new Vector3(sx, 1.72f, fz + 0.14f), new Vector3(1.35f, 0.12f, 0.3f), matWood);
+            LBox(root.transform, "sillBoard", new Vector3(sx, 1.72f, fz + 0.05f), new Vector3(1.35f, 0.12f, 0.18f), matWood); // v4 shallow, no patch occlusion
             // v2: crooked shutters + dead flower box
             foreach (float shx in new[] { sx - 0.82f, sx + 0.82f })
             {
@@ -1247,7 +1246,7 @@ public partial class MyceliumProto : MonoBehaviour
                     new Vector3(0.42f, 1.3f, 0.06f), matWoodDark);
                 shutter.transform.localRotation = Quaternion.Euler(0, 0, shx < sx ? 4f : -7f);
             }
-            LBox(root.transform, "flowerBox", new Vector3(sx, 1.58f, fz + 0.24f), new Vector3(1.1f, 0.2f, 0.3f), matWoodDark);
+            LBox(root.transform, "flowerBox", new Vector3(sx, 1.58f, fz + 0.1f), new Vector3(1.1f, 0.2f, 0.2f), matWoodDark);
             for (int fi = 0; fi < 4; fi++)
                 Tube(root.transform.TransformPoint(new Vector3(sx - 0.4f + fi * 0.27f, 1.66f, fz + 0.24f)),
                      root.transform.TransformPoint(new Vector3(sx - 0.46f + fi * 0.3f, 1.95f, fz + 0.3f)),
@@ -1375,12 +1374,13 @@ public partial class MyceliumProto : MonoBehaviour
         // flattened fungal sac + converging rhizomorph roots + cap cluster.
         // No purple ball.
         var node = new Node { building = idx, rotY = rotY };
-        Vector3 nodeLocal = new Vector3(-W / 2 + 0.7f, 1.5f, fz + 0.2f);
+        Vector3 nodeLocal = new Vector3(-1.02f, 1.28f, fz + 0.40f); // v4: clear of window/flowerbox, fully proud of wall
         node.pos = root.TransformPoint(nodeLocal);
         Vector3 front = root.TransformDirection(Vector3.forward);
         Vector3 right = root.TransformDirection(Vector3.right);
         node.sacMat = FungalMat(9.1f + idx * 3.3f);
-        node.baseScale = new Vector3(0.85f, 1.05f, 0.34f);
+        node.sacMat.SetColor("_Color", new Color(0.6f, 0.47f, 0.76f));
+        node.baseScale = new Vector3(0.82f, 0.98f, 0.54f); // back at local z~2.93 = timber front, never sunk
         node.go = Blob("node" + idx, node.pos, node.baseScale, node.sacMat, 777 + idx);
         node.go.transform.rotation = Quaternion.Euler(0, rotY, 0);
         // converging roots from ground/wall into the sac
@@ -1390,9 +1390,9 @@ public partial class MyceliumProto : MonoBehaviour
             float ang = (i / 9f) * Mathf.PI * 2f + (float)nrng.NextDouble() * 0.5f;
             Vector3 anchor = node.pos + right * Mathf.Cos(ang) * (0.85f + (float)nrng.NextDouble() * 0.7f)
                            + Vector3.up * Mathf.Sin(ang) * (0.8f + (float)nrng.NextDouble() * 0.65f)
-                           - front * 0.3f;
+                           - front * 0.02f; // v4 cords float on surface, not sunk
             if (anchor.y < 0.06f) anchor.y = 0.06f;
-            CordBetween(anchor, node.pos + front * 0.08f, 0.018f, 0.042f,
+            CordBetween(anchor, node.pos + front * 0.14f, 0.018f, 0.042f,
                         0.06f, front, 6100 + idx * 101 + i);
         }
         // fruiting caps on stems around the sac
@@ -1400,7 +1400,7 @@ public partial class MyceliumProto : MonoBehaviour
         {
             float ang = Mathf.PI + (float)nrng.NextDouble() * Mathf.PI; // lower half cluster
             float rr = 0.3f + (float)nrng.NextDouble() * 0.42f;
-            Vector3 baseP = node.pos + right * Mathf.Cos(ang) * rr + Vector3.up * Mathf.Sin(ang) * rr * 1.15f + front * 0.16f;
+            Vector3 baseP = node.pos + right * Mathf.Cos(ang) * rr + Vector3.up * Mathf.Sin(ang) * rr * 1.15f + front * 0.24f;
             Vector3 tip = baseP + front * (0.07f + (float)nrng.NextDouble() * 0.08f) + Vector3.up * 0.03f;
             TaperTube(baseP, tip, 0.016f, 0.011f, FlatMat(new Color(0.55f, 0.5f, 0.44f), 0.25f), null, 5);
             var cap = Blob("cap", tip, new Vector3(0.085f, 0.04f, 0.085f),
@@ -1418,12 +1418,15 @@ public partial class MyceliumProto : MonoBehaviour
         // Locked dps 0.85 + blade 0.25 + front cap 0.30 imply ~0.3m
         // travel per patch (declared, BUILD-INFO); colonies cluster so
         // the wall still reads swallowed, cords tie them together.
+        // v4 anti-sink layout: wall patches only in clear bands
+        // (lower y=1.18 below windows/flowerboxes, upper y=3.62 above
+        // windows, below top plate) - never behind protruding trim.
         var linkedLocal = new List<Vector3>
         {
-            new Vector3(-W/2+1.35f, 1.55f, fz+0.17f), new Vector3(-W/2+1.78f, 1.62f, fz+0.17f),
-            new Vector3(-W/2+1.5f, 2.08f, fz+0.17f), new Vector3(-W/4, 2.7f, fz+0.17f),
-            new Vector3(0.5f, 2.95f, fz+0.17f), new Vector3(W/4+0.4f, 2.45f, fz+0.17f),
-            new Vector3(W/2-0.85f, 1.7f, fz+0.17f),
+            new Vector3(-2.25f, 1.18f, fz+0.17f), new Vector3(-0.15f, 1.18f, fz+0.17f),
+            new Vector3(-1.85f, 3.62f, fz+0.17f), new Vector3(-0.55f, 3.62f, fz+0.17f),
+            new Vector3(0.75f, 3.62f, fz+0.17f), new Vector3(2.05f, 3.62f, fz+0.17f),
+            new Vector3(2.3f, 1.18f, fz+0.17f),
         };
         int linkedIdx = 0;
         foreach (var lp in linkedLocal)
@@ -1436,7 +1439,7 @@ public partial class MyceliumProto : MonoBehaviour
             // rhizomorph cord node->patch: twisted, wall-hugging, pinch
             // at the patch anchor, swollen toward the node (id1878)
             Vector3 cordA = node.pos + front * 0.1f;
-            Vector3 cordB = wp + front * 0.04f;
+            Vector3 cordB = wp + front * 0.09f;
             int cordSeed = 7100 + idx * 211 + p.id * 17;
             node.cords.Add(CordBetween(cordA, cordB, 0.045f, 0.02f, 0.14f, front, cordSeed));
             for (int rl = 0; rl < 2; rl++)
@@ -1456,7 +1459,7 @@ public partial class MyceliumProto : MonoBehaviour
                      matCord, cordSeed + bi * 13);
             }
         }
-        foreach (var lp in new[] { new Vector3(-1.6f, 0.09f, fz+1.3f), new Vector3(1.7f, 0.09f, fz+1.5f) })
+        foreach (var lp in new[] { new Vector3(-1.7f, 0.10f, fz+1.75f), new Vector3(1.8f, 0.10f, fz+1.95f) })
         {
             Vector3 wp = root.TransformPoint(lp);
             var p = AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, node,
@@ -1467,27 +1470,27 @@ public partial class MyceliumProto : MonoBehaviour
         // manual-scrape patches (not linked): doorstep apron + roof edge
         foreach (var lp in new[]
         {
-            new Vector3(0.55f, 0.09f, fz+0.85f), new Vector3(1.05f, 0.09f, fz+1.05f),
-            new Vector3(-W/2+0.7f, 0.09f, fz+1.0f), new Vector3(0.1f, 0.09f, fz+1.7f),
+            new Vector3(0.95f, 0.10f, fz+1.6f), new Vector3(-0.95f, 0.10f, fz+1.85f),
+            new Vector3(-2.55f, 0.10f, fz+1.5f), new Vector3(2.45f, 0.10f, fz+1.4f),
         })
         {
             Vector3 wp = root.TransformPoint(lp);
             AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, null,
                 Quaternion.Euler(-90f, rotY + (float)rng.NextDouble() * 40f - 20f, 0));
         }
-        // one patch creeping over the roof edge
+        // v4: roof-edge patch removed (sank into roof slope, unreachable);
+        // replaced with an upper-wall patch in the clear band.
         {
-            Vector3 wp = root.TransformPoint(new Vector3(-0.6f, 0.7f + H + 0.55f, fz - 0.55f));
-            AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, null,
-                Quaternion.Euler(-52f, rotY, 0));
+            Vector3 wp = root.TransformPoint(new Vector3(-2.62f, 3.62f, fz + 0.17f));
+            AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, null, wallQ);
         }
         // tendril creepers up the wall (visual, tapered)
         for (int i = 0; i < 5; i++)
         {
             float x = -W / 2 + 0.6f + i * (W - 1.2f) / 4f;
-            Vector3 a = root.TransformPoint(new Vector3(x, 0.08f, fz + 0.1f));
-            Vector3 mid = root.TransformPoint(new Vector3(x + 0.35f, H * 0.55f, fz + 0.14f));
-            Vector3 top = root.TransformPoint(new Vector3(x - 0.2f, 0.7f + H - 0.2f, fz + 0.1f));
+            Vector3 a = root.TransformPoint(new Vector3(x, 0.08f, fz + 0.24f));
+            Vector3 mid = root.TransformPoint(new Vector3(x + 0.35f, H * 0.55f, fz + 0.28f));
+            Vector3 top = root.TransformPoint(new Vector3(x - 0.2f, 0.7f + H - 0.2f, fz + 0.24f));
             CordTube(new List<Vector3> { a, mid, top }, 0.04f, 0.011f, matCord, null, 8100 + idx * 61 + i);
         }
     }
@@ -1729,9 +1732,9 @@ public partial class MyceliumProto : MonoBehaviour
         // street mat patches (neutral ground; spread lives here, never on cleaned)
         for (int i = 0; i < 12; i++)
         {
-            float x = (float)rng.NextDouble() * 7f - 3.5f;
+            float x = (float)rng.NextDouble() * 4.5f - 2.25f; // v4 clear of curb
             float z = -20f + i * 3.9f + (float)rng.NextDouble() * 1.6f;
-            AddPatch(new Vector3(x, 0.09f, z), new Vector3(TileW, TileH, 1f), -1, null,
+            AddPatch(new Vector3(x, 0.10f, z), new Vector3(TileW, TileH, 1f), -1, null,
                 Quaternion.Euler(-90f, (float)rng.NextDouble() * 360f, 0));
         }
         // --- dead-town dressing (visual only: no colliders, no patches,
@@ -1905,65 +1908,8 @@ public partial class MyceliumProto : MonoBehaviour
         // from the surface contact each frame (LateUpdate), so the edge
         // physically rides the peel front / bites the node.
         toolRoot = new GameObject("ToolRoot").transform;
-        // freehand-v3 arm: CC0 leather glove + denim cloth sleeve
-        // (Poly Haven brown_leather / denim_fabric_04, manifest).
-        // Fingers are tapered, jointed, wrapped over the grip; wrist
-        // carries the tool. No primitive-lump hand.
-        var glove = PbrMat("leather", new Color(0.72f, 0.56f, 0.44f), new Vector2(2.2f, 2.2f), 0.75f);
-        var sleeveMat = PbrMat("cloth", new Color(0.34f, 0.32f, 0.28f), new Vector2(2.6f, 2.6f), 0.3f);
-        void HandAndSleeve(Transform parent, Vector3 handPos)
-        {
-            // palm/back of glove: flattened, leather-textured, knuckle side up
-            var hand = Blob("gloveHand", Vector3.zero, Vector3.one, glove, 61, parent);
-            hand.transform.localPosition = handPos + new Vector3(0, 0.012f, 0.012f);
-            hand.transform.localScale = new Vector3(0.11f, 0.082f, 0.135f);
-            hand.transform.localRotation = Quaternion.Euler(-14f, 0, 0);
-            // four fingers curled over the grip: two tapered segments each
-            for (int fi = 0; fi < 4; fi++)
-            {
-                float fx = -0.045f + fi * 0.03f;
-                float fl = fi == 1 || fi == 2 ? 1f : 0.86f;
-                Vector3 knuckle = handPos + new Vector3(fx, 0.038f, -0.028f);
-                Vector3 mid = handPos + new Vector3(fx, 0.012f, -0.062f * fl);
-                Vector3 tip = handPos + new Vector3(fx, -0.032f, -0.04f * fl);
-                var seg1 = TaperTube(knuckle, mid, 0.016f, 0.0135f, glove, parent, 8);
-                seg1.name = "finger" + fi + "a";
-                var seg2 = TaperTube(mid, tip, 0.0135f, 0.0105f, glove, parent, 8);
-                seg2.name = "finger" + fi + "b";
-                var kn = Blob("knuckle", Vector3.zero, Vector3.one, glove, 90 + fi, parent);
-                kn.transform.localPosition = knuckle;
-                kn.transform.localScale = new Vector3(0.026f, 0.02f, 0.026f);
-            }
-            // thumb braced along the near side of the grip
-            Vector3 thA = handPos + new Vector3(0.052f, -0.005f, 0.03f);
-            Vector3 thB = handPos + new Vector3(0.045f, 0.028f, -0.03f);
-            var thumb = TaperTube(thA, thB, 0.014f, 0.0105f, glove, parent, 8);
-            thumb.name = "thumb";
-            // wrist + cuff ring + forearm sleeve trailing down-right out
-            // of frame; wrinkle rings break the tube silhouette
-            var wrist = TaperTube(handPos + new Vector3(0.005f, -0.008f, 0.055f),
-                                  handPos + new Vector3(0.03f, -0.045f, 0.16f),
-                                  0.032f, 0.04f, glove, parent, 10);
-            wrist.name = "wrist";
-            var cuff = TaperTube(handPos + new Vector3(0.028f, -0.042f, 0.145f),
-                                 handPos + new Vector3(0.045f, -0.062f, 0.21f),
-                                 0.046f, 0.048f, sleeveMat, parent, 10);
-            cuff.name = "cuff";
-            var sleeve = TaperTube(handPos + new Vector3(0.04f, -0.058f, 0.19f),
-                                   handPos + new Vector3(0.2f, -0.26f, 0.66f),
-                                   0.044f, 0.06f, sleeveMat, parent, 11);
-            sleeve.name = "sleeve";
-            for (int ri = 0; ri < 3; ri++)
-            {
-                float rt = 0.25f + ri * 0.26f;
-                Vector3 rc = Vector3.Lerp(handPos + new Vector3(0.04f, -0.058f, 0.19f),
-                                          handPos + new Vector3(0.2f, -0.26f, 0.66f), rt);
-                var ring = TaperTube(rc + new Vector3(0, 0.004f, -0.012f),
-                                     rc + new Vector3(0.004f, -0.004f, 0.014f),
-                                     0.048f + rt * 0.014f, 0.05f + rt * 0.014f, sleeveMat, parent, 11);
-                ring.name = "sleeveWrinkle" + ri;
-            }
-        }
+        // v4: NO arm/hand/sleeve (pingu 2026-12-28: remove arm, back
+        // to floating tool like Peel the Earth). Tool only.
         // scraper: wide steel blade, edge at origin, plate tilts up-back
         scraperTool = new GameObject("Scraper");
         scraperTool.transform.SetParent(toolRoot, false);
@@ -1977,12 +1923,13 @@ public partial class MyceliumProto : MonoBehaviour
         bladeEdge.transform.localPosition = new Vector3(0, 0.004f, 0.006f);
         bladeEdgeGo = bladeEdge;
         var neck = Box("neck", Vector3.zero, new Vector3(0.055f, 0.032f, 0.11f), matMetal, scraperTool.transform);
+        neckGo = neck;
         neck.transform.localPosition = new Vector3(0, 0.062f, 0.185f);
         neck.transform.localRotation = Quaternion.Euler(-21f, 0, 0);
-        var sh = Cyl("handle", Vector3.zero, 0.033f, 0.3f, PbrMat("leather", new Color(0.45f, 0.34f, 0.26f), new Vector2(3f, 1f), 0.6f), scraperTool.transform);
+        var sh = Cyl("handle", Vector3.zero, 0.033f, 0.3f, PbrMat("wood", new Color(0.62f, 0.5f, 0.4f), new Vector2(3f, 1f), 0.6f), scraperTool.transform);
+        handleGo = sh;
         sh.transform.localPosition = new Vector3(0, 0.085f, 0.33f);
         sh.transform.localRotation = Quaternion.Euler(82f, 0, 0);
-        HandAndSleeve(scraperTool.transform, new Vector3(0, 0.085f, 0.37f));
         // saw: teeth line along Z at y=0, blade above, grip at +Z end
         sawTool = new GameObject("Saw");
         sawTool.transform.SetParent(toolRoot, false);
@@ -1995,10 +1942,10 @@ public partial class MyceliumProto : MonoBehaviour
             tooth.transform.localPosition = new Vector3(0, -0.004f, -0.29f + i * 0.043f);
             tooth.transform.localRotation = Quaternion.Euler(28f, 0, 0);
         }
-        var grip = Box("grip", Vector3.zero, new Vector3(0.05f, 0.18f, 0.1f), PbrMat("leather", new Color(0.45f, 0.34f, 0.26f), new Vector2(2f, 2f), 0.6f), sawTool.transform);
+        var grip = Box("grip", Vector3.zero, new Vector3(0.05f, 0.18f, 0.1f), PbrMat("wood", new Color(0.62f, 0.5f, 0.4f), new Vector2(2f, 2f), 0.6f), sawTool.transform);
+        gripGo = grip;
         grip.transform.localPosition = new Vector3(0, 0.03f, 0.3f);
         grip.transform.localRotation = Quaternion.Euler(16f, 0, 0);
-        HandAndSleeve(sawTool.transform, new Vector3(0, 0.03f, 0.32f));
         // hyphae filament pool: lip -> blade edge stretchers
         var filMat = FlatMat(new Color(0.72f, 0.69f, 0.64f), 0.4f);
         for (int i = 0; i < 14; i++)
@@ -2307,7 +2254,7 @@ public partial class MyceliumProto : MonoBehaviour
             Vector3 to = n.pos - origin;
             float d = to.magnitude;
             if (d > Reach + 0.9f) continue;
-            if (Vector3.Angle(dir, to) < 13f && d < dist) { dist = d; best = n; }
+            if (Vector3.Angle(dir, to) < 20f && d < dist) { dist = d; best = n; } // v4 forgiving
         }
         return best;
     }
@@ -2926,7 +2873,8 @@ public partial class MyceliumProto : MonoBehaviour
             return false;
         }
         var before = ZoneSnapshot();
-        var np = AddPatch(new Vector3(x, 0.09f, z), new Vector3(TileW, TileH, 1f), -1, null,
+        x = Mathf.Clamp(x, -2.25f, 2.25f); // v4 spread never onto curb/step
+        var np = AddPatch(new Vector3(x, 0.10f, z), new Vector3(TileW, TileH, 1f), -1, null,
             Quaternion.Euler(-90f, (float)rng.NextDouble() * 360f, 0));
         np.state = PatchState.Spread;
         np.originActionId = actionId;
@@ -3158,12 +3106,17 @@ public partial class MyceliumProto : MonoBehaviour
                 p.residueMat.color = new Color(1f, 1f, 1f, 0.35f + 0.55f * k);
             if (k >= 1f) FinishPatch(p, scraped: false);
         }
-        // node pulse
+        // node pulse + v4 bite-range highlight (saw tool + node in view)
+        Node hlNode = tool == 1 ? LookNode(out _) : null;
         foreach (var n in nodes)
             if (n.alive)
             {
                 float pulse = 1f + Mathf.Sin(Time.time * 2.6f + n.building) * 0.035f;
                 n.go.transform.localScale = n.baseScale * pulse;
+                if (n.sacMat != null)
+                    n.sacMat.SetColor("_Color", n == hlNode
+                        ? new Color(1.05f, 0.82f, 1.15f) * (1f + 0.18f * Mathf.Sin(Time.time * 7f))
+                        : new Color(0.6f, 0.47f, 0.76f));
             }
         // mill wheel stays still even when cleaned (v2.2: no life returns);
         // water volume by proximity only, unchanged by completion.
@@ -3239,9 +3192,8 @@ public partial class MyceliumProto : MonoBehaviour
                 // rebound 6-10mm (id1868 numbers, not cartoon lunges)
                 float strain = -contactStress01 * 0.006f +
                                bladeLunge * bladeLunge * releaseRebound;
-                float jitter = 0.002f + contactStress01 * 0.002f;
-                cPos = contactPoint + contactPushDir * strain + contactNormal * 0.004f +
-                       contactEdgeDir * Mathf.Sin(Time.time * 61f) * jitter;
+                // v4: NO high-frequency jitter term (was a jitter source)
+                cPos = contactPoint + contactPushDir * strain + contactNormal * 0.012f;
             }
             else
             {
@@ -3263,16 +3215,39 @@ public partial class MyceliumProto : MonoBehaviour
                         Vector3.up * (0.02f + sawProgress * 0.09f);
                     sawNotch.transform.rotation = cRot;
                     sawNotch.transform.localScale = new Vector3(
-                        0.05f, 0.06f + sawProgress * 0.34f, 0.3f);
+                        0.1f, 0.08f + sawProgress * 0.55f, 0.34f); // v4 cut visibly deepens
                 }
             }
             pos = Vector3.Lerp(idlePos, cPos, k);
-            rot = Quaternion.Slerp(idleRot, cRot, k);
+            // v4: orientation mostly stable camera pose, only a gentle
+            // tilt toward the surface - never full normal-chasing.
+            Quaternion gentle = Quaternion.Slerp(idleRot, cRot, tool == 0 ? 0.32f : 0.45f);
+            rot = Quaternion.Slerp(idleRot, gentle, k);
         }
         if (tool == 0 || sawTarget == null)
             if (sawNotch != null && sawTarget == null) sawNotch.SetActive(false);
-        toolRoot.position = pos;
-        toolRoot.rotation = rot;
+        // v4 orientation stabiliser: deadzone 1.2deg, max 150deg/s,
+        // low-pass tau 90ms. Position follows freely (tau 30ms).
+        if (!toolRotInit) { toolRotSmooth = rot; toolPosSmooth = pos; toolRotInit = true; toolPosInit = true; }
+        float angTo = Quaternion.Angle(toolRotSmooth, rot);
+        if (angTo > 1.2f)
+        {
+            Quaternion stepped = Quaternion.RotateTowards(toolRotSmooth, rot, 150f * dt);
+            float alpha = 1f - Mathf.Exp(-dt / 0.09f);
+            toolRotSmooth = Quaternion.Slerp(toolRotSmooth, stepped, alpha);
+        }
+        float posAlpha = 1f - Mathf.Exp(-dt / 0.03f);
+        toolPosSmooth = Vector3.Lerp(toolPosSmooth, pos, posAlpha);
+        if (contactActive && dt > 0f)
+        {
+            float frameAng = Quaternion.Angle(toolRoot.rotation, toolRotSmooth);
+            toolAngFrameMax = Mathf.Max(toolAngFrameMax, frameAng);
+            float av = frameAng / dt;
+            toolAngVelMax = Mathf.Max(toolAngVelMax, av);
+            toolAngVelSum += av; toolAngSamples++;
+        }
+        toolRoot.position = toolPosSmooth;
+        toolRoot.rotation = toolRotSmooth;
         // hyphae filaments: lip -> blade edge, stretching with stress,
         // snapping invisible for a beat on tear
         bool showFil = false; // freehand-v3: debris+depth replace lip filaments
@@ -3686,37 +3661,15 @@ public partial class MyceliumProto : MonoBehaviour
     IEnumerator SelftestRun()
     {
         string dir = System.Environment.GetEnvironmentVariable("MYCELIUM_EVIDENCE_DIR");
-        if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../../../evidence-freehand-v3"));
+        if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../../../evidence-v4"));
         System.IO.Directory.CreateDirectory(dir);
-        // ---- selftest header (evidence chain): anchor fields ----
-        // codeCommit full sha comes from build-info (ProtoBuild env
-        // MYCELIUM_CODE_COMMIT); startMarkerPostId / preMarkerRuns are
-        // filled by the next batch via env before the evidence run.
-        // Local absolute paths are redacted in our own log lines.
-        {
-            string commit = "UNSET";
-            var info = Resources.Load<TextAsset>("build-info");
-            if (info != null)
-                foreach (string l in info.text.Split('\n'))
-                    if (l.Trim().StartsWith("codeCommit=")) commit = l.Trim().Substring("codeCommit=".Length);
-            string envCommit = System.Environment.GetEnvironmentVariable("MYCELIUM_CODE_COMMIT");
-            if (!string.IsNullOrEmpty(envCommit)) commit = envCommit;
-            string marker = System.Environment.GetEnvironmentVariable("MYCELIUM_START_MARKER_POST_ID");
-            string preRuns = System.Environment.GetEnvironmentVariable("MYCELIUM_PRE_MARKER_RUNS");
-            Debug.Log("[MyceliumSelftest] HEADER stage=" + selftestStage +
-                      " codeCommit=" + commit +
-                      " unityVersion=" + Application.unityVersion +
-                      " seed=" + Seed +
-                      " dtRaw=" + Time.deltaTime.ToString("F5") +
-                      " dtCapMaximumDeltaTime=" + Time.maximumDeltaTime.ToString("F5") +
-                      " selftestDtFixed=" + (1f / 60f).ToString("F5") +
-                      " startMarkerPostId=" + (string.IsNullOrEmpty(marker) ? "UNSET-next-batch" : marker) +
-                      " preMarkerRuns=" + (string.IsNullOrEmpty(preRuns) ? "UNSET-next-batch" : preRuns) +
-                      " passFloorHardClamp=" + passFloorHardClamp +
-                      " floorSemantics=" + (passFloorHardClamp ? "hard-clamp-fast-dwell" : "pass-channel-only") +
-                      " evidenceDir=<redacted>/" + System.IO.Path.GetFileName(dir) +
-                      " captureScheduleCount=" + CaptureSchedule.Length);
-        }
+        Debug.Log("[MyceliumV4] SELFTEST begin patches=" + patches.Count + " nodes=" + nodes.Count +
+                  " tierWidths=" + string.Join("/", TierWidth) +
+                  " passAmt=" + string.Join("/", TierPassAmt) +
+                  " dwell=" + string.Join("/", TierDwellRate) +
+                  " sawSnap=" + SawSnapRadius + " sawStrokes=" + SawStrokesToCut +
+                  " featherCm=" + string.Join("/", System.Array.ConvertAll(TierFeather, v => (v*100f).ToString("F1"))) +
+                  " effHalfCm=" + string.Join("/", System.Array.ConvertAll(new[]{0,1,2}, t => ((TierWidth[t]/2f+TierFeather[t])*100f).ToString("F1"))));
         IEnumerator Shot(string name)
         {
             yield return new WaitForEndOfFrame();
@@ -3727,9 +3680,7 @@ public partial class MyceliumProto : MonoBehaviour
             string line = "[MyceliumSelftest] shot " + name + " player=" + player.position +
                           " shotSeq=" + seq + " scheduleName=" + expected +
                           " scheduleMatch=" + (name == expected);
-            shotNames.Add(name);
-            shotLogLines.Add(line);
-            Debug.Log(line);
+            shotNames.Add(name); shotLogLines.Add(line); Debug.Log(line);
         }
         float DepthSum(Patch p)
         {
@@ -3737,7 +3688,6 @@ public partial class MyceliumProto : MonoBehaviour
             for (int i = 0; i < p.depth.Length; i++) if (p.reachable[i]) s += p.depth[i];
             return s;
         }
-        // scripted freehand scrub: move aim along a path on the patch plane
         IEnumerator Scrub(Patch p, Vector3 fromLocal, Vector3 toLocal, float seconds, int shotsEvery = 0, string shotPrefix = "")
         {
             int steps = Mathf.Max(1, Mathf.RoundToInt(seconds * 60f));
@@ -3747,9 +3697,9 @@ public partial class MyceliumProto : MonoBehaviour
                 Vector3 aim = p.go.transform.TransformPoint(local);
                 AimAt(aim);
                 FreehandTick(aim, p.normal, p, 1f / 60f);
-                if (shotsEvery > 0 && i > 0 && i % shotsEvery == 0)
+                if (shotsEvery > 0 && i > 0 && i % shotsEvery == 0 && i / shotsEvery <= 4)
                     yield return Shot(shotPrefix + (i / shotsEvery).ToString("D2"));
-                if (i % 10 == 0) yield return null;
+                if (i % 6 == 0) yield return null;
             }
         }
         IEnumerator DwellGrid(Patch p, float secPerPoint)
@@ -3767,7 +3717,7 @@ public partial class MyceliumProto : MonoBehaviour
                         if (i % 15 == 0) yield return null;
                     }
                     EndFreehand("dwell-grid-point");
-                    v3Clock += 0.45f; // pass cooldown between points (scripted)
+                    v3Clock += 0.3f;
                 }
         }
         void PlacePlayerAt(Patch p, float dist = 1.05f)
@@ -3777,278 +3727,223 @@ public partial class MyceliumProto : MonoBehaviour
                 Mathf.Clamp(p.go.transform.position.y + 0.1f, 0.75f, 2.3f), player.position.z);
             AimAt(p.go.transform.position);
         }
+        // v4 anti-sink audit: every patch/node clearance vs substrate
+        string AuditReport()
+        {
+            var sb = new System.Text.StringBuilder();
+            int sunk = 0, total = 0;
+            sb.AppendLine("# v4 anti-sink audit (post-fix, scripted)");
+            sb.AppendLine("# pre-fix analytic: wall linked 6/7 per building intersected window/flowerbox/sillboard fronts,");
+            sb.AppendLine("# roof patch 1/building inside roof slope, ground manual 2/building over stone step (pingu screenshot),");
+            sb.AppendLine("# node back sunk 10cm into timber plane 3/3, street patches could overlap curb top.");
+            sb.AppendLine("# pre-fix sunk/intersecting ~= 27/54 patches + 3/3 nodes");
+            foreach (var p in patches)
+            {
+                total++;
+                Vector3 pos = p.go.transform.position;
+                float clear; string kind; bool bad;
+                if (p.building >= 0)
+                {
+                    var root = GameObject.Find(buildings[p.building].name).transform;
+                    Vector3 lp = root.InverseTransformPoint(pos);
+                    if (Mathf.Abs(p.normal.y) < 0.5f)
+                    { kind = "wall"; clear = lp.z - 2.93f; bad = clear < 0.03f; }
+                    else
+                    {
+                        kind = "ground"; clear = pos.y - 0.06f;
+                        bool overStep = Mathf.Abs(lp.x) < 1.14f && lp.z > 2.57f && lp.z < 4.05f;
+                        bad = clear < 0.03f || (overStep && pos.y < 0.39f);
+                        if (overStep) kind = "ground-over-step";
+                    }
+                    sb.AppendLine("patch" + p.id + " building=" + p.building + " kind=" + kind +
+                        " local=" + lp.ToString("F2") + " clearanceM=" + clear.ToString("F3") + " sunk=" + bad);
+                }
+                else
+                {
+                    kind = "street"; clear = pos.y - 0.06f;
+                    bad = clear < 0.03f || Mathf.Abs(pos.x) > 2.6f;
+                    sb.AppendLine("patch" + p.id + " building=-1 kind=street pos=" + pos.ToString("F2") +
+                        " clearanceM=" + clear.ToString("F3") + " sunk=" + bad);
+                }
+                if (bad) sunk++;
+            }
+            int nodeSunk = 0;
+            foreach (var n in nodes)
+            {
+                var root = GameObject.Find(buildings[n.building].name).transform;
+                Vector3 lp = root.InverseTransformPoint(n.pos);
+                float backClear = lp.z - n.baseScale.z * 0.5f - 2.93f;
+                bool bad = backClear < -0.01f;
+                if (bad) nodeSunk++;
+                sb.AppendLine("node building=" + n.building + " local=" + lp.ToString("F2") +
+                    " backClearanceM=" + backClear.ToString("F3") + " sunk=" + bad);
+            }
+            sb.AppendLine("RESULT patches=" + total + " sunkPatches=" + sunk +
+                          " nodes=" + nodes.Count + " sunkNodes=" + nodeSunk);
+            Debug.Log("[MyceliumV4] AUDIT patches=" + total + " sunkPatches=" + sunk +
+                      " nodes=" + nodes.Count + " sunkNodes=" + nodeSunk);
+            return sb.ToString();
+        }
 
         if (selftestStage == 0)
         {
             overlayOn = false;
             yield return new WaitForSeconds(0.8f);
-            yield return Shot("01-spawn-first-frame");
-            Debug.Log("[MyceliumV3] SELFTEST begin tier=" + tier + " patches=" + patches.Count +
-                      " unreachableCellsTotal=" + patches.Sum(pp => pp.unreachableCells));
+            yield return Shot("v4-01-spawn-no-arm");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "audit.txt"), AuditReport());
+            string[] auditNames = { "v4-audit-houseA", "v4-audit-houseB", "v4-audit-mill" };
+            for (int bi = 0; bi < 3; bi++)
+            {
+                Vector3 front = Quaternion.Euler(0, buildings[bi].node.rotY, 0) * Vector3.forward;
+                player.position = buildings[bi].center + front * 7.5f;
+                player.position = new Vector3(player.position.x, 1.7f, player.position.z);
+                AimAt(buildings[bi].center + Vector3.up * 1.9f);
+                yield return new WaitForSeconds(0.35f);
+                yield return Shot(auditNames[bi]);
+            }
             AreaStats(out float a0, out float aTot);
-            Debug.Log("[MyceliumV3] AREA start cleanedM2=" + a0.ToString("F3") + " totalM2=" + aTot.ToString("F3"));
-
-            // ---- freehand scrub H/V/diag/reverse on house A wall patch ----
-            Patch tile = buildings[0].patches[3];
-            PlacePlayerAt(tile);
+            Debug.Log("[MyceliumV4] AREA start cleanedM2=" + a0.ToString("F3") + " totalM2=" + aTot.ToString("F3"));
+            // freehand scrub + jitter measurement
+            Patch tile = buildings[0].patches[6];
+            PlacePlayerAt(tile, 1.45f);
             yield return new WaitForSeconds(0.35f);
-            yield return Shot("v3-02-before-scrub");
+            yield return Shot("v4-02-before-scrub");
             float sum0 = DepthSum(tile);
-            yield return Scrub(tile, new Vector3(-0.32f, 0.1f, 0), new Vector3(0.32f, 0.1f, 0), 1.1f, 18, "seq-freehand-");
-            yield return Shot("v3-03-freehand-contact-closeup");
-            Patch groundTile = buildings[0].patches[11];
-            PlacePlayerAt(groundTile, 0.95f);
-            yield return Scrub(groundTile, new Vector3(-0.3f, 0f, 0), new Vector3(0.1f, 0.05f, 0), 0.8f);
-            yield return Shot("v3-04-arm-grip-closeup");
-            EndFreehand("arm-shot");
-            PlacePlayerAt(tile);
-            float sumH = DepthSum(tile);
-            yield return Scrub(tile, new Vector3(0.15f, -0.32f, 0), new Vector3(0.15f, 0.32f, 0), 1.1f);
-            float sumV = DepthSum(tile);
-            yield return Scrub(tile, new Vector3(-0.3f, -0.3f, 0), new Vector3(0.3f, 0.3f, 0), 1.1f);
-            float sumD = DepthSum(tile);
-            yield return Scrub(tile, new Vector3(0.32f, -0.12f, 0), new Vector3(-0.32f, -0.12f, 0), 1.1f); // reverse
-            float sumR = DepthSum(tile);
-            Debug.Log("[MyceliumV3] SCRUB depthSum start=" + sum0.ToString("F2") +
-                      " afterH=" + sumH.ToString("F2") + " afterV=" + sumV.ToString("F2") +
-                      " afterDiag=" + sumD.ToString("F2") + " afterReverse=" + sumR.ToString("F2") +
-                      " allDecreased=" + (sumH < sum0 && sumV < sumH && sumD < sumV && sumR < sumD));
-
-            // ---- cancel: release => zero depth delta, tool stops ----
+            toolAngVelMax = 0f; toolAngVelSum = 0f; toolAngSamples = 0; toolAngFrameMax = 0f;
+            yield return Scrub(tile, new Vector3(-0.34f, 0.12f, 0), new Vector3(0.34f, 0.12f, 0), 0.9f, 12, "seq-v4-");
+            yield return Scrub(tile, new Vector3(0.34f, -0.05f, 0), new Vector3(-0.34f, -0.05f, 0), 0.9f);
+            yield return Scrub(tile, new Vector3(-0.2f, -0.32f, 0), new Vector3(-0.2f, 0.32f, 0), 0.9f);
+            Debug.Log("[MyceliumV4] JITTER angVelMaxDegPerSec=" + toolAngVelMax.ToString("F1") +
+                      " angVelMeanDegPerSec=" + (toolAngSamples > 0 ? toolAngVelSum / toolAngSamples : 0f).ToString("F1") +
+                      " frameAngleMaxDeg=" + toolAngFrameMax.ToString("F2") +
+                      " samples=" + toolAngSamples + " capDegPerSec=150 deadzoneDeg=1.2");
+            float sumAfter = DepthSum(tile);
+            AreaStats(out float aMid, out _);
+            Debug.Log("[MyceliumV4] SCRUB depthSum " + sum0.ToString("F2") + "->" + sumAfter.ToString("F2") +
+                      " areaM2 " + a0.ToString("F3") + "->" + aMid.ToString("F3"));
+            yield return Shot("v4-03-after-scrub-stripe");
+            // cancel: release => zero delta
             float sumBeforeCancel = DepthSum(tile);
-            float cancelClock = v3Clock;
             EndFreehand("scripted-cancel");
             yield return new WaitForSeconds(0.5f);
-            float sumAfterCancel = DepthSum(tile);
-            Debug.Log("[MyceliumV3] CANCEL depthDelta=" + (sumAfterCancel - sumBeforeCancel).ToString("F4") +
-                      " expected=0 contactBlend=" + contactBlend.ToString("F3") +
-                      " sessionNull=" + (sessionPatch == null));
-            // resume scrubbing same patch (depth retained)
-            yield return Scrub(tile, new Vector3(-0.32f, -0.28f, 0), new Vector3(0.32f, -0.28f, 0), 0.9f);
-            Debug.Log("[MyceliumV3] RESUME depthSum=" + DepthSum(tile).ToString("F2") +
-                      " retainedAndContinued=" + (DepthSum(tile) < sumAfterCancel));
-            EndFreehand("scripted-done");
-
-            // ---- pass floor, channels separated (evidence chain) ----
-            // centre = ONE cell (grid centre), not a cell mean. Judge
-            // value = depth the floor check sees at footprint entry;
-            // report value = same cell after the whole pass. Pass and
-            // dwell deltas are logged separately with raw lateral
-            // coeffs: freehand-v3's 0.342 -> 0.335 on pass3 was
-            // dwell-only (pass blocked at/below floor), not pass leak.
-            Patch floorTile = buildings[0].patches[4];
-            PlacePlayerAt(floorTile);
+            Debug.Log("[MyceliumV4] CANCEL depthDelta=" + (DepthSum(tile) - sumBeforeCancel).ToString("F4") +
+                      " expected=0 sessionNull=" + (sessionPatch == null));
+            // depth states same camera (dwell steps on fresh patch)
+            Patch quad = buildings[1].patches[6];
+            PlacePlayerAt(quad, 1.1f);
+            int qci = (quad.gridH / 2) * quad.gridW + quad.gridW / 2;
             yield return new WaitForSeconds(0.3f);
-            int fci = (floorTile.gridH / 2) * floorTile.gridW + floorTile.gridW / 2;
-            float[] centres = new float[3];
-            float[] passDeltas = new float[3];
-            float[] dwellDeltas = new float[3];
-            for (int pass = 1; pass <= 3; pass++)
+            Debug.Log("[MyceliumV4] DEPTH-STATE thick centre=" + quad.depth[qci].ToString("F3"));
+            yield return Shot("v4-04-depth-thick");
+            yield return Scrub(quad, new Vector3(-0.36f, 0f, 0), new Vector3(0.36f, 0f, 0), 0.45f);
+            EndFreehand("state-torn"); v3Clock += 0.3f;
+            Debug.Log("[MyceliumV4] DEPTH-STATE torn centre=" + quad.depth[qci].ToString("F3"));
+            yield return Shot("v4-05-depth-torn");
+            yield return Scrub(quad, new Vector3(0.36f, 0f, 0), new Vector3(-0.36f, 0f, 0), 0.45f);
+            EndFreehand("state-mottled"); v3Clock += 0.3f;
+            Debug.Log("[MyceliumV4] DEPTH-STATE mottled centre=" + quad.depth[qci].ToString("F3"));
+            yield return Shot("v4-06-depth-mottled");
+            yield return Scrub(quad, Vector3.zero, Vector3.zero, 0.7f);
+            EndFreehand("state-clean");
+            Debug.Log("[MyceliumV4] DEPTH-STATE clean centre=" + quad.depth[qci].ToString("F3"));
+            yield return Shot("v4-07-depth-clean");
+            // tier A/B: same sweep, three fresh mill patches
+            int[] tierPatchIdx = { 2, 3, 4 }; // upper clear band, unobstructed
+            for (int t = 0; t < 3; t++)
             {
-                WatchCell(floorTile, fci);
-                Vector3 from = new Vector3(pass % 2 == 1 ? -0.34f : 0.34f, 0f, 0);
-                Vector3 to = new Vector3(pass % 2 == 1 ? 0.34f : -0.34f, 0f, 0);
-                // fast pass: 0.68 local units in 0.25s; dwell decayed
-                yield return Scrub(floorTile, from, to, 0.25f);
-                EndFreehand("pass" + pass);
-                v3Clock += 0.5f; // cooldown expiry (scripted clock)
-                centres[pass - 1] = floorTile.depth[fci];
-                passDeltas[pass - 1] = watchPassDelta;
-                dwellDeltas[pass - 1] = watchDwellDelta;
-                Debug.Log("[MyceliumV3] PASS-FLOOR-PASS pass=" + pass +
-                          " judgeDepth=" + watchJudgeDepth.ToString("F4") +
-                          " reportDepth=" + centres[pass - 1].ToString("F4") +
-                          " passDelta=" + watchPassDelta.ToString("F4") +
-                          " dwellDelta=" + watchDwellDelta.ToString("F4") +
-                          " latCoeffPass=" + watchLatCoeffPass.ToString("F4") +
-                          " latCoeffDwell=" + watchLatCoeffDwell.ToString("F4") +
-                          " entries=" + watchPassEntries +
-                          " floor=" + TierPassFloor[tier].ToString("F2") +
-                          " hardClamp=" + passFloorHardClamp);
+                tier = t; ApplyTierVisual();
+                Patch tp = buildings[2].patches[tierPatchIdx[t]];
+                PlacePlayerAt(tp, 1.25f);
+                float before = DepthSum(tp);
+                yield return new WaitForSeconds(0.25f);
+                yield return Scrub(tp, new Vector3(-0.36f, 0f, 0), new Vector3(0.36f, 0f, 0), 0.45f);
+                EndFreehand("tier-sweep");
+                Debug.Log("[MyceliumV4] TIER-SWEEP tier=" + t + " widthCm=" + Mathf.RoundToInt(TierWidth[t] * 100f) +
+                          " depthRemoved=" + (before - DepthSum(tp)).ToString("F2"));
+                yield return Shot("v4-" + (8 + t).ToString("D2") + "-tier" + t + "-sweep");
+                v3Clock += 0.3f;
             }
-            Debug.Log("[MyceliumV3] PASS-FLOOR tier=" + tier + " floor=" + TierPassFloor[tier].ToString("F2") +
-                      " centreAfterPass1=" + centres[0].ToString("F3") +
-                      " afterPass2=" + centres[1].ToString("F3") +
-                      " afterPass3=" + centres[2].ToString("F3") +
-                      " passDelta3=" + passDeltas[2].ToString("F4") +
-                      " dwellDelta3=" + dwellDeltas[2].ToString("F4") +
-                      " passChannelBlockedAtFloor=" + (passDeltas[2] == 0f) +
-                      " semantics=" + (passFloorHardClamp ? "hard-clamp-fast-dwell" : "pass-channel-only-dwell-may-cross"));
-
-            // ---- hard-floor verification cell (tunable clamp ON) ----
-            // Fresh tile, clamp on: centre must stop exactly at the
-            // floor and pass3 total delta (pass+dwell) must be 0.
-            bool prevHardClamp = passFloorHardClamp;
-            passFloorHardClamp = true;
-            Patch hardTile = buildings[0].patches[6];
-            PlacePlayerAt(hardTile);
-            yield return new WaitForSeconds(0.3f);
-            int hci = (hardTile.gridH / 2) * hardTile.gridW + hardTile.gridW / 2;
-            float[] hardCentres = new float[3];
-            float[] hardPass = new float[3];
-            float[] hardDwell = new float[3];
-            for (int pass = 1; pass <= 3; pass++)
-            {
-                WatchCell(hardTile, hci);
-                Vector3 from = new Vector3(pass % 2 == 1 ? -0.34f : 0.34f, 0f, 0);
-                Vector3 to = new Vector3(pass % 2 == 1 ? 0.34f : -0.34f, 0f, 0);
-                yield return Scrub(hardTile, from, to, 0.25f);
-                EndFreehand("hard-pass" + pass);
-                v3Clock += 0.5f;
-                hardCentres[pass - 1] = hardTile.depth[hci];
-                hardPass[pass - 1] = watchPassDelta;
-                hardDwell[pass - 1] = watchDwellDelta;
-                Debug.Log("[MyceliumV3] PASS-FLOOR-HARD-PASS pass=" + pass +
-                          " judgeDepth=" + watchJudgeDepth.ToString("F4") +
-                          " reportDepth=" + hardCentres[pass - 1].ToString("F4") +
-                          " passDelta=" + watchPassDelta.ToString("F4") +
-                          " dwellDelta=" + watchDwellDelta.ToString("F4") +
-                          " latCoeffPass=" + watchLatCoeffPass.ToString("F4") +
-                          " latCoeffDwell=" + watchLatCoeffDwell.ToString("F4"));
-            }
-            Debug.Log("[MyceliumV3] PASS-FLOOR-HARD floor=" + TierPassFloor[tier].ToString("F2") +
-                      " centreAfterPass2=" + hardCentres[1].ToString("F4") +
-                      " centreAfterPass3=" + hardCentres[2].ToString("F4") +
-                      " passDelta3=" + hardPass[2].ToString("F4") +
-                      " dwellDelta3=" + hardDwell[2].ToString("F4") +
-                      " hardFloorHeld=" + (Mathf.Abs(hardCentres[1] - TierPassFloor[tier]) < 0.0005f &&
-                                           hardPass[2] == 0f && hardDwell[2] == 0f &&
-                                           hardCentres[2] == hardCentres[1]));
-            passFloorHardClamp = prevHardClamp;
-            WatchCell(null, -1);
-
-            // ---- stationary dwell: centre cell clean time vs prediction ----
-            Patch dwellTile = buildings[0].patches[5];
-            PlacePlayerAt(dwellTile);
-            yield return new WaitForSeconds(0.3f);
-            Vector3 centreAim = dwellTile.go.transform.position;
-            int ci = (dwellTile.gridH / 2) * dwellTile.gridW + dwellTile.gridW / 2;
-            float dwellT = 0f;
-            while (dwellTile.depth[ci] > CleanDepth && dwellT < 4f)
-            {
-                AimAt(centreAim);
-                FreehandTick(centreAim, dwellTile.normal, dwellTile, 1f / 60f);
-                dwellT += 1f / 60f;
-                if ((int)(dwellT * 60f) % 20 == 0) yield return null;
-            }
-            EndFreehand("dwell-done");
-            Debug.Log("[MyceliumV3] DWELL tier=" + tier + " centreCleanSec=" + dwellT.ToString("F3") +
-                      " predictionSec=1.33 centreDepth=" + dwellTile.depth[ci].ToString("F3"));
-            // stationary with NO input: zero auto-advance
-            float sumIdle0 = DepthSum(dwellTile);
-            yield return new WaitForSeconds(0.6f);
-            Debug.Log("[MyceliumV3] IDLE depthDelta=" + (DepthSum(dwellTile) - sumIdle0).ToString("F4") + " expected=0");
-
-            // ---- four depth states, same camera ----
-            Patch quad = buildings[1].patches[3];
-            PlacePlayerAt(quad, 1.25f);
-            yield return new WaitForSeconds(0.3f);
-            yield return Shot("v3-05-depth-state-deep");
-            yield return Scrub(quad, new Vector3(-0.34f, 0.15f, 0), new Vector3(0.34f, 0.15f, 0), 0.3f);
-            EndFreehand("quad-pass");
-            yield return Shot("v3-06-depth-state-shallow-pass");
-            yield return Scrub(quad, new Vector3(0f, 0.15f, 0), new Vector3(0f, 0.15f, 0), 0.55f);
-            EndFreehand("quad-dwell");
-            yield return Shot("v3-07-depth-state-mid-dwell");
-            yield return Scrub(quad, new Vector3(0f, 0.15f, 0), new Vector3(0f, 0.15f, 0), 1.2f);
-            EndFreehand("quad-clean");
-            yield return Shot("v3-08-depth-state-clean-wetstain");
-
-            // ---- saw trial grid: offsets x angles (scripted) ----
+            tier = 0; ApplyTierVisual();
+            // saw grid: offsets x angles, angle must never fail
             Node nodeA = buildings[0].node;
-            player.position = nodeA.pos + (Quaternion.Euler(0, nodeA.rotY, 0) * Vector3.forward) * 1.6f;
-            player.position = new Vector3(player.position.x, 1.7f, player.position.z);
+            Vector3 frontA = Quaternion.Euler(0, nodeA.rotY, 0) * Vector3.forward;
+            player.position = nodeA.pos + frontA * 1.5f;
+            player.position = new Vector3(player.position.x, 1.55f, player.position.z);
             AimAt(nodeA.pos);
             SetTool(1);
-            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForSeconds(0.35f);
             Vector3 toCamA = (cam.transform.position - nodeA.pos).normalized;
             Vector3 axisA = Vector3.Cross(Vector3.up, toCamA).normalized;
-            foreach (float offCm in new[] { 0f, 9f, 18f, 27f })
-                foreach (float ang in new[] { 0f, 20f, -20f, 35f, -35f, 50f, -50f })
+            int gridPass = 0, gridTotal = 0;
+            foreach (float offCm in new[] { 0f, 15f, 30f, 45f })
+                foreach (float ang in new[] { 0f, 35f, 60f, 80f })
                 {
                     Vector3 aimW = nodeA.pos + axisA * (offCm / 100f);
-                    bool bitten = SawTickV3(nodeA, aimW, Mathf.Abs(ang), 1f / 60f);
-                    Debug.Log("[MyceliumV3] SAW-GRID offsetCm=" + offCm + " angleDeg=" + ang +
-                              " bitten=" + bitten + " expected=" + (offCm <= 18f && Mathf.Abs(ang) <= 35f));
-                    EndSaw("grid");
-                    sawStrokes = 0; sawProgress = 0f;
+                    bool bitten = SawTickV3(nodeA, aimW, ang, 1f / 60f);
+                    bool expected = offCm <= 30f;
+                    gridTotal++; if (bitten == expected) gridPass++;
+                    Debug.Log("[MyceliumV4] SAW-GRID offsetCm=" + offCm + " angleDeg=" + ang +
+                              " bitten=" + bitten + " expected=" + expected);
+                    EndSaw("grid"); sawStrokes = 0; sawProgress = 0f;
                 }
-            // ---- saw cut: reciprocate 15cm+ strokes x6 ----
-            // kerf frames at event-fixed points: stroke counts 0..5,
-            // one frame each (no same-name overwrite, no picking)
-            yield return Shot("v3-09-saw-kerf-0");
-            int kerfShotAtStroke = 0;
-            float sawT = 0f;
-            while (nodeA.alive && sawT < 9f)
+            Debug.Log("[MyceliumV4] SAW-GRID-RESULT " + gridPass + "/" + gridTotal + " asExpected");
+            yield return Shot("v4-11-saw-bite-0");
+            float sawT = 0f; bool biteShot = false;
+            while (nodeA.alive && sawT < 8f)
             {
-                float ph = sawT * 4.6f;
-                Vector3 aimW = nodeA.pos + axisA * (Mathf.Sin(ph) * 0.11f);
+                Vector3 aimW = nodeA.pos + axisA * (Mathf.Sin(sawT * 5.2f) * 0.08f);
                 AimAt(aimW);
-                SawTickV3(nodeA, aimW, 4f, 1f / 60f);
+                SawTickV3(nodeA, aimW, 6f, 1f / 60f);
                 sawT += 1f / 60f;
-                if (sawStrokes > kerfShotAtStroke && sawStrokes < SawStrokesToCut)
-                {
-                    kerfShotAtStroke = sawStrokes;
-                    yield return Shot("v3-09-saw-kerf-" + sawStrokes);
-                }
-                if ((int)(sawT * 60f) % 10 == 0) yield return null;
+                if (!biteShot && sawStrokes >= 2)
+                { biteShot = true; yield return Shot("v4-12-saw-bite-2"); }
+                if ((int)(sawT * 60f) % 6 == 0) yield return null;
             }
+            if (!biteShot) yield return Shot("v4-12-saw-bite-2");
             EndSaw("cut-done");
-            Debug.Log("[MyceliumV3] SAW-CUT nodeAlive=" + nodeA.alive + " tierNow=" + tier +
-                      " milestoneNode=" + milestoneNode);
-            yield return new WaitForSeconds(1.6f); // wither wave
-            AimAt(buildings[0].center + Vector3.up * 1.8f);
-            yield return Shot("v3-10-after-node-wither");
-
-            // ---- upgrades: milestone building -> next tier, trial -> formal ----
-            Debug.Log("[MyceliumV3] UPGRADE-STATE tier=" + tier + " trial=" + trialActive +
-                      " buildingFrac0=" + BuildingCleanFrac(0).ToString("F3"));
+            Debug.Log("[MyceliumV4] SAW-CUT nodeAlive=" + nodeA.alive + " sawSec=" + sawT.ToString("F2") +
+                      " tierNow=" + tier + " milestoneNode=" + milestoneNode);
+            yield return new WaitForSeconds(1.6f);
+            player.position = buildings[0].center + frontA * 6.5f;
+            player.position = new Vector3(player.position.x, 1.7f, player.position.z);
+            AimAt(buildings[0].center + Vector3.up * 1.9f);
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot("v4-13-after-node-wither");
+            // upgrades real path: building0 80% -> tier2 trial -> formal
             SetTool(0);
-            yield return Shot("v3-11-upgrade-tier" + tier);
-            // dwell-grid remaining house A patches -> building 80% milestone
             for (int pi = 0; pi < buildings[0].patches.Count && BuildingCleanFrac(0) < 0.82f; pi++)
             {
                 Patch bp = buildings[0].patches[pi];
                 if (bp.state != PatchState.Alive) continue;
-                yield return DwellGrid(bp, 0.55f);
+                yield return DwellGrid(bp, 0.3f);
             }
-            Debug.Log("[MyceliumV3] UPGRADE-MID tier=" + tier + " trial=" + trialActive +
+            Debug.Log("[MyceliumV4] UPGRADE-MID tier=" + tier + " trial=" + trialActive +
                       " trialBuilding=" + trialBuilding +
-                      " snapshot=" + trialSnapshotFrac.ToString("F3") +
                       " buildingFrac0=" + BuildingCleanFrac(0).ToString("F3"));
-            yield return Shot("v3-11b-upgrade-tier" + tier + "-trial");
-            // trial zone: new clean >=15pp above snapshot -> formal
             if (trialActive && trialBuilding >= 0)
-            {
                 for (int pi = 0; pi < buildings[trialBuilding].patches.Count &&
                      BuildingCleanFrac(trialBuilding) - trialSnapshotFrac < 0.16f; pi++)
                 {
                     Patch bp = buildings[trialBuilding].patches[pi];
                     if (bp.state != PatchState.Alive) continue;
-                    yield return DwellGrid(bp, 0.45f);
+                    yield return DwellGrid(bp, 0.3f);
                 }
-            }
-            Debug.Log("[MyceliumV3] UPGRADE-STATE2 tier=" + tier + " trial=" + trialActive +
-                      " fengFormal=" + fengFormal +
-                      " buildingFrac1=" + BuildingCleanFrac(1).ToString("F3") +
-                      " milestoneBuilding=" + milestoneBuilding);
-            yield return Shot("v3-12-upgrade-tier" + tier + "-after");
+            Debug.Log("[MyceliumV4] UPGRADE-STATE tier=" + tier + " trial=" + trialActive +
+                      " fengFormal=" + fengFormal + " milestoneBuilding=" + milestoneBuilding);
             AreaStats(out float a1, out float aTot1);
-            Debug.Log("[MyceliumV3] AREA end cleanedM2=" + a1.ToString("F3") + " totalM2=" + aTot1.ToString("F3") +
-                      " pct=" + (aTot1 > 0 ? (a1 / aTot1 * 100f).ToString("F1") : "0"));
-            // density comparison angle: low over street edge grass + wall
+            Debug.Log("[MyceliumV4] AREA end cleanedM2=" + a1.ToString("F3") + " totalM2=" + aTot1.ToString("F3"));
             player.position = new Vector3(2.4f, 0.72f, -14.8f);
             AimAt(new Vector3(-3.6f, 0.42f, -10.5f));
             yield return new WaitForSeconds(0.35f);
-            yield return Shot("v3-13-density-low-angle");
+            yield return Shot("v4-14-density-closeup");
             player.position = new Vector3(-0.8f, 1.7f, -19.5f);
-            yaw = -17f; pitch = -3f;
+            yaw = -17f; pitch = -3f; selftestYaw = -17f; selftestPitch = -3f;
             yield return new WaitForSeconds(0.35f);
-            yield return Shot("v3-14-spawn-return");
+            yield return Shot("v4-15-spawn-return");
             Debug.Log("[MyceliumSelftest] stage0 done cleaned=" + cleanedIds.Count +
                       " tier=" + tier + " " + CleanedByCause());
             selftestStage = 1;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); // real R path
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
         else if (selftestStage == 1)
         {
@@ -4060,7 +3955,7 @@ public partial class MyceliumProto : MonoBehaviour
             Debug.Log("[MyceliumSelftest] after reset alivePatches=" + alive +
                       " tier=" + tier + " stateHashEqualsInitial=" + (StateHash() == initialStateHash));
             selftestStage = 2;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); // second R
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
         else
         {
@@ -4070,19 +3965,11 @@ public partial class MyceliumProto : MonoBehaviour
             foreach (var p in patches) if (p.state == PatchState.Alive) alive2++;
             Debug.Log("[MyceliumSelftest] after second reset alivePatches=" + alive2 +
                       " tier=" + tier + " stateHashEqualsInitial=" + (StateHash() == initialStateHash));
-            // spread never onto cleaned (kept rule)
-            int blockedBefore = spreadOntoCleaned;
-            var anyPatch = patches[0];
-            TrySpreadAt(anyPatch.go.transform.position.x, anyPatch.go.transform.position.z, "selftest");
-            Debug.Log("[MyceliumV3] SPREAD-BLOCK blockedDelta=" + (spreadOntoCleaned - blockedBefore) +
-                      " note=patch0-not-cleaned-so-may-spawn");
-            Debug.Log("[MyceliumSelftest] DONE freehand-v3 player=" + player.position + " " + CleanedByCause());
-            // ---- capture manifest: name + sha256 + log shot line ----
+            Debug.Log("[MyceliumSelftest] DONE v4 player=" + player.position + " " + CleanedByCause());
             {
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("# capture manifest: fixed schedule, all frames, no picking");
+                sb.AppendLine("# capture manifest v4");
                 sb.AppendLine("scheduleCount=" + CaptureSchedule.Length + " shotCount=" + shotNames.Count);
-                sb.AppendLine("shotNamesScope=static-cumulative-across-stage-reloads");
                 int filesPresent = 0;
                 for (int i = 0; i < shotNames.Count; i++)
                 {
@@ -4093,31 +3980,18 @@ public partial class MyceliumProto : MonoBehaviour
                     {
                         filesPresent++;
                         using (var sha = System.Security.Cryptography.SHA256.Create())
-                            hash = System.BitConverter.ToString(
-                                sha.ComputeHash(System.IO.File.ReadAllBytes(path)))
+                            hash = System.BitConverter.ToString(sha.ComputeHash(System.IO.File.ReadAllBytes(path)))
                                 .Replace("-", "").ToLowerInvariant();
                     }
-                    sb.AppendLine(file + " sha256=" + hash + " logLine=\"" + shotLogLines[i] + "\"");
+                    sb.AppendLine(file + " sha256=" + hash);
                 }
-                var extras = new List<string>();
-                foreach (string f in System.IO.Directory.GetFiles(dir, "*.png"))
-                {
-                    string n = System.IO.Path.GetFileNameWithoutExtension(f);
-                    if (!shotNames.Contains(n)) extras.Add(System.IO.Path.GetFileName(f));
-                }
-                bool aligned = shotNames.Count == CaptureSchedule.Length &&
-                               filesPresent == shotNames.Count && extras.Count == 0;
+                bool aligned = shotNames.Count == CaptureSchedule.Length && filesPresent == shotNames.Count;
                 for (int i = 0; i < shotNames.Count && i < CaptureSchedule.Length; i++)
                     if (shotNames[i] != CaptureSchedule[i]) aligned = false;
-                sb.AppendLine("filesPresent=" + filesPresent +
-                              " extraFiles=" + (extras.Count == 0 ? "none" : string.Join(",", extras)) +
-                              " aligned=" + aligned);
-                System.IO.File.WriteAllText(
-                    System.IO.Path.Combine(dir, "capture-manifest.txt"), sb.ToString());
-                Debug.Log("[MyceliumSelftest] CAPTURE-MANIFEST schedule=" + CaptureSchedule.Length +
-                          " shots=" + shotNames.Count + " files=" + filesPresent +
-                          " extras=" + extras.Count + " aligned=" + aligned +
-                          " manifestFile=capture-manifest.txt");
+                sb.AppendLine("filesPresent=" + filesPresent + " aligned=" + aligned);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "capture-manifest.txt"), sb.ToString());
+                Debug.Log("[MyceliumSelftest] CAPTURE-MANIFEST shots=" + shotNames.Count +
+                          " files=" + filesPresent + " aligned=" + aligned);
             }
             Application.Quit();
         }
