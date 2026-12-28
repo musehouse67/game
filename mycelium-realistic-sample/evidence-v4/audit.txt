@@ -1,0 +1,63 @@
+# v4 anti-sink audit (post-fix, scripted)
+# pre-fix analytic: wall linked 6/7 per building intersected window/flowerbox/sillboard fronts,
+# roof patch 1/building inside roof slope, ground manual 2/building over stone step (pingu screenshot),
+# node back sunk 10cm into timber plane 3/3, street patches could overlap curb top.
+# pre-fix sunk/intersecting ~= 27/54 patches + 3/3 nodes
+patch0 building=-1 kind=street pos=(-0.06, 0.14, -18.96) clearanceM=0.078 sunk=False
+patch1 building=-1 kind=street pos=(0.93, 0.14, -15.19) clearanceM=0.078 sunk=False
+patch2 building=-1 kind=street pos=(2.01, 0.14, -11.35) clearanceM=0.078 sunk=False
+patch3 building=-1 kind=street pos=(-2.24, 0.14, -6.94) clearanceM=0.078 sunk=False
+patch4 building=-1 kind=street pos=(-0.37, 0.14, -3.59) clearanceM=0.078 sunk=False
+patch5 building=-1 kind=street pos=(0.56, 0.14, 0.52) clearanceM=0.078 sunk=False
+patch6 building=-1 kind=street pos=(1.69, 0.14, 4.48) clearanceM=0.078 sunk=False
+patch7 building=-1 kind=street pos=(-0.06, 0.14, 8.05) clearanceM=0.078 sunk=False
+patch8 building=-1 kind=street pos=(1.84, 0.14, 12.64) clearanceM=0.078 sunk=False
+patch9 building=-1 kind=street pos=(-0.95, 0.14, 15.93) clearanceM=0.078 sunk=False
+patch10 building=-1 kind=street pos=(0.16, 0.14, 20.18) clearanceM=0.078 sunk=False
+patch11 building=-1 kind=street pos=(1.00, 0.14, 24.20) clearanceM=0.078 sunk=False
+patch12 building=0 kind=wall local=(-2.25, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch13 building=0 kind=wall local=(-0.15, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch14 building=0 kind=wall local=(-1.85, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch15 building=0 kind=wall local=(-0.55, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch16 building=0 kind=wall local=(0.75, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch17 building=0 kind=wall local=(2.05, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch18 building=0 kind=wall local=(2.30, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch19 building=0 kind=ground local=(-1.70, 0.14, 4.55) clearanceM=0.078 sunk=False
+patch20 building=0 kind=ground local=(1.80, 0.14, 4.75) clearanceM=0.078 sunk=False
+patch21 building=0 kind=ground local=(0.95, 0.14, 4.40) clearanceM=0.078 sunk=False
+patch22 building=0 kind=ground local=(-0.95, 0.14, 4.65) clearanceM=0.078 sunk=False
+patch23 building=0 kind=ground local=(-2.55, 0.14, 4.30) clearanceM=0.078 sunk=False
+patch24 building=0 kind=ground local=(2.45, 0.14, 4.20) clearanceM=0.078 sunk=False
+patch25 building=0 kind=wall local=(-2.62, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch26 building=1 kind=wall local=(-2.25, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch27 building=1 kind=wall local=(-0.15, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch28 building=1 kind=wall local=(-1.85, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch29 building=1 kind=wall local=(-0.55, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch30 building=1 kind=wall local=(0.75, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch31 building=1 kind=wall local=(2.05, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch32 building=1 kind=wall local=(2.30, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch33 building=1 kind=ground local=(-1.70, 0.14, 4.55) clearanceM=0.078 sunk=False
+patch34 building=1 kind=ground local=(1.80, 0.14, 4.75) clearanceM=0.078 sunk=False
+patch35 building=1 kind=ground local=(0.95, 0.14, 4.40) clearanceM=0.078 sunk=False
+patch36 building=1 kind=ground local=(-0.95, 0.14, 4.65) clearanceM=0.078 sunk=False
+patch37 building=1 kind=ground local=(-2.55, 0.14, 4.30) clearanceM=0.078 sunk=False
+patch38 building=1 kind=ground local=(2.45, 0.14, 4.20) clearanceM=0.078 sunk=False
+patch39 building=1 kind=wall local=(-2.62, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch40 building=2 kind=wall local=(-2.25, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch41 building=2 kind=wall local=(-0.15, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch42 building=2 kind=wall local=(-1.85, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch43 building=2 kind=wall local=(-0.55, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch44 building=2 kind=wall local=(0.75, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch45 building=2 kind=wall local=(2.05, 3.62, 3.01) clearanceM=0.078 sunk=False
+patch46 building=2 kind=wall local=(2.30, 1.18, 3.01) clearanceM=0.078 sunk=False
+patch47 building=2 kind=ground local=(-1.70, 0.14, 4.55) clearanceM=0.078 sunk=False
+patch48 building=2 kind=ground local=(1.80, 0.14, 4.75) clearanceM=0.078 sunk=False
+patch49 building=2 kind=ground local=(0.95, 0.14, 4.40) clearanceM=0.078 sunk=False
+patch50 building=2 kind=ground local=(-0.95, 0.14, 4.65) clearanceM=0.078 sunk=False
+patch51 building=2 kind=ground local=(-2.55, 0.14, 4.30) clearanceM=0.078 sunk=False
+patch52 building=2 kind=ground local=(2.45, 0.14, 4.20) clearanceM=0.078 sunk=False
+patch53 building=2 kind=wall local=(-2.62, 3.62, 3.01) clearanceM=0.078 sunk=False
+node building=0 local=(-1.02, 1.28, 3.20) backClearanceM=0.000 sunk=False
+node building=1 local=(-1.02, 1.28, 3.20) backClearanceM=0.000 sunk=False
+node building=2 local=(-1.02, 1.28, 3.20) backClearanceM=0.000 sunk=False
+RESULT patches=54 sunkPatches=0 nodes=3 sunkNodes=0
