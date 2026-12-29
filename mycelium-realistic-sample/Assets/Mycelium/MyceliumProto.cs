@@ -91,6 +91,7 @@ public partial class MyceliumProto : MonoBehaviour
     // of the 1.1s horizontal scrub.
     static readonly string[] CaptureSchedule =
     {
+        "v5-00-tutorial-overlay",
         "v5-01-spawn-no-arm",
         "v5-audit-houseA", "v5-audit-houseB", "v5-audit-mill",
         "v5-02-before-scrub",
@@ -154,6 +155,16 @@ public partial class MyceliumProto : MonoBehaviour
         public List<GameObject> cords = new List<GameObject>();
         public Material sacMat; public Vector3 pos; public Vector3 baseScale; public float rotY;
         public int cutActionId = -1;
+        // v5b per-node saw progress (id2449-2458): strokes, rescue and
+        // last banked direction bind to THIS node's cut progress;
+        // release/lift/tool-switch/leave never reset them. No save
+        // system in this build, so no persistence (QA cell N/A).
+        public int id = -1;
+        public int sawStrokes;
+        public bool rescueUsed;
+        public bool hasLastBankDir; public Vector3 lastBankDir;
+        public Vector3 kerfAnchor; public Vector3 kerfAxis; public Vector3 kerfFront;
+        public bool kerfAnchored;
     }
     class Building
     {
@@ -215,6 +226,11 @@ public partial class MyceliumProto : MonoBehaviour
     Quaternion toolDevSmooth = Quaternion.identity;
     float toolAngVelMax, toolAngVelSum, toolAngFrameMax; int toolAngSamples;
     float viewLagMaxDeg, contactErrMax, bladePlaneAngMax, devRateMax;
+    // v5b measurement redefinitions (id2428/2430): scraper contact
+    // error and saw blade-centre error are separate metrics with
+    // separate gates, never mixed. bladePlane covers both tools.
+    float scraperErrMax, sawBladeCentreErrMax, sawBladePlaneAngMax;
+    Quaternion prevRelRot; bool prevRelValid;
     int tool; // 0 scraper 1 saw
     float toolAnimT, scrapeShake;
     // contact-v2: tool pose is SOLVED from the surface contact point,
@@ -273,7 +289,7 @@ public partial class MyceliumProto : MonoBehaviour
     {
         public GameObject go; public int building; public float distNode;
         public float witherAt = -1f; public Vector3 baseScale, basePos;
-        public bool done;
+        public bool done; public bool deadMatApplied;
     }
     readonly List<CordUnit> cordUnits = new List<CordUnit>();
     Material matCordDead;
@@ -303,12 +319,10 @@ public partial class MyceliumProto : MonoBehaviour
         foreach (var u in cordUnits)
         {
             if (u.building != building || u.done || u.witherAt >= 0f) continue;
+            // v5b pop fix (id2428): do NOT swap material globally at
+            // trigger time; each unit greys only when its own wave
+            // segment starts (k>=0 in UpdateCordWither).
             u.witherAt = Time.time + Vector3.Distance(u.basePos, origin) * CordWitherDelayPerM;
-            foreach (var r in u.go.GetComponentsInChildren<Renderer>(true))
-            {
-                if (r.gameObject.name == "cordFuzz") { r.gameObject.SetActive(false); continue; }
-                r.material = matCordDead;
-            }
             n++;
         }
         if (n > 0) Debug.Log("[MyceliumV5] CORD-WITHER building=" + building +
@@ -322,8 +336,21 @@ public partial class MyceliumProto : MonoBehaviour
             if (u.done || u.witherAt < 0f || u.go == null) continue;
             float k = (Time.time - u.witherAt) / CordShrinkSec;
             if (k < 0f) continue;
-            if (k >= 1f) { u.go.SetActive(false); u.done = true; continue; }
-            float shrivel = 1f - 0.88f * k;
+            if (!u.deadMatApplied)
+            {
+                u.deadMatApplied = true;
+                foreach (var r in u.go.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.gameObject.name == "cordFuzz") { r.gameObject.SetActive(false); continue; }
+                    r.material = matCordDead;
+                }
+            }
+            if (k >= 1f)
+            {
+                u.go.transform.localScale = Vector3.zero; // shrink to 0
+                u.go.SetActive(false); u.done = true; continue;
+            }
+            float shrivel = 1f - k; // v5b: to 0, no 12% end jump
             u.go.transform.localScale = u.baseScale * shrivel;
             u.go.transform.position = u.basePos + Vector3.down * (0.15f * k * k);
         }
@@ -1445,7 +1472,7 @@ public partial class MyceliumProto : MonoBehaviour
         // node: organic root-crown fruiting body pressed to the wall:
         // flattened fungal sac + converging rhizomorph roots + cap cluster.
         // No purple ball.
-        var node = new Node { building = idx, rotY = rotY };
+        var node = new Node { building = idx, rotY = rotY, id = idx };
         Vector3 nodeLocal = new Vector3(-1.02f, 1.28f, fz + 0.40f); // v4: clear of window/flowerbox, fully proud of wall
         node.pos = root.TransformPoint(nodeLocal);
         Vector3 front = root.TransformDirection(Vector3.forward);
@@ -2725,45 +2752,6 @@ public partial class MyceliumProto : MonoBehaviour
                   " tick=" + tickCount + " " + CleanedByCause());
     }
 
-    // Saw: teeth must bite to progress (id1868). Stroke beat every
-    // 0.14s (full reciprocation 0.28s), 8-12% per beat, 10 beats =
-    // locked 1.4s, 5 full cycles. Unbitten (aim off node / bad angle):
-    // slip sound, zero progress. Kerf notch + pale cut face deepen.
-    float sawBeatTimer; int sawBeats;
-    void SawTick(Node n, float dt, bool bitten)
-    {
-        sawTarget = n;
-        Vector3 toCam = (cam.transform.position - n.pos).normalized;
-        contactPoint = n.pos + toCam * 0.3f + Vector3.up * 0.06f;
-        contactNormal = toCam;
-        contactPushDir = toCam;
-        contactEdgeDir = Vector3.up;
-        contactActive = bitten; contactUntil = Time.time + 0.12f;
-        contactStress01 = Mathf.Clamp01(sawProgress);
-        if (!bitten)
-        {
-            if (rng.NextDouble() < dt * 3f) Play(clipSlip, 0.5f);
-            return; // zero progress when not bitten
-        }
-        strokePhase += dt * (Mathf.PI * 2f / 0.28f);
-        sawBeatTimer += dt;
-        if (sawBeatTimer >= SawSeconds / 10f)
-        {
-            sawBeatTimer = 0f; sawBeats++;
-            sawProgress = Mathf.Min(1f, sawBeats * 0.1f); // 10% per beat
-            Play(clipSaw, 0.8f, 0.9f + sawProgress * 0.25f); // bite sound
-            Burst(contactPoint, 6, new Color(0.78f, 0.68f, 0.92f, 0.95f), 1.1f);
-            scrapeShake = 0.7f;
-            Debug.Log("[Mycelium] SAW-BEAT beat=" + sawBeats +
-                      " progress=" + sawProgress.ToString("F2") +
-                      " perBeat=0.10 bitten=true");
-        }
-        if (sawProgress >= 1f)
-        {
-            CutNode(n); sawProgress = 0f; sawBeats = 0; sawTarget = null;
-        }
-    }
-
     void CutNode(Node n)
     {
         if (!n.alive)
@@ -3281,12 +3269,10 @@ public partial class MyceliumProto : MonoBehaviour
                 cPos = contactPoint + contactPushDir * strain + contactNormal * 0.012f;
                 if (contactActive)
                 {
-                    contactErrMax = Mathf.Max(contactErrMax,
-                        Vector3.Distance(cPos, contactPoint));
-                    // blade plate vs surface tangent plane
-                    Vector3 bladeNormal = cRot * Vector3.up;
-                    float planeAng = 90f - Vector3.Angle(bladeNormal, contactNormal);
-                    bladePlaneAngMax = Mathf.Max(bladePlaneAngMax, Mathf.Abs(planeAng));
+                    // v5b: scraperErr = blade edge origin vs aim point
+                    float serr = MeasureContactErr(cPos, contactPoint);
+                    contactErrMax = Mathf.Max(contactErrMax, serr);
+                    scraperErrMax = Mathf.Max(scraperErrMax, serr);
                 }
             }
             else
@@ -3304,8 +3290,10 @@ public partial class MyceliumProto : MonoBehaviour
                 cRot = m.rotation;
                 cPos = contactPoint + sawAxisDir * sawBladeOffset;
                 if (contactActive && sawBittenNow)
-                    contactErrMax = Mathf.Max(contactErrMax,
-                        Vector3.Distance(contactPoint, sawBitePoint));
+                    // v5b: saw blade CENTRE vs bite point (offset
+                    // counted, gate = clamp 0.09m, never 0.02m)
+                    sawBladeCentreErrMax = Mathf.Max(sawBladeCentreErrMax,
+                        MeasureContactErr(cPos, sawBitePoint));
             }
             pos = Vector3.Lerp(idlePos, cPos, k);
             // gentle tilt toward the surface only; the deviation from
@@ -3329,6 +3317,21 @@ public partial class MyceliumProto : MonoBehaviour
             toolDevSmooth = Quaternion.RotateTowards(toolDevSmooth, devTarget, step);
         }
         Quaternion rot = cam.transform.rotation * idleLocal * toolDevSmooth;
+        // v5b view-lag: change in tool-vs-camera relative rotation
+        // frame to frame, sampled ONLY in pure idle view sweep
+        // (devTarget constant, no contact). Old same-expression
+        // comparison was an identity (id2428).
+        {
+            Quaternion relRot = Quaternion.Inverse(cam.transform.rotation) * rot;
+            if (!contactActive && contactBlend < 0.01f)
+            {
+                if (prevRelValid)
+                    viewLagMaxDeg = Mathf.Max(viewLagMaxDeg,
+                        MeasureViewLagDeg(prevRelRot, relRot));
+                prevRelRot = relRot; prevRelValid = true;
+            }
+            else prevRelValid = false;
+        }
         if (contactActive && dt > 0f)
         {
             float frameAng = Quaternion.Angle(toolRoot.rotation, rot);
@@ -3336,10 +3339,14 @@ public partial class MyceliumProto : MonoBehaviour
             float av = frameAng / dt;
             toolAngVelMax = Mathf.Max(toolAngVelMax, av);
             toolAngVelSum += av; toolAngSamples++;
-            // view-lag proof: tool rot vs same-frame camera composition
-            float lag = Quaternion.Angle(rot,
-                cam.transform.rotation * idleLocal * toolDevSmooth);
-            viewLagMaxDeg = Mathf.Max(viewLagMaxDeg, lag);
+            // v5b blade plane from ACTUAL tool rotation, both tools,
+            // steady contact only (engage blend excluded)
+            if (contactBlend > 0.99f)
+            {
+                float pa = MeasureBladePlaneDeg(rot, tool, contactNormal);
+                if (tool == 0) bladePlaneAngMax = Mathf.Max(bladePlaneAngMax, pa);
+                else sawBladePlaneAngMax = Mathf.Max(sawBladePlaneAngMax, pa);
+            }
         }
         toolRoot.position = pos;
         toolRoot.rotation = rot;
@@ -3348,6 +3355,17 @@ public partial class MyceliumProto : MonoBehaviour
         for (int i = 0; i < filamentPool.Count; i++)
             filamentPool[i].SetActive(false);
     }
+    // v5b measurement definitions (pure functions so seeded-fault
+    // selftest can perturb inputs and verify the metric moves).
+    static float MeasureContactErr(Vector3 bladeCentre, Vector3 target)
+        => Vector3.Distance(bladeCentre, target);
+    static float MeasureViewLagDeg(Quaternion prevRel, Quaternion rel)
+        => Quaternion.Angle(prevRel, rel);
+    static float MeasureBladePlaneDeg(Quaternion toolRot, int toolIdx, Vector3 surfNormal)
+    {
+        Vector3 bladeNormal = toolRot * (toolIdx == 0 ? Vector3.up : Vector3.right);
+        return Mathf.Abs(90f - Vector3.Angle(bladeNormal, surfNormal));
+    }
     // Kerf visual: slit + pale faces at the bite point, depth from
     // banked-stroke progress only (pop cap: +KerfMaxDepth/6 per
     // stroke, never a full-size block in one frame). Persists on the
@@ -3355,12 +3373,17 @@ public partial class MyceliumProto : MonoBehaviour
     void UpdateKerf()
     {
         if (kerfGo == null) return;
-        bool show = kerfNode != null && kerfNode.alive && sawProgress > 0f &&
-                    sawStrokeNode == kerfNode;
+        bool show = kerfNode != null && kerfNode.alive && kerfNode.sawStrokes > 0 &&
+                    kerfNode.kerfAnchored;
         kerfGo.SetActive(show);
         if (!show) return;
-        float depth = sawProgress * KerfMaxDepth;
-        float len = 0.30f; // along stroke axis, within sac width
+        float prog = kerfNode.sawStrokes / (float)SawStrokesToCut;
+        float depth = prog * KerfMaxDepth;
+        // v5b pop fix: kerf length grows with progress (first
+        // stroke 0.05m), never full 0.30m in one frame (id2428)
+        float len = 0.30f * prog;
+        kerfBitePoint = kerfNode.kerfAnchor;
+        kerfAxisDir = kerfNode.kerfAxis; kerfFrontDir = kerfNode.kerfFront;
         Vector3 zDir = kerfAxisDir, yDir = kerfFrontDir;
         Vector3 xDir = Vector3.Cross(yDir, zDir).normalized;
         yDir = Vector3.Cross(zDir, xDir).normalized;
@@ -3371,7 +3394,7 @@ public partial class MyceliumProto : MonoBehaviour
         kerfSlit.transform.localPosition = new Vector3(0, -depth * 0.5f, 0);
         kerfSlit.transform.localScale = new Vector3(KerfWidth, depth, len);
         kerfSlit.transform.localRotation = Quaternion.identity;
-        float openDeg = Mathf.Lerp(6f, 22f, sawProgress);
+        float openDeg = Mathf.Lerp(6f, 22f, prog);
         foreach (var (face, sign) in new[] { (kerfFaceL, -1f), (kerfFaceR, 1f) })
         {
             face.transform.localRotation = Quaternion.Euler(0, 0, sign * openDeg);
@@ -3384,7 +3407,9 @@ public partial class MyceliumProto : MonoBehaviour
     }
     void SetTool(int t)
     {
-        tool = t; sawProgress = 0f;
+        tool = t; // v5b: per-node saw progress persists across tools
+        sawProgress = sawStrokeNode != null
+            ? sawStrokeNode.sawStrokes / (float)SawStrokesToCut : 0f;
         scraperTool.SetActive(t == 0);
         sawTool.SetActive(t == 1);
         Play(clipPop, 0.35f, t == 0 ? 1.2f : 0.8f);
@@ -3888,10 +3913,57 @@ public partial class MyceliumProto : MonoBehaviour
             return sb.ToString();
         }
 
+        // v5b saw QA helpers (scripted aim, state presets labelled)
+        Vector3 NodeRight(Node n) => Quaternion.Euler(0, n.rotY, 0) * Vector3.right;
+        void ResetNodeSaw(Node n)
+        {
+            EndSaw("scripted-reset");
+            n.sawStrokes = 0; n.rescueUsed = false;
+            n.hasLastBankDir = false; n.lastBankDir = Vector3.zero;
+            n.kerfAnchored = false;
+            if (n.sacMat != null) n.sacMat.SetFloat("_Wither", 0f);
+            if (sawStrokeNode == n) SyncSawProgress(n);
+        }
+        void DriveAim(Node n, Vector3 from, Vector3 to, int steps)
+        {
+            for (int i = 0; i <= steps; i++)
+                SawTickV3(n, Vector3.Lerp(from, to, i / (float)steps), 5f, 1f / 60f);
+        }
+        void SweepNode(Node n, int sign)
+        {
+            Vector3 right = NodeRight(n);
+            float half = n.baseScale.x * 0.5f + 0.10f;
+            DriveAim(n, n.pos - right * half * sign, n.pos + right * half * sign, 102);
+        }
+        void AngleCell(Node n, float deg, bool rescuePreset)
+        {
+            ResetNodeSaw(n);
+            // exact boundary construction (id2448): lastBankDir =
+            // world +X, dir in world XY plane, same construction
+            // for every angle, only the angle varies. 120deg cos
+            // is then -0.5 by construction, not float noise.
+            n.hasLastBankDir = true; n.lastBankDir = Vector3.right;
+            n.rescueUsed = rescuePreset;
+            Vector3 dir = Vector3.right * Mathf.Cos(deg * Mathf.Deg2Rad) +
+                          Vector3.up * Mathf.Sin(deg * Mathf.Deg2Rad);
+            DriveAim(n, n.pos - dir * 0.06f, n.pos + dir * 0.06f, 24);
+            DriveAim(n, n.pos + dir * 0.06f, n.pos + dir * 0.03f, 6);
+            Debug.Log("[MyceliumV5] SAW-ANGLE deg=" + deg +
+                      " rescuePreset=" + rescuePreset +
+                      " strokes=" + n.sawStrokes + " rescueUsed=" + n.rescueUsed +
+                      " expectedStrokes=" + (deg >= 120f || !rescuePreset ? 1 : 0) +
+                      " expectedRescueUsed=" + (deg >= 120f ? false : true));
+            EndSaw("angle-cell");
+        }
+
         if (selftestStage == 0)
         {
             overlayOn = false;
+            // opening tutorial overlay capture (started=false frame)
+            started = false;
             yield return new WaitForSeconds(0.8f);
+            yield return Shot("v5-00-tutorial-overlay");
+            started = true;
             yield return Shot("v5-01-spawn-no-arm");
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "audit.txt"), AuditReport());
             string[] auditNames = { "v5-audit-houseA", "v5-audit-houseB", "v5-audit-mill" };
@@ -3954,7 +4026,28 @@ public partial class MyceliumProto : MonoBehaviour
                       lagDevMax.ToString("F3") + " viewLagMaxDeg=" + viewLagMaxDeg.ToString("F3") +
                       " devRateMaxDegPerSec=" + devRateMax.ToString("F1") +
                       " contactErrMaxM=" + contactErrMax.ToString("F3") +
-                      " bladePlaneAngMaxDeg=" + bladePlaneAngMax.ToString("F1"));
+                      " bladePlaneAngMaxDeg=" + bladePlaneAngMax.ToString("F1") +
+                      " scraperErrMaxM=" + scraperErrMax.ToString("F3") +
+                      " sawBladeCentreErrMaxM=" + sawBladeCentreErrMax.ToString("F3") +
+                      " sawBladePlaneAngMaxDeg=" + sawBladePlaneAngMax.ToString("F1"));
+            // seeded-fault: perturbed inputs must move each metric
+            // by the predeclared magnitude (predeclaration-v5b)
+            float sfContactBase = MeasureContactErr(Vector3.zero, Vector3.right * 0.012f);
+            float sfContactFault = MeasureContactErr(Vector3.up * 0.04f, Vector3.right * 0.012f);
+            float sfViewFault = MeasureViewLagDeg(Quaternion.identity,
+                Quaternion.Euler(0f, 5f, 0f));
+            float sfPlaneBase = MeasureBladePlaneDeg(Quaternion.identity, 1, Vector3.forward);
+            float sfPlaneFault = MeasureBladePlaneDeg(Quaternion.Euler(0f, 40f, 0f), 1, Vector3.forward);
+            Debug.Log("[MyceliumV5] SEEDED-FAULT contactBaseM=" + sfContactBase.ToString("F3") +
+                      " contactFaultM=" + sfContactFault.ToString("F3") +
+                      " contactDeltaM=" + (sfContactFault - sfContactBase).ToString("F3") +
+                      " declaredDeltaIntervalM=0.02-0.06" +
+                      " viewFaultDeg=" + sfViewFault.ToString("F2") +
+                      " declaredIntervalDeg=4-6" +
+                      " planeBaseDeg=" + sfPlaneBase.ToString("F1") +
+                      " planeFaultDeg=" + sfPlaneFault.ToString("F1") +
+                      " planeDeltaDeg=" + (sfPlaneFault - sfPlaneBase).ToString("F1") +
+                      " declaredIntervalDeg=30-50");
             // depth states same camera (dwell steps on fresh patch)
             Patch quad = buildings[1].patches[6];
             PlacePlayerAt(quad, 1.1f);
@@ -4032,6 +4125,13 @@ public partial class MyceliumProto : MonoBehaviour
                       " bitten=" + edgeBitten + " bitePointOffCentreM=" + biteOff.ToString("F3") +
                       " sacHalfWidthM=" + (nodeA.baseScale.x * 0.5f).ToString("F3"));
             EndSaw("edge-test");
+            // adsorption boundary: silhouette+0.12 bites, +0.13 rejects
+            bool snap12 = SawTickV3(nodeA, nodeA.pos + rightA * (nodeA.baseScale.x * 0.5f + 0.12f), 5f, 1f / 60f);
+            EndSaw("snap12");
+            bool snap13 = SawTickV3(nodeA, nodeA.pos + rightA * (nodeA.baseScale.x * 0.5f + 0.13f), 5f, 1f / 60f);
+            EndSaw("snap13");
+            Debug.Log("[MyceliumV5] SAW-SNAP plus012Bitten=" + snap12 +
+                      " plus013Bitten=" + snap13 + " expected=true/false ellipse=1");
             // GRID: offset x incidence, bitten iff offset<=0.47 and incidence<=55
             int gridPass = 0, gridTotal = 0;
             foreach (float off in new[] { 0f, 0.20f, 0.47f, 0.60f })
@@ -4043,9 +4143,92 @@ public partial class MyceliumProto : MonoBehaviour
                     gridTotal++; if (bitten == expected) gridPass++;
                     Debug.Log("[MyceliumV5] SAW-GRID offsetM=" + off.ToString("F2") +
                               " incidenceDeg=" + inc + " bitten=" + bitten + " expected=" + expected);
-                    EndSaw("grid"); sawStrokes = 0; sawProgress = 0f;
+                    EndSaw("grid");
                 }
             Debug.Log("[MyceliumV5] SAW-GRID-RESULT " + gridPass + "/" + gridTotal + " asExpected");
+            // v5b sweep/rescue/angle/cross-node cells on nodes B/C
+            // (scripted state presets; reset afterwards, nodeA cut
+            // below starts from its own untouched progress)
+            Node nodeB = buildings[1].node, nodeC = buildings[2].node;
+            ResetNodeSaw(nodeB);
+            SweepNode(nodeB, 1);
+            Debug.Log("[MyceliumV5] SAW-SWEEP stage=edge strokes=" + nodeB.sawStrokes +
+                      " expected=1 rescueUsed=" + nodeB.rescueUsed);
+            EndSaw("sweep-lift");
+            SweepNode(nodeB, 1);
+            Debug.Log("[MyceliumV5] SAW-SWEEP stage=lift-same strokes=" + nodeB.sawStrokes +
+                      " expected=2 rescueUsed=" + nodeB.rescueUsed + " expectedRescueUsed=true");
+            EndSaw("sweep-lift2");
+            SweepNode(nodeB, 1);
+            Debug.Log("[MyceliumV5] SAW-SWEEP stage=third-same strokes=" + nodeB.sawStrokes +
+                      " expected=2");
+            EndSaw("sweep-lift3");
+            SweepNode(nodeB, -1);
+            Debug.Log("[MyceliumV5] SAW-SWEEP stage=reverse strokes=" + nodeB.sawStrokes +
+                      " expected=3 rescueUsed=" + nodeB.rescueUsed + " expectedRescueUsed=false");
+            EndSaw("sweep-reverse-done");
+            // micro-reverse inside one sweep must not unlock more
+            ResetNodeSaw(nodeC);
+            Vector3 rightC = NodeRight(nodeC);
+            float halfC = nodeC.baseScale.x * 0.5f + 0.10f;
+            DriveAim(nodeC, nodeC.pos - rightC * halfC, nodeC.pos + rightC * 0.20f, 71);
+            DriveAim(nodeC, nodeC.pos + rightC * 0.20f, nodeC.pos + rightC * 0.17f, 3);
+            DriveAim(nodeC, nodeC.pos + rightC * 0.17f, nodeC.pos + rightC * halfC, 34);
+            Debug.Log("[MyceliumV5] SAW-SWEEP stage=micro-reverse strokes=" + nodeC.sawStrokes +
+                      " expected=1 rescueUsed=" + nodeC.rescueUsed);
+            EndSaw("micro-done");
+            // circle path length > threshold, net ~0 -> bank 0
+            ResetNodeSaw(nodeC);
+            for (int i = 0; i <= 60; i++)
+            {
+                float a = i / 60f * Mathf.PI * 2f;
+                SawTickV3(nodeC, nodeC.pos + rightC * (Mathf.Cos(a) * 0.03f) +
+                          Vector3.up * (Mathf.Sin(a) * 0.03f), 5f, 1f / 60f);
+            }
+            Debug.Log("[MyceliumV5] SAW-CIRCLE radiusM=0.03 pathM=0.188 strokes=" +
+                      nodeC.sawStrokes + " expected=0");
+            EndSaw("circle-done");
+            // angle boundary cells, same construction only angle varies
+            foreach (float deg in new[] { 90f, 100f, 119f, 120f })
+            {
+                AngleCell(nodeC, deg, true);
+                AngleCell(nodeC, deg, false);
+            }
+            // cos-pass / axis-fail: bank 0 at lift, rescue untouched
+            ResetNodeSaw(nodeC);
+            nodeC.hasLastBankDir = true; nodeC.lastBankDir = rightC;
+            Vector3 dir150 = rightC * Mathf.Cos(150f * Mathf.Deg2Rad) +
+                             Vector3.up * Mathf.Sin(150f * Mathf.Deg2Rad);
+            DriveAim(nodeC, nodeC.pos - dir150 * 0.04f, nodeC.pos + dir150 * 0.04f, 16);
+            EndSaw("cos-pass-axis-fail-lift");
+            Debug.Log("[MyceliumV5] SAW-COSPASS-AXISFAIL strokes=" + nodeC.sawStrokes +
+                      " expected=0 rescueUsed=" + nodeC.rescueUsed + " expectedRescueUsed=false");
+            // first failed axis-under stays first, next same banks first
+            ResetNodeSaw(nodeC);
+            DriveAim(nodeC, nodeC.pos - rightC * 0.02f, nodeC.pos + rightC * 0.02f, 8);
+            EndSaw("first-fail-lift");
+            DriveAim(nodeC, nodeC.pos - rightC * 0.06f, nodeC.pos + rightC * 0.06f, 24);
+            DriveAim(nodeC, nodeC.pos + rightC * 0.06f, nodeC.pos + rightC * 0.03f, 6);
+            Debug.Log("[MyceliumV5] SAW-FIRST-FAIL-RETRY strokes=" + nodeC.sawStrokes +
+                      " expected=1 rescueUsed=" + nodeC.rescueUsed + " expectedRescueUsed=false");
+            EndSaw("first-retry-done");
+            // cross-node: B partial, C first bank, A/B state isolated
+            ResetNodeSaw(nodeB); ResetNodeSaw(nodeC);
+            Vector3 rightB = NodeRight(nodeB);
+            DriveAim(nodeB, nodeB.pos - rightB * 0.02f, nodeB.pos + rightB * 0.02f, 8);
+            DriveAim(nodeC, nodeC.pos - rightC * 0.06f, nodeC.pos + rightC * 0.06f, 24);
+            DriveAim(nodeC, nodeC.pos + rightC * 0.06f, nodeC.pos + rightC * 0.03f, 6);
+            Debug.Log("[MyceliumV5] SAW-CROSS-NODE nodeCStrokes=" + nodeC.sawStrokes +
+                      " expected=1 nodeBStrokes=" + nodeB.sawStrokes + " expected=0" +
+                      " nodeBRescueUsed=" + nodeB.rescueUsed +
+                      " nodeBHasLast=" + nodeB.hasLastBankDir + " expected=false");
+            EndSaw("cross-done");
+            ResetNodeSaw(nodeB); ResetNodeSaw(nodeC);
+            SetTool(1);
+            player.position = nodeA.pos + frontA * 1.5f;
+            player.position = new Vector3(player.position.x, 1.55f, player.position.z);
+            AimAt(nodeA.pos);
+            yield return new WaitForSeconds(0.35f);
             yield return Shot("v5-11-saw-bite-0");
             float sawT = 0f; bool biteShot = false;
             while (nodeA.alive && sawT < 8f)
@@ -4060,7 +4243,9 @@ public partial class MyceliumProto : MonoBehaviour
                     Debug.Log("[MyceliumV5] KERF mid strokes=" + sawStrokes +
                               " kerfVisible=" + (kerfGo != null && kerfGo.activeSelf) +
                               " kerfDepthM=" + (sawProgress * KerfMaxDepth).ToString("F3") +
-                              " kerfWidthM=" + KerfWidth);
+                              " kerfWidthM=" + KerfWidth +
+                              " kerfLenM=" + (0.30f * sawProgress).ToString("F3") +
+                              " kerfAnchorMoveMaxM=" + kerfAnchorMoveMax.ToString("F3"));
                     yield return Shot("v5-12-saw-kerf-mid");
                 }
                 if ((int)(sawT * 60f) % 6 == 0) yield return null;
@@ -4070,7 +4255,8 @@ public partial class MyceliumProto : MonoBehaviour
             Debug.Log("[MyceliumV5] SAW-CUT nodeAlive=" + nodeA.alive + " sawSec=" + sawT.ToString("F2") +
                       " tierNow=" + tier + " milestoneNode=" + milestoneNode);
             Debug.Log("[MyceliumV5] CORD-AUDIT building=0 phase=at-cut activeCordUnits=" +
-                      ActiveCordUnits(0) + " registered=" + cordUnits.FindAll(u => u.building == 0).Count);
+                      ActiveCordUnits(0) + " registered=" + cordUnits.FindAll(u => u.building == 0).Count +
+                      " enumerated=" + cordUnits.FindAll(u => u.building == 0).Count);
             yield return new WaitForSeconds(3.0f);
             Debug.Log("[MyceliumV5] CORD-AUDIT building=0 phase=after-wither activeCordUnits=" +
                       ActiveCordUnits(0) + " expected=0 nodeSacActive=" + nodeA.go.activeSelf);
@@ -4117,6 +4303,11 @@ public partial class MyceliumProto : MonoBehaviour
                       ActiveCordUnits(1) + " expected=0 nodeSacActive=" + buildings[1].node.go.activeSelf +
                       " buildingDone=" + buildings[1].done);
             Debug.Log("[MyceliumV5] HOVER-SCAN hoverPromptDraws=0 (prompt block removed; source scan in notes)");
+            Debug.Log("[MyceliumV5] MEASURE-SUMMARY viewLagMaxDeg=" + viewLagMaxDeg.ToString("F3") +
+                      " scraperErrMaxM=" + scraperErrMax.ToString("F3") +
+                      " sawBladeCentreErrMaxM=" + sawBladeCentreErrMax.ToString("F3") +
+                      " scraperBladePlaneAngMaxDeg=" + bladePlaneAngMax.ToString("F1") +
+                      " sawBladePlaneAngMaxDeg=" + sawBladePlaneAngMax.ToString("F1"));
             player.position = new Vector3(-0.8f, 1.7f, -19.5f);
             yaw = -17f; pitch = -3f; selftestYaw = -17f; selftestPitch = -3f;
             yield return new WaitForSeconds(0.35f);

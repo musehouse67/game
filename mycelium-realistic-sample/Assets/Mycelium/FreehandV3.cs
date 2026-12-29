@@ -65,13 +65,19 @@ public partial class MyceliumProto
     Vector3 lastMoveDir = Vector3.forward;
     float bladeSpeedEma; bool dwellDecayed;
     float lastDebrisAt, lastSawThudAt;
-    int sawStrokes; Node sawStrokeNode;
-    // reciprocation state: dominant tangent axis locked per engagement,
-    // extreme-tracking run detection (see SawTickV3).
+    int sawStrokes; Node sawStrokeNode; // mirror of node.sawStrokes
+    // v5b saw state (id2449-2458): strokes/rescueUsed/lastBankDir
+    // live on the Node (per-node progress). The accumulator below
+    // is the partial run only: discarded on lift/node-switch/tool
+    // switch with a log line, never persisted (no save system).
     Vector3 sawAxisDir = Vector3.right; bool sawAxisLocked;
     Vector2 sawAimStartUV; bool sawAimStartValid;
-    float sawRunOrigin, sawRunExtreme; int sawRunDir; bool sawRunValid;
+    Vector3 accOriginAim, accExtremeAim; bool accValid;
+    float accOriginAxis, accExtremeAxis; int accRunDir;
+    Node engagedNode; bool capBankedThisEngagement;
+    float kerfAnchorMoveMax;
     Vector3 sawBitePoint; Vector3 sawFrontDir = Vector3.forward;
+    Vector3 sawAimWorld;
     float sawBladeOffset; bool sawBittenNow;
     // kerf persists on the node while progress > 0 (visible cut),
     // independent of tool held / input released.
@@ -529,21 +535,45 @@ public partial class MyceliumProto
             neckGo.transform.localScale = new Vector3(0.055f + tier * 0.02f, 0.032f, 0.11f);
     }
 
-    // ---------- saw v5: bite into the sac, reciprocation only ----------
-    // aimWorld = ray-plane point at the node; incidenceDeg = angle
-    // between view direction and the node front normal (0 = head-on).
-    // Returns bitten. Teeth seat SawEmbedDepth INTO the sac surface at
-    // the clamped aim point; the blade follows the player's aim along
-    // the locked stroke axis. Progress banks only on a confirmed
-    // reversal after a run >= SawStrokeMinTravel.
+    // ---------- saw v5b: bite into the sac, alternating strokes ----------
+    // Locked criteria roundtable id2449-2458. Direction judged ONLY
+    // by physical net displacement vector cos vs lastBankDir
+    // (qualified reverse cos <= -0.5+1e-6); signed axis projection
+    // only measures stroke length (abs). Rescue: any non-reverse
+    // candidate may bank once per node, restored only by a
+    // qualified-reverse bank. First = lastBankDir==null.
+    // Candidate triggers: reversal-confirmed run >=0.07m, or
+    // LongRunCap 0.21m same-direction run settling at crossing.
+    // Cap banks at most 1 per continuous engagement (edge sweep
+    // <=1, red three-stage id2440); see predeclaration-v5b.txt
+    // definition-hole note. Net displacement only, never path
+    // length: hold/jitter/circle/view-rotation bank exactly 0.
+    const float SawCosEps = 1e-6f;
+    void SyncSawProgress(Node n)
+    {
+        sawStrokes = n != null ? n.sawStrokes : 0;
+        sawProgress = sawStrokes / (float)SawStrokesToCut;
+    }
+    void DiscardAccumulator(string reason)
+    {
+        if (accValid && engagedNode != null)
+            Debug.Log("[MyceliumV5] SAW-ACC-DISCARD nodeId=" + engagedNode.id +
+                      " reason=" + reason +
+                      " partialAbsProj=" + Mathf.Abs(accExtremeAxis - accOriginAxis).ToString("F3") +
+                      " rescueUsed=" + engagedNode.rescueUsed +
+                      " hasLastBankDir=" + engagedNode.hasLastBankDir);
+        accValid = false; accRunDir = 0;
+    }
     bool SawTickV3(Node n, Vector3 aimWorld, float incidenceDeg, float dt)
     {
-        sawTarget = n;
+        sawTarget = n; sawAimWorld = aimWorld;
         if (sawStrokeNode != n)
         {
-            sawStrokeNode = n; sawStrokes = 0; sawProgress = 0f;
-            sawAxisLocked = false; sawRunValid = false; sawAimStartValid = false;
-            if (kerfNode != n) kerfNode = null;
+            if (engagedNode != null && engagedNode != n)
+                DiscardAccumulator("node_switch");
+            sawStrokeNode = n;
+            kerfNode = n.kerfAnchored ? n : null;
+            SyncSawProgress(n);
         }
         Vector3 front = Quaternion.Euler(0, n.rotY, 0) * Vector3.forward;
         Vector3 right = Quaternion.Euler(0, n.rotY, 0) * Vector3.right;
@@ -555,7 +585,6 @@ public partial class MyceliumProto
                                 (dv / (ry + SawSnapMargin)) * (dv / (ry + SawSnapMargin)));
         bool bitten = rExp <= 1f && incidenceDeg <= SawAngleTolDeg;
         sawBittenNow = bitten;
-        // bite point: aim clamped onto the sac ellipsoid surface
         float r = Mathf.Sqrt((du / rx) * (du / rx) + (dv / ry) * (dv / ry));
         float cu = r > 1f ? du / r : du, cv = r > 1f ? dv / r : dv;
         float rc = Mathf.Min(r, 1f);
@@ -563,10 +592,9 @@ public partial class MyceliumProto
         sawBitePoint = n.pos + right * cu + Vector3.up * cv + front * (surfZ - SawEmbedDepth);
         contactNormal = front; contactEdgeDir = sawAxisDir;
         contactActive = true; contactUntil = Time.time + 0.05f;
-        contactStress01 = sawStrokes / (float)SawStrokesToCut;
+        contactStress01 = n.sawStrokes / (float)SawStrokesToCut;
         if (!bitten)
         {
-            // skate: teeth ride off the sac, shake + thud, zero progress
             contactPoint = Vector3.Lerp(sawBitePoint, aimWorld, 0.55f);
             contactPushDir = front;
             scrapeShake = Mathf.Min(1f, scrapeShake + dt * 2.5f);
@@ -575,88 +603,170 @@ public partial class MyceliumProto
                 lastSawThudAt = v3Clock;
                 Play(clipSlip, 0.45f, 0.6f);
             }
-            sawRunValid = false; sawAxisLocked = false; sawAimStartValid = false;
+            DiscardAccumulator("skate");
+            engagedNode = null; capBankedThisEngagement = false;
+            sawAxisLocked = false; sawAimStartValid = false;
             sawBladeOffset = 0f;
             return false;
         }
-        // lock dominant tangent axis from first real excursion
+        if (engagedNode != n)
+        {
+            engagedNode = n; capBankedThisEngagement = false;
+            sawAxisLocked = false; sawAimStartValid = false; accValid = false;
+        }
         if (!sawAimStartValid) { sawAimStartUV = new Vector2(du, dv); sawAimStartValid = true; }
         if (!sawAxisLocked)
         {
             float eu = Mathf.Abs(du - sawAimStartUV.x), ev = Mathf.Abs(dv - sawAimStartUV.y);
             if (Mathf.Max(eu, ev) >= SawAxisLockTravel)
             {
+                // axis fixed in world/node coords at lock (id2440)
                 sawAxisDir = eu >= ev ? right : Vector3.up;
-                sawAxisLocked = true; sawRunValid = false;
+                sawAxisLocked = true; accValid = false;
             }
         }
         float axisPos = Vector3.Dot(rel, sawAxisDir);
         float biteAxisPos = Vector3.Dot(sawBitePoint - n.pos, sawAxisDir);
         sawBladeOffset = Mathf.Clamp(axisPos - biteAxisPos,
                                      -SawBladeOffsetClamp, SawBladeOffsetClamp);
+        // blade centre vs bite point, counted at tick time so
+        // scripted overshoot cells register (gate = clamp 0.09m)
+        sawBladeCentreErrMax = Mathf.Max(sawBladeCentreErrMax,
+            MeasureContactErr(sawBitePoint + sawAxisDir * sawBladeOffset, sawBitePoint));
         contactPoint = sawBitePoint;
         contactPushDir = sawAxisDir;
         contactEdgeDir = sawAxisDir;
-        if (sawAxisLocked) SawRunTick(n, axisPos);
-        sawProgress = sawStrokes / (float)SawStrokesToCut;
+        if (sawAxisLocked) SawRunTick(n, aimWorld, axisPos);
+        SyncSawProgress(n);
         return true;
     }
-    // Extreme-tracking reciprocation: a run banks one stroke when the
-    // aim reverses by >= hysteresis after travelling >= min travel.
-    // Jitter below hysteresis never flips direction, never accumulates
-    // (no |delta| summation anywhere). Standing still banks nothing.
-    void SawRunTick(Node n, float x)
+    void SawRunTick(Node n, Vector3 aimWorld, float axisPos)
     {
-        if (!sawRunValid)
+        if (!accValid)
         {
-            sawRunOrigin = x; sawRunExtreme = x; sawRunDir = 0; sawRunValid = true;
+            accOriginAim = aimWorld; accExtremeAim = aimWorld;
+            accOriginAxis = axisPos; accExtremeAxis = axisPos;
+            accRunDir = 0; accValid = true;
             return;
         }
-        if (sawRunDir == 0)
+        if (accRunDir == 0)
         {
-            if (Mathf.Abs(x - sawRunOrigin) >= SawReverseHysteresis)
+            if (Mathf.Abs(axisPos - accOriginAxis) >= SawReverseHysteresis)
             {
-                sawRunDir = x > sawRunOrigin ? 1 : -1;
-                sawRunExtreme = x;
+                accRunDir = axisPos > accOriginAxis ? 1 : -1;
+                accExtremeAxis = axisPos; accExtremeAim = aimWorld;
             }
             return;
         }
-        if (sawRunDir > 0) sawRunExtreme = Mathf.Max(sawRunExtreme, x);
-        else sawRunExtreme = Mathf.Min(sawRunExtreme, x);
-        float runLen = Mathf.Abs(sawRunExtreme - sawRunOrigin);
-        float back = Mathf.Abs(x - sawRunExtreme);
-        if (runLen >= SawLongRunCap)
+        if (accRunDir > 0 && axisPos > accExtremeAxis)
+        { accExtremeAxis = axisPos; accExtremeAim = aimWorld; }
+        else if (accRunDir < 0 && axisPos < accExtremeAxis)
+        { accExtremeAxis = axisPos; accExtremeAim = aimWorld; }
+        Vector3 net = accExtremeAim - accOriginAim;
+        float absProj = Mathf.Abs(Vector3.Dot(net, sawAxisDir));
+        float back = Mathf.Abs(axisPos - accExtremeAxis);
+        bool reversing = (accRunDir > 0 && axisPos < accExtremeAxis) ||
+                         (accRunDir < 0 && axisPos > accExtremeAxis);
+        if (absProj >= SawLongRunCap)
         {
-            RegisterSawStroke(n); // one drag = at most 1 stroke per cap
-            sawRunOrigin = sawRunExtreme;
+            EvaluateSawCandidate(n, "cap", net, absProj, SawLongRunCap, aimWorld);
             return;
         }
-        if (back >= SawReverseHysteresis)
+        if (reversing && back >= SawReverseHysteresis)
         {
-            if (runLen >= SawStrokeMinTravel) RegisterSawStroke(n);
-            sawRunOrigin = sawRunExtreme;
-            sawRunDir = -sawRunDir;
-            sawRunExtreme = x;
+            if (absProj >= SawStrokeMinTravel)
+                EvaluateSawCandidate(n, "reversal", net, absProj, SawStrokeMinTravel, aimWorld);
+            else
+            {
+                // sub-threshold run: origin moves to extreme, no bank
+                accOriginAim = accExtremeAim; accOriginAxis = accExtremeAxis;
+                accRunDir = -accRunDir;
+                accExtremeAim = aimWorld; accExtremeAxis = axisPos;
+            }
         }
     }
-    void RegisterSawStroke(Node n)
+    void EvaluateSawCandidate(Node n, string candidate, Vector3 net,
+                              float absProj, float threshold, Vector3 currentAim)
     {
-        if (!n.alive) return;
-        sawStrokes++;
-        sawProgress = sawStrokes / (float)SawStrokesToCut;
-        // kerf anchors where the teeth actually are; depth = progress
-        kerfNode = n; kerfBitePoint = sawBitePoint;
-        kerfAxisDir = sawAxisDir; kerfFrontDir = sawFrontDir;
-        n.sacMat.SetFloat("_Wither", sawProgress * 0.45f); // cut face dies back
+        bool rescueBefore = n.rescueUsed;
+        bool hasLastBefore = n.hasLastBankDir;
+        Vector3 lastBefore = n.lastBankDir;
+        float cos = hasLastBefore && net.sqrMagnitude > 1e-10f
+            ? Vector3.Dot(net.normalized, lastBefore) : float.NaN;
+        string trigger;
+        if (!hasLastBefore) trigger = "first";
+        else if (cos <= -0.5f + SawCosEps) trigger = "qualified-reverse";
+        else if (!n.rescueUsed) trigger = "rescue";
+        else trigger = "reject";
+        // cap bank at most 1 per continuous engagement: a second
+        // same-engagement cap candidate that is not a qualified
+        // reverse rejects WITHOUT consuming rescue (edge<=1).
+        if (candidate == "cap" && capBankedThisEngagement &&
+            trigger != "qualified-reverse")
+            trigger = "reject";
+        string cosTxt = hasLastBefore ? cos.ToString("F6") : "null";
+        string lastBeforeTxt = hasLastBefore ? lastBefore.ToString("F3") : "null";
+        if (trigger == "reject")
+        {
+            Debug.Log("[MyceliumV5] SAW-REJECT nodeId=" + n.id +
+                      " trigger=reject candidate=" + candidate +
+                      " cos=" + cosTxt + " absProj=" + absProj.ToString("F3") +
+                      " threshold=" + threshold.ToString("F3") +
+                      " net=" + net.ToString("F3") + " axis=" + sawAxisDir.ToString("F3") +
+                      " rescueUsedBefore=" + rescueBefore + " rescueUsedAfter=" + n.rescueUsed +
+                      " lastBankDirBefore=" + lastBeforeTxt +
+                      " lastBankDirAfter=" + (n.hasLastBankDir ? n.lastBankDir.ToString("F3") : "null") +
+                      " newOrigin=" + currentAim.ToString("F3") +
+                      " strokes=" + n.sawStrokes);
+            accOriginAim = currentAim; accExtremeAim = currentAim;
+            accOriginAxis = Vector3.Dot(currentAim - n.pos, sawAxisDir);
+            accExtremeAxis = accOriginAxis; accRunDir = 0; accValid = true;
+            return;
+        }
+        // bank
+        n.sawStrokes++;
+        if (trigger == "rescue") n.rescueUsed = true;
+        else if (trigger == "qualified-reverse") n.rescueUsed = false;
+        // first: rescueUsed stays false (id2453)
+        n.lastBankDir = net.normalized; n.hasLastBankDir = true;
+        if (candidate == "cap") capBankedThisEngagement = true;
+        // kerf anchor: first bank anchors, later banks move <=1cm
+        if (!n.kerfAnchored)
+        {
+            n.kerfAnchor = sawBitePoint; n.kerfAnchored = true;
+        }
+        else
+        {
+            Vector3 mv = sawBitePoint - n.kerfAnchor;
+            if (mv.magnitude > 0.01f) mv = mv.normalized * 0.01f;
+            kerfAnchorMoveMax = Mathf.Max(kerfAnchorMoveMax, mv.magnitude);
+            n.kerfAnchor += mv;
+        }
+        n.kerfAxis = sawAxisDir; n.kerfFront = sawFrontDir;
+        kerfNode = n;
+        SyncSawProgress(n);
+        n.sacMat.SetFloat("_Wither", sawProgress * 0.45f);
         Play(clipSaw, 0.85f, 0.9f + sawProgress * 0.3f);
         Burst(sawBitePoint, 8, new Color(0.78f, 0.68f, 0.92f, 0.95f), 1.15f);
         scrapeShake = 0.7f;
-        Debug.Log("[MyceliumV5] SAW-STROKE stroke=" + sawStrokes + "/" + SawStrokesToCut +
+        Debug.Log("[MyceliumV5] SAW-BANK nodeId=" + n.id +
+                  " trigger=" + trigger + " candidate=" + candidate +
+                  " cos=" + cosTxt + " absProj=" + absProj.ToString("F3") +
+                  " threshold=" + threshold.ToString("F3") +
+                  " net=" + net.ToString("F3") + " axis=" + sawAxisDir.ToString("F3") +
+                  " rescueUsedBefore=" + rescueBefore + " rescueUsedAfter=" + n.rescueUsed +
+                  " lastBankDirBefore=" + lastBeforeTxt +
+                  " lastBankDirAfter=" + n.lastBankDir.ToString("F3") +
+                  " newOrigin=" + currentAim.ToString("F3") +
+                  " stroke=" + n.sawStrokes + "/" + SawStrokesToCut +
                   " cutDepthFrac=" + sawProgress.ToString("F3") +
-                  " kerfDepthM=" + (sawProgress * KerfMaxDepth).ToString("F3") + " bitten=true");
-        if (sawStrokes >= SawStrokesToCut)
+                  " kerfDepthM=" + (sawProgress * KerfMaxDepth).ToString("F3") +
+                  " kerfLenM=" + (0.30f * sawProgress).ToString("F3") + " bitten=true");
+        accOriginAim = currentAim; accExtremeAim = currentAim;
+        accOriginAxis = Vector3.Dot(currentAim - n.pos, sawAxisDir);
+        accExtremeAxis = accOriginAxis; accRunDir = 0; accValid = true;
+        if (n.sawStrokes >= SawStrokesToCut)
         {
-            sawStrokes = 0; sawProgress = 0f; sawRunValid = false; sawAxisLocked = false;
             kerfNode = null;
             CutNode(n);
             if (!milestoneNode)
@@ -665,16 +775,24 @@ public partial class MyceliumProto
                 Debug.Log("[MyceliumV3] MILESTONE first-node-cut building=" + n.building);
                 OnMilestone("node");
             }
-            sawTarget = null; sawStrokeNode = null;
+            sawTarget = null; sawStrokeNode = null; engagedNode = null;
+            accValid = false; sawAxisLocked = false;
+            sawStrokes = 0; sawProgress = 0f;
         }
     }
     void EndSaw(string reason)
     {
-        if (sawTarget == null) return;
-        sawTarget = null; sawRunValid = false; sawAxisLocked = false;
-        sawAimStartValid = false; sawBittenNow = false; sawBladeOffset = 0f;
+        if (sawTarget == null && engagedNode == null) return;
+        DiscardAccumulator(reason == "input-released" ? "lift" : reason);
+        sawTarget = null; engagedNode = null;
+        capBankedThisEngagement = false;
+        sawAxisLocked = false; sawAimStartValid = false;
+        sawBittenNow = false; sawBladeOffset = 0f;
         contactActive = false; contactUntil = 0f;
-        Debug.Log("[MyceliumV5] SAW-END reason=" + reason + " strokesKept=" + sawStrokes);
+        Debug.Log("[MyceliumV5] SAW-END reason=" + reason +
+                  " strokesKept=" + (sawStrokeNode != null ? sawStrokeNode.sawStrokes : 0) +
+                  " rescueUsed=" + (sawStrokeNode != null && sawStrokeNode.rescueUsed) +
+                  " hasLastBankDir=" + (sawStrokeNode != null && sawStrokeNode.hasLastBankDir));
     }
     // NOT sunny lush). One draw call per chunk.
     void BuildGrassDensity()

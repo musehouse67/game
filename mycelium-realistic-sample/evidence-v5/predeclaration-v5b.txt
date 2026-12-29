@@ -1,0 +1,110 @@
+# 菌毯小鎮 v5b repair predeclaration (written BEFORE evidence run)
+# Basis: roundtable id2428-2459 locked criteria; pingu approval
+# 2026-12-29 11:46 (repair/selftest/packaging). Inconclusive cells
+# stay inconclusive until Piggy/red/fat dog review; no pass claimed.
+# No save system exists in this build (no PlayerPrefs/persistence):
+# save/load QA cell = N/A, not pass. rescueUsed/lastBankDir are
+# per-node in-memory progress; R reset rebuilds scene fresh.
+
+## Saw stroke qualification (id2449-2458)
+# Candidate triggers (definition hole posted to roundtable, see
+# docs/mycelium/v5b-repair-notes-2026-12-29.md): literal
+# cross-0.07m settlement + any-non-reverse rescue would bank
+# first+rescue=2 in ONE edge-to-edge sweep, violating edge<=1
+# (id2428/2430/2433) and red three-stage distribution (id2440).
+# Adopted coherent model, pending partner review:
+#  candidate A reversal-confirmed: net displacement abs axis
+#    projection >= 0.07m and reversal >= 0.025m hysteresis;
+#  candidate B LongRunCap: same-direction run reaches 0.21m
+#    without reversal, settles at crossing.
+#  Both then need qualification AND: first (lastBankDir==null)
+#    OR qualified reverse cos <= -0.5+1e-6 (net vector vs
+#    lastBankDir) OR rescue (any non-reverse, once per node,
+#    restored only by qualified-reverse bank).
+#  Cap bank at most 1 per continuous engagement: further
+#    same-engagement cap candidates reject, accumulator origin
+#    resets to current bite point, rescue NOT consumed.
+#  Direction judged ONLY by physical net displacement vector cos;
+#    signed projection only measures stroke length (abs).
+#  Net displacement only, never path length: jitter/circle/view
+#    rotation without translation banks 0.
+#  rescueUsed/lastBankDir/strokes bound to single node progress;
+#    release/lift/tool-switch/timeout/leave never reset them.
+#  Accumulator (partial run) discarded on node switch
+#    (log node_switch), lift/release (log lift), tool switch;
+#    not persisted (no save system, N/A cell).
+#  First failed (axis projection < 0.07, lift): lastBankDir stays
+#    null, next candidate still trigger=first, rescue untouched.
+#  Reject: origin=current bite point, carry=0, lastBankDir and
+#    rescueUsed unchanged, log reject with new origin coords.
+#  Bank: origin=current bite point, carry=0 (no overshoot carry),
+#    lastBankDir=net unit vector; rescue bank sets rescueUsed=true;
+#    qualified-reverse bank restores rescueUsed=false; first bank
+#    leaves rescueUsed=false.
+#  Log every bank/reject: nodeId, trigger
+#    (first/qualified-reverse/rescue/reject), candidate
+#    (reversal/cap), cos (null/N/A for first), absProj, threshold,
+#    net vector, axis vector, rescueUsed before/after,
+#    lastBankDir before/after (null/N/A before first), origin.
+# Expected selftest cells:
+#  edge-to-edge sweep fresh = 1; +lift same sweep = rescue (2
+#    total); third same = 0; qualified reverse then same allowed.
+#  sweep+0.03m micro-reverse = 1 total.
+#  hold 2s = 0; jitter +-1cm 8Hz = 0; circle path = 0;
+#    view-rotate only = 0.
+#  angles 90/100/119 rescueUsed=true -> bank 0, rescue unchanged;
+#    rescueUsed=false -> rescue bank 1, rescueUsed=true.
+#    120 -> qualified-reverse bank 1, rescueUsed restored false.
+#    Same vector construction, only angle changes; eps=1e-6.
+#  cos-pass/axis-fail -> bank 0 at lift, rescue untouched.
+#  axis-pass/cos-fail rescueUsed=true -> reject bank 0.
+#  cross-node: B first trigger=first, A state unchanged;
+#    A partial -> B -> back to A: A accumulator from 0.
+#  reciprocate +-8cm cuts in 6 strokes; kerf anchor move per
+#    bank <= 0.01m; kerf length = 0.30m * progress.
+
+## Measurement redefinitions + seeded fault (id2428/2430/2433/2439)
+# viewLag: pure view sweep, devTarget constant; measured =
+#   tool-vs-camera relative rotation deviation change.
+#   Gate <=0.5deg at 180deg/s idle sweep. Seeded fault 5deg
+#   rotation perturbation must move measurement by ~5deg
+#   (declared interval 4-6deg), else inconclusive.
+# contactErr split, never mixed:
+#   scraperErr = blade edge origin (cPos) vs aim contact point,
+#     gate <=0.02m. Seeded fault +0.04m cPos offset must move
+#     measurement same direction, delta in [0.02,0.06]m.
+#   sawBladeCentreErr = blade centre (bite+axis*bladeOffset)
+#     vs bite point = abs(bladeOffset), clamp gate <=0.09m.
+#     NOT judged against 0.02m.
+# bladePlaneAng: actual tool rotation blade normal vs surface
+#   normal, both tools (scraper local +Y, saw local +X);
+#   gate <=35deg while contact active. Seeded fault 40deg
+#   rotation must move measurement delta in [30,50]deg.
+
+## Pop fixes (id2428/2433)
+# Cord wither: material swap + fuzz off move to k>=0 per unit
+#   (segmented wave visible), shrink scale factor 1-k to 0
+#   (no 12% end jump), then inactive. Cord audit still 78->0
+#   per building, enumerated == registered.
+# Kerf: length 0.30m*progress (grows per banked stroke, first
+#   stroke 0.05m not full 0.30m), anchor moves <=0.01m per bank
+#   (no横跳), depth progress*0.34m unchanged.
+# Node switch: per-node strokes/rescue/lastBankDir persist;
+#   sac _Wither visual follows that node's own progress.
+
+## Adsorption boundary (id2428/2432)
+# Ellipse expansion (rx+0.12, ry+0.12): axial silhouette+0.12m
+#   bites, +0.13m rejects. Diagonal judged by ellipse, not
+#   uniform 0.12m. Incidence <=55deg unchanged.
+
+## Tutorial / hover
+# Opening tutorial overlay captured in selftest (started=false
+#   frame) as v5-00-tutorial-overlay. Hover/prompt explanatory
+#   text draws = 0; source scan prompt strings = 0.
+
+## Regression anchors
+# sunkPatches=0/54 sunkNodes=0/3; cancel depthDelta=0;
+# R + second R stateHashEqualsInitial=True; tier widths 30/42/56;
+# cord residue after wither = 0 both paths.
+# Unverified: Windows device open, RTX 4060 FPS, sound sync,
+# real-mouse saw feel, partner QA/curve review (inconclusive).
