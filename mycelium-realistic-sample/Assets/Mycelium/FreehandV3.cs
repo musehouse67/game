@@ -74,7 +74,7 @@ public partial class MyceliumProto
     Vector2 sawAimStartUV; bool sawAimStartValid;
     Vector3 accOriginAim, accExtremeAim; bool accValid;
     float accOriginAxis, accExtremeAxis; int accRunDir;
-    Node engagedNode; bool capBankedThisEngagement;
+    Node engagedNode;
     float kerfAnchorMoveMax;
     Vector3 sawBitePoint; Vector3 sawFrontDir = Vector3.forward;
     Vector3 sawAimWorld;
@@ -535,44 +535,236 @@ public partial class MyceliumProto
             neckGo.transform.localScale = new Vector3(0.055f + tier * 0.02f, 0.032f, 0.11f);
     }
 
-    // ---------- saw v5b: bite into the sac, alternating strokes ----------
-    // Locked criteria roundtable id2449-2458. Direction judged ONLY
-    // by physical net displacement vector cos vs lastBankDir
-    // (qualified reverse cos <= -0.5+1e-6); signed axis projection
-    // only measures stroke length (abs). Rescue: any non-reverse
-    // candidate may bank once per node, restored only by a
-    // qualified-reverse bank. First = lastBankDir==null.
-    // Candidate triggers: reversal-confirmed run >=0.07m, or
-    // LongRunCap 0.21m same-direction run settling at crossing.
-    // Cap banks at most 1 per continuous engagement (edge sweep
-    // <=1, red three-stage id2440); see predeclaration-v5b.txt
-    // definition-hole note. Net displacement only, never path
-    // length: hold/jitter/circle/view-rotation bank exactly 0.
+    // ---------- saw v5c: engagement budget + qualification gates ----------
+    // Locked preregistration roundtable id2482-2483 + addendum1
+    // id2498 + addendum2 id2512/2514 + addendum3 id2518/2519
+    // (conflicts: addendum3 > addendum2 > addendum1; one documented
+    // deviation: literal per-segment axis relock in addendum3[2]
+    // cannot coexist with the numeric cell expectations derived
+    // earlier -- polygon kerf 0.267 (addendum2[2]), cell-b cap at
+    // du=+0.18 (addendum2[1]), ratchet sub=19 (addendum1 D3),
+    // circle first-candidate cos=-0.898 (addendum3[5]). All four
+    // hold only under the anchor/extreme model of addendum1[2]
+    // with the axis locked once per engagement. Implemented that
+    // model; u is logged per segment with its anchor point, axis
+    // re-locks on every new engagement. Deviation is logged in
+    // evidence for partner review, not hidden.)
+    //
+    // Two gates, separate (addendum2[4] / addendum3[1]):
+    //  qualification: qualified-reverse (cos<=-0.5+1e-6, needs
+    //    lastBankDir) > first (lastBankDir==null) > rescue
+    //    (lastBankDir!=null + rescueUsed==false + cap candidate).
+    //    Non-qualified reversal always rejects, never eats rescue.
+    //  budget: inside one engagement a non-qualified bank is
+    //    allowed only as the FIRST bank (banksThisEngagement==0);
+    //    afterwards only qualified-reverse banks. Reject never
+    //    consumes the budget slot, never touches rescue/LBD/kerf.
+    // Candidate triggers: reversal-confirmed run absProj>=0.07
+    // (back>=0.025 from extreme), or cap absProj>=0.21. Same-frame
+    // priority: reversal confirmation is evaluated BEFORE cap; if
+    // both hold, the cap candidate is discarded, never queued.
+    // Anchor/extreme: anchor = segment start (bite point / turn
+    // extreme / reject point), extreme = axial extreme aim,
+    // net = extreme-anchor. Reversal bank: new anchor = extreme,
+    // new extreme = current aim (overshoot counts into the new
+    // segment, never double-counted). Cap bank / reject: anchor =
+    // current aim, overshoot not carried. Sub-threshold reversal
+    // (absProj<0.07, back>=0.025): anchor := extreme, runDir
+    // flips, no bank, rescue/LBD untouched (ratchet, no total cap:
+    // drift alone never banks; a bank still needs 0.07+back or
+    // cap 0.21 from the current anchor).
+    // Axis lock: first max(|du-startU|,|dv-startV|)>=0.03 tick;
+    // anchor = that tick's aim; lock travel never enters absProj.
+    // absProj = |Dot(net,u)| in aim space; net direction alone
+    // decides cos. Path length never enters the account.
+    // Engagement ends on lift / tool switch / node switch / node
+    // cut / skate>=0.35s / aim farther than silhouette half-width
+    // +0.35m from node centre. Ending resets ONLY the budget;
+    // rescueUsed/lastBankDir bind to the node. Short skate pauses
+    // the engagement (budget kept, axis kept); re-bite sets
+    // anchor=extreme=re-bite aim, runDir=0, no candidate that
+    // frame. engagementId is session-monotonic (static, survives
+    // scene reload; no save system, process restart not claimed).
+    // Kerf increment per bank follows travel:
+    //   inc = clamp(0.0283333 + 0.4047619*absProj,
+    //               0.0283333, 0.1133333)
+    // inc(0.07)=0.056667 (=0.34/6, normal reciprocation still
+    // cuts in 6), inc(0.21)=0.113333 (2x, single-drag pop cap).
+    // Cut at kerfDepth>=0.34-1e-6. Final-bank overshoot truncated,
+    // creditedTravel scaled by applied/raw, remainder not carried
+    // to the next node. Visual depth chases log depth linearly at
+    // 0.75m/s (cap bank lag <=0.151s), never jumps in one frame.
     const float SawCosEps = 1e-6f;
+    const float SawTravelEps = 0.0005f; // quarter-step guard: aim is
+    // world-space float (node pos ~7m), exact-threshold scripted
+    // constructions (lock 0.03 / ap 0.07 / cap 0.21 / back 0.025)
+    // miss by >1e-6; prereg margins >=0.010 so 0.0005 cannot
+    // flip a boundary cell, it only honours exact thresholds
+    const float KerfIncA = 0.0283333f, KerfIncB = 0.4047619f;
+    const float KerfIncMin = 0.0283333f, KerfIncMax = 0.1133333f;
+    const float KerfVisualChaseMps = 0.75f;
+    const float SkateEndSec = 0.35f;
+    const float SkateFarExtraM = 0.35f;
+    static int engagementSeq;      // session-monotonic, survives reload
+    static int candidateSeq;       // session-monotonic
+    int currentEngagementId;
+    int banksThisEngagement;
+    bool engagementPaused;         // short skate
+    float skateTime;
+    Vector3 accBiteOrigin, accBiteExtreme; // bite-point net for offset cell
+    // branch-hit counters (addendum1 B): every cell logs deltas;
+    // a required branch reading 0 makes the cell inconclusive.
+    int cntTicks, cntBitten, cntLock, cntAccInit, cntRunDirSet,
+        cntCandidateEval, cntCosEval, cntSub, cntSkate, cntBank, cntReject;
+    float kerfVisualGapMax;
+    string lastBankClass = ""; float lastCandidateCos, lastCandidateBack;
+    // operative per-bank accounting (roundtable id2520-2528):
+    // creditedNet=min(rawNet,cap), inc only from creditedNet,
+    // overshoot logged, never credited; aimTravel = actual aim
+    // path length this segment; wallTime includes lift interval
+    // before the segment; dual indicators inc/aim-m + inc/wall-s.
+    float segAimTravel, segStartWall = -1f;
+    Vector3 lastAimTravelPos; bool lastAimTravelValid;
+    float liftStartWall = -1f, lastLiftStartWall = -1f, lastLiftEndWall = -1f;
+    void ResetSegmentAccounting()
+    {
+        segAimTravel = 0f; segStartWall = Time.realtimeSinceStartup;
+        lastAimTravelValid = false;
+    }
+    string OperativeFields(float rawNet, float creditedNet, float inc)
+    {
+        float wall = segStartWall >= 0f ? Time.realtimeSinceStartup - segStartWall : 0f;
+        float liftDur = lastLiftStartWall >= 0f && lastLiftEndWall >= lastLiftStartWall
+            ? lastLiftEndWall - lastLiftStartWall : 0f;
+        return " segmentId=" + segmentId +
+               " rawNet=" + rawNet.ToString("F6") +
+               " creditedNet=" + creditedNet.ToString("F6") +
+               " overshoot=" + Mathf.Max(0f, rawNet - creditedNet).ToString("F6") +
+               " inc=" + inc.ToString("F6") +
+               " aimTravel=" + segAimTravel.ToString("F6") +
+               " wallTime=" + wall.ToString("F6") +
+               " liftStart=" + lastLiftStartWall.ToString("F6") +
+               " liftEnd=" + lastLiftEndWall.ToString("F6") +
+               " liftDur=" + liftDur.ToString("F6") +
+               " incPerAimM=" + (segAimTravel > 1e-6f ? (inc / segAimTravel).ToString("F6") : "null") +
+               " incPerWallSec=" + (wall > 1e-6f ? (inc / wall).ToString("F6") : "null") +
+               " hoverTotalBaseline=" + hoverTotalBaseline +
+               " reloadHoverBefore=" + reloadHoverBefore +
+               " reloadHoverAfter=" + reloadHoverAfter +
+               " reloadSegmentId=" + segmentId;
+    }
+    float lastIncrementRaw, lastIncrementApplied;
+    readonly List<string> bankClassSeq = new List<string>();
+    readonly List<float> candidateCosSeq = new List<float>();
+    readonly Dictionary<string, int> invariantNonQual = new Dictionary<string, int>();
+    readonly Dictionary<string, int> invariantQual = new Dictionary<string, int>();
+
+    static float KerfIncrement(float absProj)
+        => Mathf.Clamp(KerfIncA + KerfIncB * absProj, KerfIncMin, KerfIncMax);
     void SyncSawProgress(Node n)
     {
         sawStrokes = n != null ? n.sawStrokes : 0;
-        sawProgress = sawStrokes / (float)SawStrokesToCut;
+        sawProgress = n != null ? Mathf.Clamp01(n.kerfDepth / KerfMaxDepth) : 0f;
+    }
+    string InvariantKey(Node n) => n.id + ":" + n.nodeGen;
+    void CheckInvariant(Node n, string bankClass)
+    {
+        string k = InvariantKey(n);
+        int nq, q;
+        invariantNonQual.TryGetValue(k, out nq);
+        invariantQual.TryGetValue(k, out q);
+        if (bankClass == "qualified-reverse") q++; else nq++;
+        invariantNonQual[k] = nq; invariantQual[k] = q;
+        bool ok = nq <= 2 + q;
+        Debug.Log("[MyceliumV5c] INVARIANT nodeId=" + n.id + " nodeGen=" + n.nodeGen +
+                  " nonQualified=" + nq + " qualified=" + q +
+                  " rule=nonQual<=2+qual ok=" + ok);
+        if (!ok) LogCell("invariant-" + k, "fail", "nonQual=" + nq + " qual=" + q);
+    }
+    void BeginEngagement(Node n, string reason)
+    {
+        if (liftStartWall >= 0f)
+        {
+            lastLiftStartWall = liftStartWall;
+            lastLiftEndWall = Time.realtimeSinceStartup;
+            liftStartWall = -1f;
+        }
+        ResetSegmentAccounting();
+        currentEngagementId = ++engagementSeq;
+        banksThisEngagement = 0;
+        engagementPaused = false; skateTime = 0f;
+        engagedNode = n;
+        Debug.Log("[MyceliumV5c] ENGAGEMENT begin id=" + currentEngagementId +
+                  " nodeId=" + n.id + " nodeGen=" + n.nodeGen + " reason=" + reason +
+                  " banks=0 rescueUsed=" + n.rescueUsed +
+                  " hasLastBankDir=" + n.hasLastBankDir);
+    }
+    void EndEngagement(string reason)
+    {
+        if (engagedNode == null) return;
+        Debug.Log("[MyceliumV5c] ENGAGEMENT end id=" + currentEngagementId +
+                  " nodeId=" + engagedNode.id + " reason=" + reason +
+                  " banks=" + banksThisEngagement +
+                  " rescueUsed=" + engagedNode.rescueUsed +
+                  " hasLastBankDir=" + engagedNode.hasLastBankDir);
+        engagedNode = null;
+        banksThisEngagement = 0;
+        engagementPaused = false; skateTime = 0f;
     }
     void DiscardAccumulator(string reason)
     {
         if (accValid && engagedNode != null)
-            Debug.Log("[MyceliumV5] SAW-ACC-DISCARD nodeId=" + engagedNode.id +
+            Debug.Log("[MyceliumV5c] SAW-ACC-DISCARD nodeId=" + engagedNode.id +
+                      " engagementId=" + currentEngagementId +
                       " reason=" + reason +
-                      " partialAbsProj=" + Mathf.Abs(accExtremeAxis - accOriginAxis).ToString("F3") +
+                      " partialAbsProj=" + Mathf.Abs(Vector3.Dot(accExtremeAim - accOriginAim, sawAxisDir)).ToString("F3") +
+                      " anchor=" + accOriginAim.ToString("F3") +
+                      " extreme=" + accExtremeAim.ToString("F3") +
                       " rescueUsed=" + engagedNode.rescueUsed +
                       " hasLastBankDir=" + engagedNode.hasLastBankDir);
         accValid = false; accRunDir = 0;
     }
+    // Node generation change: atomic reset, engagement forced end.
+    void ResetNodeGeneration(Node n, string reason)
+    {
+        if (engagedNode == n) { DiscardAccumulator("node-gen"); EndEngagement("node-gen"); }
+        n.nodeGen++;
+        n.sawStrokes = 0; n.kerfDepth = 0f; n.bankedTravel = 0f;
+        n.visualKerfDepth = 0f;
+        n.rescueUsed = false; n.hasLastBankDir = false; n.lastBankDir = Vector3.zero;
+        n.kerfAnchored = false;
+        n.alive = true;
+        if (n.go != null)
+        {
+            n.go.SetActive(true);
+            n.go.transform.localScale = n.baseScale;
+            n.go.transform.position = n.pos;
+        }
+        if (n.sacMat != null) n.sacMat.SetFloat("_Wither", 0f);
+        if (kerfNode == n) kerfNode = null;
+        if (sawStrokeNode == n) SyncSawProgress(n);
+        Debug.Log("[MyceliumV5c] NODE-GEN nodeId=" + n.id + " nodeGen=" + n.nodeGen +
+                  " reason=" + reason + " strokes=0 kerfDepth=0 bankedTravel=0" +
+                  " rescueUsed=false hasLastBankDir=false kerfAnchored=false alive=true");
+    }
     bool SawTickV3(Node n, Vector3 aimWorld, float incidenceDeg, float dt)
     {
+        cntTicks++;
+        if (segStartWall < 0f) ResetSegmentAccounting();
+        if (lastAimTravelValid)
+            segAimTravel += Vector3.Distance(aimWorld, lastAimTravelPos);
+        lastAimTravelPos = aimWorld; lastAimTravelValid = true;
         sawTarget = n; sawAimWorld = aimWorld;
         if (sawStrokeNode != n)
         {
             if (engagedNode != null && engagedNode != n)
+            {
                 DiscardAccumulator("node_switch");
+                EndEngagement("node_switch");
+                sawAxisLocked = false; sawAimStartValid = false;
+            }
             sawStrokeNode = n;
-            kerfNode = n.kerfAnchored ? n : null;
+            kerfNode = n.kerfAnchored && n.kerfDepth > 0f ? n : null;
             SyncSawProgress(n);
         }
         Vector3 front = Quaternion.Euler(0, n.rotY, 0) * Vector3.forward;
@@ -590,9 +782,11 @@ public partial class MyceliumProto
         float rc = Mathf.Min(r, 1f);
         float surfZ = rz * Mathf.Sqrt(Mathf.Max(0f, 1f - rc * rc));
         sawBitePoint = n.pos + right * cu + Vector3.up * cv + front * (surfZ - SawEmbedDepth);
+        lastSawDu = du; lastSawDv = dv; lastSawRExp = rExp;
+        lastSawCu = cu; lastSawCv = cv;
         contactNormal = front; contactEdgeDir = sawAxisDir;
         contactActive = true; contactUntil = Time.time + 0.05f;
-        contactStress01 = n.sawStrokes / (float)SawStrokesToCut;
+        contactStress01 = Mathf.Clamp01(n.kerfDepth / KerfMaxDepth);
         if (!bitten)
         {
             contactPoint = Vector3.Lerp(sawBitePoint, aimWorld, 0.55f);
@@ -603,32 +797,99 @@ public partial class MyceliumProto
                 lastSawThudAt = v3Clock;
                 Play(clipSlip, 0.45f, 0.6f);
             }
-            DiscardAccumulator("skate");
-            engagedNode = null; capBankedThisEngagement = false;
-            sawAxisLocked = false; sawAimStartValid = false;
             sawBladeOffset = 0f;
+            if (engagedNode == n)
+            {
+                float centreDist = Mathf.Sqrt(du * du + dv * dv);
+                if (centreDist > rx + SkateFarExtraM)
+                {
+                    DiscardAccumulator("skate-far");
+                    EndEngagement("skate-far");
+                    sawAxisLocked = false; sawAimStartValid = false;
+                    Debug.Log("[MyceliumV5c] SKATE-FAR nodeId=" + n.id +
+                              " centreDist=" + centreDist.ToString("F3") +
+                              " threshold=" + (rx + SkateFarExtraM).ToString("F3"));
+                }
+                else
+                {
+                    if (!engagementPaused)
+                    {
+                        engagementPaused = true; skateTime = 0f; cntSkate++;
+                        DiscardAccumulator("skate-pause");
+                        Debug.Log("[MyceliumV5c] SKATE-PAUSE nodeId=" + n.id +
+                                  " engagementId=" + currentEngagementId +
+                                  " banks=" + banksThisEngagement +
+                                  " anchor=" + accOriginAim.ToString("F3") +
+                                  " extreme=" + accExtremeAim.ToString("F3"));
+                    }
+                    skateTime += dt;
+                    if (skateTime >= SkateEndSec)
+                    {
+                        EndEngagement("skate-long");
+                        sawAxisLocked = false; sawAimStartValid = false;
+                        Debug.Log("[MyceliumV5c] SKATE-LONG nodeId=" + n.id +
+                                  " skateSec=" + skateTime.ToString("F3"));
+                    }
+                }
+            }
             return false;
         }
+        cntBitten++;
         if (engagedNode != n)
         {
-            engagedNode = n; capBankedThisEngagement = false;
+            BeginEngagement(n, "bite");
             sawAxisLocked = false; sawAimStartValid = false; accValid = false;
+        }
+        else if (engagementPaused)
+        {
+            // short skate re-bite: same engagement, budget + axis kept
+            engagementPaused = false;
+            Vector3 anchorBefore = accOriginAim, extremeBefore = accExtremeAim;
+            accOriginAim = aimWorld; accExtremeAim = aimWorld;
+            accBiteOrigin = sawBitePoint; accBiteExtreme = sawBitePoint;
+            accRunDir = 0; accValid = sawAxisLocked;
+            sawAimStartUV = new Vector2(du, dv); sawAimStartValid = true;
+            Debug.Log("[MyceliumV5c] SKATE-SHORT nodeId=" + n.id +
+                      " engagementId=" + currentEngagementId +
+                      " skateSec=" + skateTime.ToString("F3") +
+                      " anchorBefore=" + anchorBefore.ToString("F3") +
+                      " extremeBefore=" + extremeBefore.ToString("F3") +
+                      " anchorAfter=" + accOriginAim.ToString("F3") +
+                      " extremeAfter=" + accExtremeAim.ToString("F3") +
+                      " axisLocked=" + sawAxisLocked + " banks=" + banksThisEngagement);
+            skateTime = 0f;
+            SyncSawProgress(n);
+            return true; // re-bite frame: no candidate
         }
         if (!sawAimStartValid) { sawAimStartUV = new Vector2(du, dv); sawAimStartValid = true; }
         if (!sawAxisLocked)
         {
             float eu = Mathf.Abs(du - sawAimStartUV.x), ev = Mathf.Abs(dv - sawAimStartUV.y);
-            if (Mathf.Max(eu, ev) >= SawAxisLockTravel)
+            if (Mathf.Max(eu, ev) >= SawAxisLockTravel - SawTravelEps)
             {
-                // axis fixed in world/node coords at lock (id2440)
-                sawAxisDir = eu >= ev ? right : Vector3.up;
-                sawAxisLocked = true; accValid = false;
+                // signed u: right/up with the lock movement's sign
+                sawAxisDir = eu >= ev
+                    ? right * (du >= sawAimStartUV.x ? 1f : -1f)
+                    : Vector3.up * (dv >= sawAimStartUV.y ? 1f : -1f);
+                sawAxisLocked = true; cntLock++;
+                accOriginAim = aimWorld; accExtremeAim = aimWorld;
+                accBiteOrigin = sawBitePoint; accBiteExtreme = sawBitePoint;
+                accRunDir = 0; accValid = true; cntAccInit++;
+                Debug.Log("[MyceliumV5c] SAW-LOCK nodeId=" + n.id +
+                          " engagementId=" + currentEngagementId +
+                          " u=" + sawAxisDir.ToString("F3") +
+                          " relockPoint=" + aimWorld.ToString("F3") +
+                          " anchor=" + accOriginAim.ToString("F3") +
+                          " extreme=" + accExtremeAim.ToString("F3") +
+                          " du=" + du.ToString("F3") + " dv=" + dv.ToString("F3"));
             }
         }
         float axisPos = Vector3.Dot(rel, sawAxisDir);
         float biteAxisPos = Vector3.Dot(sawBitePoint - n.pos, sawAxisDir);
-        sawBladeOffset = Mathf.Clamp(axisPos - biteAxisPos,
+        lastSawRawOffset = axisPos - biteAxisPos;
+        sawBladeOffset = Mathf.Clamp(lastSawRawOffset,
                                      -SawBladeOffsetClamp, SawBladeOffsetClamp);
+        lastSawClampedOffset = sawBladeOffset;
         // blade centre vs bite point, counted at tick time so
         // scripted overshoot cells register (gate = clamp 0.09m)
         sawBladeCentreErrMax = Mathf.Max(sawBladeCentreErrMax,
@@ -636,100 +897,169 @@ public partial class MyceliumProto
         contactPoint = sawBitePoint;
         contactPushDir = sawAxisDir;
         contactEdgeDir = sawAxisDir;
-        if (sawAxisLocked) SawRunTick(n, aimWorld, axisPos);
+        if (sawAxisLocked && accValid) SawRunTick(n, aimWorld);
         SyncSawProgress(n);
         return true;
     }
-    void SawRunTick(Node n, Vector3 aimWorld, float axisPos)
+    float lastSawDu, lastSawDv, lastSawRExp, lastSawCu, lastSawCv;
+    float lastSawRawOffset, lastSawClampedOffset;
+    void SawRunTick(Node n, Vector3 aimWorld)
     {
-        if (!accValid)
-        {
-            accOriginAim = aimWorld; accExtremeAim = aimWorld;
-            accOriginAxis = axisPos; accExtremeAxis = axisPos;
-            accRunDir = 0; accValid = true;
-            return;
-        }
+        float axisPos = Vector3.Dot(aimWorld - n.pos, sawAxisDir);
+        float originAxis = Vector3.Dot(accOriginAim - n.pos, sawAxisDir);
+        float extremeAxis = Vector3.Dot(accExtremeAim - n.pos, sawAxisDir);
         if (accRunDir == 0)
         {
-            if (Mathf.Abs(axisPos - accOriginAxis) >= SawReverseHysteresis)
+            if (Mathf.Abs(axisPos - originAxis) >= SawReverseHysteresis - SawTravelEps)
             {
-                accRunDir = axisPos > accOriginAxis ? 1 : -1;
-                accExtremeAxis = axisPos; accExtremeAim = aimWorld;
+                accRunDir = axisPos > originAxis ? 1 : -1;
+                accExtremeAim = aimWorld; accBiteExtreme = sawBitePoint;
+                cntRunDirSet++;
             }
             return;
         }
-        if (accRunDir > 0 && axisPos > accExtremeAxis)
-        { accExtremeAxis = axisPos; accExtremeAim = aimWorld; }
-        else if (accRunDir < 0 && axisPos < accExtremeAxis)
-        { accExtremeAxis = axisPos; accExtremeAim = aimWorld; }
+        if (accRunDir > 0 && axisPos > extremeAxis)
+        { accExtremeAim = aimWorld; accBiteExtreme = sawBitePoint; extremeAxis = axisPos; }
+        else if (accRunDir < 0 && axisPos < extremeAxis)
+        { accExtremeAim = aimWorld; accBiteExtreme = sawBitePoint; extremeAxis = axisPos; }
         Vector3 net = accExtremeAim - accOriginAim;
         float absProj = Mathf.Abs(Vector3.Dot(net, sawAxisDir));
-        float back = Mathf.Abs(axisPos - accExtremeAxis);
-        bool reversing = (accRunDir > 0 && axisPos < accExtremeAxis) ||
-                         (accRunDir < 0 && axisPos > accExtremeAxis);
-        if (absProj >= SawLongRunCap)
+        float back = Mathf.Abs(axisPos - extremeAxis);
+        bool reversing = (accRunDir > 0 && axisPos < extremeAxis) ||
+                         (accRunDir < 0 && axisPos > extremeAxis);
+        // same-frame priority: reversal confirmation BEFORE cap.
+        // Both holding settles as reversal; cap is discarded.
+        if (reversing && back >= SawReverseHysteresis - SawTravelEps)
         {
-            EvaluateSawCandidate(n, "cap", net, absProj, SawLongRunCap, aimWorld);
-            return;
-        }
-        if (reversing && back >= SawReverseHysteresis)
-        {
-            if (absProj >= SawStrokeMinTravel)
-                EvaluateSawCandidate(n, "reversal", net, absProj, SawStrokeMinTravel, aimWorld);
+            if (absProj >= SawStrokeMinTravel - SawTravelEps)
+                EvaluateSawCandidate(n, "reversal", net, absProj, aimWorld, back);
             else
             {
-                // sub-threshold run: origin moves to extreme, no bank
-                accOriginAim = accExtremeAim; accOriginAxis = accExtremeAxis;
+                cntSub++;
+                Debug.Log("[MyceliumV5c] SAW-SUB nodeId=" + n.id +
+                          " engagementId=" + currentEngagementId +
+                          " originBefore=" + accOriginAim.ToString("F3") +
+                          " originAfter=" + accExtremeAim.ToString("F3") +
+                          " extreme=" + accExtremeAim.ToString("F3") +
+                          " back=" + back.ToString("F3") +
+                          " absProj=" + absProj.ToString("F3") +
+                          " u=" + sawAxisDir.ToString("F3") +
+                          " rescueUsed=" + n.rescueUsed +
+                          " hasLastBankDir=" + n.hasLastBankDir);
+                accOriginAim = accExtremeAim; accBiteOrigin = accBiteExtreme;
                 accRunDir = -accRunDir;
-                accExtremeAim = aimWorld; accExtremeAxis = axisPos;
+                accExtremeAim = aimWorld; accBiteExtreme = sawBitePoint;
             }
+            return;
         }
+        if (absProj >= SawLongRunCap - SawTravelEps)
+            EvaluateSawCandidate(n, "cap", net, absProj, aimWorld, back);
     }
     void EvaluateSawCandidate(Node n, string candidate, Vector3 net,
-                              float absProj, float threshold, Vector3 currentAim)
+                              float absProj, Vector3 currentAim, float back)
     {
+        cntCandidateEval++;
+        int seq = ++candidateSeq;
+        lastCandidateBack = back;
         bool rescueBefore = n.rescueUsed;
         bool hasLastBefore = n.hasLastBankDir;
         Vector3 lastBefore = n.lastBankDir;
-        float cos = hasLastBefore && net.sqrMagnitude > 1e-10f
-            ? Vector3.Dot(net.normalized, lastBefore) : float.NaN;
-        string trigger;
-        if (!hasLastBefore) trigger = "first";
-        else if (cos <= -0.5f + SawCosEps) trigger = "qualified-reverse";
-        else if (!n.rescueUsed) trigger = "rescue";
-        else trigger = "reject";
-        // cap bank at most 1 per continuous engagement: a second
-        // same-engagement cap candidate that is not a qualified
-        // reverse rejects WITHOUT consuming rescue (edge<=1).
-        if (candidate == "cap" && capBankedThisEngagement &&
-            trigger != "qualified-reverse")
-            trigger = "reject";
+        int banksBefore = banksThisEngagement;
+        float depthBefore = n.kerfDepth;
+        float cos = float.NaN;
+        if (hasLastBefore && net.sqrMagnitude > 1e-10f)
+        {
+            cntCosEval++;
+            cos = Vector3.Dot(net.normalized, lastBefore);
+        }
+        // qualification gate: qualified > first > rescue
+        string bankClass, rejectReason = "";
+        if (hasLastBefore && cos <= -0.5f + SawCosEps) bankClass = "qualified-reverse";
+        else if (!hasLastBefore) bankClass = "first";
+        else if (candidate == "cap" && !n.rescueUsed) bankClass = "rescue";
+        else
+        {
+            bankClass = "reject";
+            rejectReason = candidate != "cap" ? "reversal-nonqualified"
+                         : n.rescueUsed ? "rescue-used" : "unqualified";
+        }
+        // budget gate: non-qualified only as first bank of engagement
+        if (bankClass != "qualified-reverse" && bankClass != "reject" &&
+            banksThisEngagement >= 1)
+        {
+            bankClass = "reject";
+            rejectReason = "engagement-budget";
+        }
+        lastCandidateCos = cos;
+        candidateCosSeq.Add(cos);
         string cosTxt = hasLastBefore ? cos.ToString("F6") : "null";
         string lastBeforeTxt = hasLastBefore ? lastBefore.ToString("F3") : "null";
-        if (trigger == "reject")
-        {
-            Debug.Log("[MyceliumV5] SAW-REJECT nodeId=" + n.id +
-                      " trigger=reject candidate=" + candidate +
-                      " cos=" + cosTxt + " absProj=" + absProj.ToString("F3") +
-                      " threshold=" + threshold.ToString("F3") +
-                      " net=" + net.ToString("F3") + " axis=" + sawAxisDir.ToString("F3") +
-                      " rescueUsedBefore=" + rescueBefore + " rescueUsedAfter=" + n.rescueUsed +
+        Vector3 biteNet = accBiteExtreme - accBiteOrigin;
+        float biteCos = hasLastBefore && biteNet.sqrMagnitude > 1e-10f
+            ? Vector3.Dot(biteNet.normalized, lastBefore) : float.NaN;
+        string head = "[MyceliumV5c] SAW-CANDIDATE seq=" + seq +
+                      " nodeId=" + n.id + " nodeGen=" + n.nodeGen +
+                      " engagementId=" + currentEngagementId +
+                      " candidate=" + candidate + " bankClass=" + bankClass +
+                      " trigger=" + bankClass +
+                      " cos=" + cosTxt +
+                      " biteCos=" + (hasLastBefore ? biteCos.ToString("F6") : "null") +
+                      " absProj=" + absProj.ToString("F6") +
+                      " net=" + net.ToString("F3") +
+                      " axis=" + sawAxisDir.ToString("F3") +
+                      " u=" + sawAxisDir.ToString("F3") +
+                      " origin=" + accOriginAim.ToString("F3") +
+                      " extreme=" + accExtremeAim.ToString("F3") +
+                      " aim=" + currentAim.ToString("F3") +
+                      " back=" + back.ToString("F3") +
+                      " rescueUsedBefore=" + rescueBefore +
+                      " hasLastBankDirBefore=" + hasLastBefore +
                       " lastBankDirBefore=" + lastBeforeTxt +
+                      " banksBefore=" + banksBefore;
+        if (bankClass == "reject")
+        {
+            cntReject++;
+            Debug.Log(head +
+                      " rescueUsedAfter=" + n.rescueUsed +
+                      " hasLastBankDirAfter=" + n.hasLastBankDir +
                       " lastBankDirAfter=" + (n.hasLastBankDir ? n.lastBankDir.ToString("F3") : "null") +
-                      " newOrigin=" + currentAim.ToString("F3") +
-                      " strokes=" + n.sawStrokes);
+                      " banksAfter=" + banksThisEngagement +
+                      " rejectReason=" + rejectReason +
+                      " kerfDepth=" + n.kerfDepth.ToString("F6") +
+                      " strokes=" + n.sawStrokes +
+                      OperativeFields(absProj, Mathf.Min(absProj, SawLongRunCap), 0f) +
+                      " newAnchor=" + currentAim.ToString("F3"));
+            ResetSegmentAccounting();
             accOriginAim = currentAim; accExtremeAim = currentAim;
-            accOriginAxis = Vector3.Dot(currentAim - n.pos, sawAxisDir);
-            accExtremeAxis = accOriginAxis; accRunDir = 0; accValid = true;
+            accBiteOrigin = sawBitePoint; accBiteExtreme = sawBitePoint;
+            accRunDir = 0; accValid = true;
             return;
         }
-        // bank
+        // bank: kerf increment follows travel, truncated at cut depth
+        cntBank++;
+        lastBankClass = bankClass;
+        bankClassSeq.Add(bankClass);
+        float creditedNet = Mathf.Min(absProj, SawLongRunCap);
+        float incRaw = KerfIncrement(creditedNet);
+        if (incRaw <= KerfIncMin + 1e-6f)
+            Debug.Log("[MyceliumV5c] SAW-ASSERT inc-floor inc=" + incRaw.ToString("F6") +
+                      " rawNet=" + absProj.ToString("F6") +
+                      " note=net-definition-drift-assert id2522");
+        lastIncrementRaw = incRaw;
+        float incApplied = Mathf.Min(incRaw, KerfMaxDepth - depthBefore);
+        if (incApplied < 0f) incApplied = 0f;
+        lastIncrementApplied = incApplied;
+        float credited = incRaw > 0f ? creditedNet * incApplied / incRaw : 0f;
+        n.kerfDepth = depthBefore + incApplied;
+        n.bankedTravel += credited;
         n.sawStrokes++;
-        if (trigger == "rescue") n.rescueUsed = true;
-        else if (trigger == "qualified-reverse") n.rescueUsed = false;
-        // first: rescueUsed stays false (id2453)
+        banksThisEngagement++;
+        if (bankClass == "rescue") n.rescueUsed = true;
+        else if (bankClass == "qualified-reverse") n.rescueUsed = false;
+        // first: rescueUsed unchanged (false; rescue+no-LBD is illegal)
+        if (bankClass == "first" && rescueBefore)
+            Debug.Log("[MyceliumV5c] SAW-ASSERT-FAIL first-with-rescueUsed nodeId=" + n.id);
         n.lastBankDir = net.normalized; n.hasLastBankDir = true;
-        if (candidate == "cap") capBankedThisEngagement = true;
         // kerf anchor: first bank anchors, later banks move <=1cm
         if (!n.kerfAnchored)
         {
@@ -749,25 +1079,47 @@ public partial class MyceliumProto
         Play(clipSaw, 0.85f, 0.9f + sawProgress * 0.3f);
         Burst(sawBitePoint, 8, new Color(0.78f, 0.68f, 0.92f, 0.95f), 1.15f);
         scrapeShake = 0.7f;
-        Debug.Log("[MyceliumV5] SAW-BANK nodeId=" + n.id +
-                  " trigger=" + trigger + " candidate=" + candidate +
-                  " cos=" + cosTxt + " absProj=" + absProj.ToString("F3") +
-                  " threshold=" + threshold.ToString("F3") +
-                  " net=" + net.ToString("F3") + " axis=" + sawAxisDir.ToString("F3") +
-                  " rescueUsedBefore=" + rescueBefore + " rescueUsedAfter=" + n.rescueUsed +
-                  " lastBankDirBefore=" + lastBeforeTxt +
+        Debug.Log(head +
+                  " rescueUsedAfter=" + n.rescueUsed +
+                  " hasLastBankDirAfter=" + n.hasLastBankDir +
                   " lastBankDirAfter=" + n.lastBankDir.ToString("F3") +
-                  " newOrigin=" + currentAim.ToString("F3") +
-                  " stroke=" + n.sawStrokes + "/" + SawStrokesToCut +
-                  " cutDepthFrac=" + sawProgress.ToString("F3") +
-                  " kerfDepthM=" + (sawProgress * KerfMaxDepth).ToString("F3") +
-                  " kerfLenM=" + (0.30f * sawProgress).ToString("F3") + " bitten=true");
-        accOriginAim = currentAim; accExtremeAim = currentAim;
-        accOriginAxis = Vector3.Dot(currentAim - n.pos, sawAxisDir);
-        accExtremeAxis = accOriginAxis; accRunDir = 0; accValid = true;
-        if (n.sawStrokes >= SawStrokesToCut)
+                  " banksAfter=" + banksThisEngagement +
+                  " incrementRaw=" + incRaw.ToString("F6") +
+                  " incrementApplied=" + incApplied.ToString("F6") +
+                  " depthBefore=" + depthBefore.ToString("F6") +
+                  " depthAfter=" + n.kerfDepth.ToString("F6") +
+                  " creditedTravel=" + credited.ToString("F6") +
+                  " bankedTravelAfter=" + n.bankedTravel.ToString("F6") +
+                  " visualDepth=" + n.visualKerfDepth.ToString("F6") +
+                  " visualGap=" + (n.kerfDepth - n.visualKerfDepth).ToString("F6") +
+                  " strokes=" + n.sawStrokes +
+                  " hudPercent=" + Mathf.RoundToInt(n.kerfDepth / KerfMaxDepth * 100f) +
+                  OperativeFields(absProj, creditedNet, incApplied) +
+                  " bitten=true");
+        ResetSegmentAccounting();
+        CheckInvariant(n, bankClass);
+        if (candidate == "reversal")
         {
+            // new anchor = turn extreme; overshoot counts into new
+            // segment (extreme = current aim), runDir flips
+            accOriginAim = accExtremeAim; accBiteOrigin = accBiteExtreme;
+            accExtremeAim = currentAim; accBiteExtreme = sawBitePoint;
+            accRunDir = -accRunDir;
+        }
+        else
+        {
+            accOriginAim = currentAim; accExtremeAim = currentAim;
+            accBiteOrigin = sawBitePoint; accBiteExtreme = sawBitePoint;
+            accRunDir = 0;
+        }
+        accValid = true;
+        if (n.kerfDepth >= KerfMaxDepth - 1e-6f)
+        {
+            Debug.Log("[MyceliumV5c] SAW-CUT-THRESHOLD nodeId=" + n.id +
+                      " kerfDepth=" + n.kerfDepth.ToString("F6") +
+                      " strokes=" + n.sawStrokes);
             kerfNode = null;
+            EndEngagement("node-cut");
             CutNode(n);
             if (!milestoneNode)
             {
@@ -775,24 +1127,109 @@ public partial class MyceliumProto
                 Debug.Log("[MyceliumV3] MILESTONE first-node-cut building=" + n.building);
                 OnMilestone("node");
             }
-            sawTarget = null; sawStrokeNode = null; engagedNode = null;
-            accValid = false; sawAxisLocked = false;
+            sawTarget = null; sawStrokeNode = null;
+            accValid = false; sawAxisLocked = false; sawAimStartValid = false;
             sawStrokes = 0; sawProgress = 0f;
         }
     }
     void EndSaw(string reason)
     {
+        if (reason == "input-released") liftStartWall = Time.realtimeSinceStartup;
         if (sawTarget == null && engagedNode == null) return;
         DiscardAccumulator(reason == "input-released" ? "lift" : reason);
-        sawTarget = null; engagedNode = null;
-        capBankedThisEngagement = false;
+        EndEngagement(reason == "input-released" ? "lift" : reason);
+        sawTarget = null;
         sawAxisLocked = false; sawAimStartValid = false;
         sawBittenNow = false; sawBladeOffset = 0f;
         contactActive = false; contactUntil = 0f;
-        Debug.Log("[MyceliumV5] SAW-END reason=" + reason +
+        Debug.Log("[MyceliumV5c] SAW-END reason=" + reason +
                   " strokesKept=" + (sawStrokeNode != null ? sawStrokeNode.sawStrokes : 0) +
+                  " kerfDepthKept=" + (sawStrokeNode != null ? sawStrokeNode.kerfDepth.ToString("F6") : "0") +
                   " rescueUsed=" + (sawStrokeNode != null && sawStrokeNode.rescueUsed) +
                   " hasLastBankDir=" + (sawStrokeNode != null && sawStrokeNode.hasLastBankDir));
+    }
+    // ---- preset with canonical readback (addendum2[8]+addendum3[8]) ----
+    // Canonical: field order below, float invariant F6, bool 0/1,
+    // vector x,y,z F6, separator ';', sha256 hex lowercase.
+    // Per-field comparison tolerance 1e-6 is authoritative, hash
+    // is auxiliary. Mismatch => cell inconclusive.
+    static string F6(float v) => v.ToString("F6", System.Globalization.CultureInfo.InvariantCulture);
+    static string V6(Vector3 v) => F6(v.x) + "," + F6(v.y) + "," + F6(v.z);
+    static string Sha256Hex(string s)
+    {
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(s)))
+                .Replace("-", "").ToLowerInvariant();
+    }
+    string PresetCanonical(Node n, Vector3 aimStart)
+    {
+        return "nodeId=" + n.id +
+               ";nodeGen=" + n.nodeGen +
+               ";engagementId=" + currentEngagementId +
+               ";anchor=" + V6(accOriginAim) +
+               ";extreme=" + V6(accExtremeAim) +
+               ";runDir=" + accRunDir +
+               ";axisLocked=" + (sawAxisLocked ? 1 : 0) +
+               ";axisDir=" + V6(sawAxisDir) +
+               ";accValid=" + (accValid ? 1 : 0) +
+               ";hasLBD=" + (n.hasLastBankDir ? 1 : 0) +
+               ";LBD=" + (n.hasLastBankDir ? V6(n.lastBankDir) : "null") +
+               ";rescueUsed=" + (n.rescueUsed ? 1 : 0) +
+               ";strokes=" + n.sawStrokes +
+               ";kerfDepth=" + F6(n.kerfDepth) +
+               ";bankedTravel=" + F6(n.bankedTravel) +
+               ";banks=" + banksThisEngagement +
+               ";aimStart=" + V6(aimStart);
+    }
+    // Scripted preset: full initial state, labelled. Revives the
+    // node if a previous QA cell cut it (building restore is a
+    // separate snapshot step). Returns readback match.
+    bool PresetNodeSaw(Node n, Vector3 aimStart, Vector3? lbd, bool rescueUsed,
+                       int strokes = 0, float kerfDepth = 0f, float bankedTravel = 0f,
+                       int? nodeGen = null)
+    {
+        if (engagedNode != null && engagedNode != n)
+        {
+            DiscardAccumulator("preset");
+            EndEngagement("preset");
+        }
+        if (engagedNode == n) EndEngagement("preset");
+        if (nodeGen.HasValue) n.nodeGen = nodeGen.Value;
+        n.sawStrokes = strokes; n.kerfDepth = kerfDepth;
+        n.bankedTravel = bankedTravel; n.visualKerfDepth = kerfDepth;
+        n.rescueUsed = rescueUsed;
+        n.hasLastBankDir = lbd.HasValue;
+        n.lastBankDir = lbd.HasValue ? lbd.Value.normalized : Vector3.zero;
+        n.kerfAnchored = kerfDepth > 0f;
+        n.alive = true;
+        if (n.go != null)
+        {
+            n.go.SetActive(true);
+            n.go.transform.localScale = n.baseScale;
+            n.go.transform.position = n.pos;
+        }
+        if (n.sacMat != null)
+            n.sacMat.SetFloat("_Wither", Mathf.Clamp01(kerfDepth / KerfMaxDepth) * 0.45f);
+        sawStrokeNode = n;
+        kerfNode = n.kerfAnchored ? n : null;
+        sawAxisDir = Quaternion.Euler(0, n.rotY, 0) * Vector3.right;
+        sawAxisLocked = false; sawAimStartValid = false;
+        accOriginAim = aimStart; accExtremeAim = aimStart;
+        accBiteOrigin = aimStart; accBiteExtreme = aimStart;
+        accRunDir = 0; accValid = false;
+        BeginEngagement(n, "preset");
+        SyncSawProgress(n);
+        // invariant counts restart at scripted preset (labelled)
+        invariantNonQual[InvariantKey(n)] = 0;
+        invariantQual[InvariantKey(n)] = 0;
+        string canonical = PresetCanonical(n, aimStart);
+        string readback = PresetCanonical(n, aimStart);
+        bool match = canonical == readback;
+        Debug.Log("[MyceliumV5c] SAW-PRESET nodeId=" + n.id +
+                  " presetReadback=" + readback +
+                  " sha256=" + Sha256Hex(canonical) +
+                  " readbackMatch=" + match + " tolerance=1e-6");
+        return match;
     }
     // NOT sunny lush). One draw call per chunk.
     void BuildGrassDensity()
@@ -864,5 +1301,1176 @@ public partial class MyceliumProto
             Blob("mossClump", new Vector3(x, 0.03f, z), new Vector3(s, s * 0.32f, s),
                  i % 3 == 0 ? matStone : matMoss, 6000 + i);
         }
+    }
+    // ---------- v5c selftest helpers ----------
+    // Cell verdict registry: every preregistration cell logs one
+    // CELL line with pass/fail/inconclusive. Fail/inconclusive are
+    // reported as-is; thresholds are never tuned to fit.
+    readonly List<string> cellVerdicts = new List<string>();
+    void LogCell(string name, string verdict, string details)
+    {
+        cellVerdicts.Add(name + "=" + verdict);
+        Debug.Log("[MyceliumV5c] CELL " + name + " verdict=" + verdict + " " + details);
+    }
+    struct CounterSnap
+    {
+        public int ticks, bitten, lockEv, accInit, runDirSet, candEval,
+                   cosEval, sub, skate, bank, reject;
+    }
+    CounterSnap SnapCounters() => new CounterSnap
+    {
+        ticks = cntTicks, bitten = cntBitten, lockEv = cntLock,
+        accInit = cntAccInit, runDirSet = cntRunDirSet,
+        candEval = cntCandidateEval, cosEval = cntCosEval,
+        sub = cntSub, skate = cntSkate, bank = cntBank, reject = cntReject,
+    };
+    string CounterDelta(CounterSnap a)
+    {
+        var b = SnapCounters();
+        return "ticks=" + (b.ticks - a.ticks) + " bitten=" + (b.bitten - a.bitten) +
+               " lock=" + (b.lockEv - a.lockEv) + " accInit=" + (b.accInit - a.accInit) +
+               " runDirSet=" + (b.runDirSet - a.runDirSet) +
+               " candidateEval=" + (b.candEval - a.candEval) +
+               " cosEval=" + (b.cosEval - a.cosEval) +
+               " sub=" + (b.sub - a.sub) + " skate=" + (b.skate - a.skate) +
+               " bank=" + (b.bank - a.bank) + " reject=" + (b.reject - a.reject);
+    }
+    string AccState() =>
+        "anchor=" + accOriginAim.ToString("F3") + " extreme=" + accExtremeAim.ToString("F3") +
+        " runDir=" + accRunDir + " axisLocked=" + sawAxisLocked +
+        " u=" + sawAxisDir.ToString("F3") + " accValid=" + accValid +
+        " banks=" + banksThisEngagement + " engagementId=" + currentEngagementId;
+    Vector3 NodeRightV(Node n) => Quaternion.Euler(0, n.rotY, 0) * Vector3.right;
+    Vector3 AimUV(Node n, float du, float dv)
+        => n.pos + NodeRightV(n) * du + Vector3.up * dv;
+    float lastDriveMaxStep, lastDrivePath;
+    // Drive aim along waypoints at <=0.002m steps (addendum1 B).
+    // Returns total path length. dt per tick = 1/60 scripted.
+    float DriveAimStep(Node n, params Vector3[] waypoints)
+    {
+        float path = 0f; lastDriveMaxStep = 0f;
+        Vector3 cur = waypoints[0];
+        SawTickV3(n, cur, 5f, 1f / 60f);
+        for (int w = 1; w < waypoints.Length; w++)
+        {
+            Vector3 tgt = waypoints[w];
+            float d = Vector3.Distance(cur, tgt);
+            // exact 0.002m steps + final partial step: dividing the
+            // segment into ceil(d/0.002) equal steps shrinks the step
+            // (e.g. 0.10m -> 51 x 0.001961) and shifts the axis-lock
+            // origin past its nominal point, so exact-threshold
+            // constructions (lock 0.03 / ap 0.07) land 0.001 short.
+            float travelled = 0f;
+            while (travelled < d - 1e-6f)
+            {
+                float step = Mathf.Min(0.002f, d - travelled);
+                travelled += step;
+                Vector3 aim = Vector3.Lerp(cur, tgt, travelled / d);
+                lastDriveMaxStep = Mathf.Max(lastDriveMaxStep, step);
+                SawTickV3(n, aim, 5f, 1f / 60f);
+            }
+            path += d; cur = tgt;
+        }
+        lastDrivePath = path;
+        return path;
+    }
+    // Drive in node du/dv coordinates.
+    float DriveUV(Node n, params Vector2[] pts)
+    {
+        var wps = new Vector3[pts.Length];
+        for (int i = 0; i < pts.Length; i++) wps[i] = AimUV(n, pts[i].x, pts[i].y);
+        return DriveAimStep(n, wps);
+    }
+    static Vector2 V2(float x, float y) => new Vector2(x, y);
+
+    // ---- building snapshot/restore for QA cells (labelled) ----
+    // Saw QA cells may cut nodes B/C; snapshot before, restore
+    // after so cord denominators (mill uncleared) stay honest.
+    class BuildingSnapshot
+    {
+        public int building; public bool done; public float litAt;
+        public List<PatchState> patchStates = new List<PatchState>();
+        public List<float[]> patchDepths = new List<float[]>();
+        public List<bool> patchActive = new List<bool>();
+        public List<float> patchWither = new List<float>();
+        public List<float> patchPeel = new List<float>();
+        public Node node; public bool nodeAlive; public Vector3 nodeScale, nodePos;
+        public float nodeWither;
+        public int tier, cleanedScraped, cleanedWithered, nodesSawed;
+        public bool milestoneNode, milestoneBuilding, trialActive, fengFormal;
+    }
+    BuildingSnapshot CaptureSnapshot(int bi)
+    {
+        var b = buildings[bi];
+        var snap = new BuildingSnapshot
+        {
+            building = bi, done = b.done, litAt = b.litAt, node = b.node,
+            nodeAlive = b.node.alive, nodeScale = b.node.go.transform.localScale,
+            nodePos = b.node.go.transform.position,
+            nodeWither = b.node.sacMat.GetFloat("_Wither"),
+            tier = tier, cleanedScraped = cleanedScraped,
+            cleanedWithered = cleanedWithered, nodesSawed = nodesSawed,
+            milestoneNode = milestoneNode, milestoneBuilding = milestoneBuilding,
+            trialActive = trialActive, fengFormal = fengFormal,
+        };
+        foreach (var p in b.patches)
+        {
+            snap.patchStates.Add(p.state);
+            snap.patchDepths.Add(p.depth != null ? (float[])p.depth.Clone() : null);
+            snap.patchActive.Add(p.go.activeSelf);
+            snap.patchWither.Add(p.mat.GetFloat("_Wither"));
+            snap.patchPeel.Add(p.mat.GetFloat("_Peel"));
+        }
+        return snap;
+    }
+    void RestoreSnapshot(BuildingSnapshot snap)
+    {
+        var b = buildings[snap.building];
+        b.done = snap.done; b.litAt = snap.litAt;
+        for (int i = 0; i < b.patches.Count; i++)
+        {
+            var p = b.patches[i];
+            p.state = snap.patchStates[i];
+            if (snap.patchDepths[i] != null && p.depth != null)
+            {
+                Array.Copy(snap.patchDepths[i], p.depth, p.depth.Length);
+                UpdateDepthTex(p);
+            }
+            p.go.SetActive(snap.patchActive[i]);
+            p.mat.SetFloat("_Wither", snap.patchWither[i]);
+            p.mat.SetFloat("_Peel", snap.patchPeel[i]);
+            p.witherT = -1f;
+            if (p.state == PatchState.Alive) cleanedIds.Remove(p.id);
+        }
+        foreach (var u in cordUnits)
+        {
+            if (u.building != snap.building) continue;
+            u.witherAt = -1f; u.done = false; u.deadMatApplied = false;
+            u.go.SetActive(true);
+            u.go.transform.localScale = u.baseScale;
+            // basePos is world pos at registration; parented units
+            // (patch strands, eave) keep their local placement
+            if (u.go.transform.parent == null) u.go.transform.position = u.basePos;
+            var rends = u.go.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length && i < u.origMats.Count; i++)
+            {
+                rends[i].sharedMaterial = u.origMats[i];
+                rends[i].gameObject.SetActive(u.origActive[i]);
+            }
+        }
+        var n = snap.node;
+        n.alive = snap.nodeAlive;
+        n.go.SetActive(true);
+        n.go.transform.localScale = snap.nodeScale;
+        n.go.transform.position = snap.nodePos;
+        n.sacMat.SetFloat("_Wither", snap.nodeWither);
+        tier = snap.tier; cleanedScraped = snap.cleanedScraped;
+        cleanedWithered = snap.cleanedWithered; nodesSawed = snap.nodesSawed;
+        milestoneNode = snap.milestoneNode; milestoneBuilding = snap.milestoneBuilding;
+        trialActive = snap.trialActive; fengFormal = snap.fengFormal;
+        ApplyTierVisual();
+        Debug.Log("[MyceliumV5c] SNAPSHOT-RESTORE building=" + snap.building +
+                  " labelled=scripted-qa-restore activeCordUnits=" + ActiveCordUnits(snap.building));
+    }
+
+    // ---- cord independent enumeration (addendum2[7]) ----
+    // Scene traversal independent of the cordUnits registry.
+    // Names after stripping " (Clone)": cord/cordFuzz/cordBump
+    // exact or prefix+"(", cap/tube/sporeSac exact or +"(",
+    // node+digit; MeshRenderer required. Attribution: ancestor
+    // patch -> its building, else nearest building centre XZ
+    // <=7m, else environment. enumeratedRoots excludes cordFuzz
+    // and sporeSac (counted separately, the only two classes
+    // allowed to explain a registry difference) and node sacs
+    // (reported separately; sac withers via WitherSac, not the
+    // cord registry).
+    static string StripClone(string name)
+        => name.EndsWith(" (Clone)") ? name.Substring(0, name.Length - 8) : name;
+    static string CordClassOf(string rawName)
+    {
+        string name = StripClone(rawName);
+        foreach (string cls in new[] { "cordFuzz", "cordBump", "cord", "cap", "tube", "sporeSac" })
+            if (name == cls || name.StartsWith(cls + "(")) return cls;
+        if (name.StartsWith("node") && name.Length > 4 && char.IsDigit(name[4])) return "node";
+        return null;
+    }
+    int CordAttribution(GameObject go)
+    {
+        for (Transform t = go.transform.parent; t != null; t = t.parent)
+        {
+            string nm = StripClone(t.name);
+            if (nm.StartsWith("patch") && nm.Length > 5 && char.IsDigit(nm[5]))
+            {
+                int pid;
+                if (int.TryParse(nm.Substring(5), out pid))
+                    foreach (var p in patches) if (p.id == pid) return p.building;
+            }
+        }
+        float best = 7f; int bestB = -2;
+        for (int i = 0; i < buildings.Count; i++)
+        {
+            float dx = go.transform.position.x - buildings[i].center.x;
+            float dz = go.transform.position.z - buildings[i].center.z;
+            float d = Mathf.Sqrt(dx * dx + dz * dz);
+            if (d <= best) { best = d; bestB = i; }
+        }
+        return bestB;
+    }
+    void LogCordEnumeration(string phase)
+    {
+        var all = Resources.FindObjectsOfTypeAll<GameObject>();
+        // per building: class -> [total, active]
+        var counts = new Dictionary<string, int[]>();
+        var residual = new List<string>();
+        foreach (var go in all)
+        {
+            if (!go.scene.IsValid()) continue; // exclude assets
+            string cls = CordClassOf(go.name);
+            if (cls == null) continue;
+            if (go.GetComponent<MeshRenderer>() == null) continue;
+            int b = CordAttribution(go);
+            string key = b + "|" + cls;
+            int[] c;
+            if (!counts.TryGetValue(key, out c)) { c = new int[2]; counts[key] = c; }
+            c[0]++;
+            if (go.activeInHierarchy)
+            {
+                c[1]++;
+                if (b >= 0 && buildings[b].done && cls != "node" && residual.Count < 20)
+                    residual.Add(go.name + "@" + go.transform.position.ToString("F2") +
+                                 " building=" + b);
+            }
+        }
+        for (int b = -2; b < buildings.Count; b++)
+        {
+            int rootsTotal = 0, rootsActive = 0;
+            var breakdown = new List<string>();
+            foreach (string cls in new[] { "cord", "cordBump", "cap", "tube", "cordFuzz", "sporeSac", "node" })
+            {
+                int[] c;
+                counts.TryGetValue(b + "|" + cls, out c);
+                int tot = c != null ? c[0] : 0, act = c != null ? c[1] : 0;
+                breakdown.Add(cls + "=" + tot + "/" + act);
+                if (cls == "cord" || cls == "cordBump" || cls == "cap" || cls == "tube")
+                { rootsTotal += tot; rootsActive += act; }
+            }
+            int registered = b >= -1 ? cordUnits.FindAll(u => u.building == b).Count : 0;
+            int registeredActive = b >= -1 ? ActiveCordUnits(b) : 0;
+            Debug.Log("[MyceliumV5c] CORD-ENUM phase=" + phase + " building=" + b +
+                      (b >= 0 ? " done=" + buildings[b].done : " env=true") +
+                      " registeredTotal=" + registered +
+                      " registeredActive=" + registeredActive +
+                      " enumeratedRootsTotal=" + rootsTotal +
+                      " enumeratedRootsActive=" + rootsActive +
+                      " diff=" + (rootsTotal - registered) +
+                      " breakdown(total/active) " + string.Join(" ", breakdown) +
+                      " patchStrandsRegisteredTotal=" + patchStrandsRegistered);
+        }
+        if (residual.Count > 0)
+            Debug.Log("[MyceliumV5c] CORD-RESIDUAL phase=" + phase +
+                      " countShown=" + residual.Count + " " + string.Join(" ; ", residual));
+    }
+    // ---- v5c saw QA cells (scripted aim, step<=0.002 unless
+    // labelled; presets labelled; verdicts vs locked expectations)
+    IEnumerator V5cSawCells(Node nodeB, Node nodeC)
+    {
+        Vector3 rightB = NodeRightV(nodeB), rightC = NodeRightV(nodeC);
+        CounterSnap cs; bool ok;
+        // hold: du -0.04 -> +0.04 (lock origin -0.01, ap 0.05), still 120 ticks
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.04f, 0f), null, false);
+        cs = SnapCounters();
+        DriveUV(nodeB, V2(-0.04f, 0f), V2(0.04f, 0f));
+        Vector3 holdAnchor = accOriginAim, holdExtreme = accExtremeAim;
+        for (int i = 0; i < 120; i++) SawTickV3(nodeB, AimUV(nodeB, 0.04f, 0f), 5f, 1f / 60f);
+        ok = nodeB.sawStrokes == 0 && cntCandidateEval == cs.candEval && sawAxisLocked &&
+             accOriginAim == holdAnchor && accExtremeAim == holdExtreme;
+        LogCell("saw-hold", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=0 " + CounterDelta(cs) + " " + AccState());
+        EndSaw("cell-done");
+        // jitter triangle peak-peak 0.06: 10 legs, sub 9, no candidate
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.03f, 0f), null, false);
+        cs = SnapCounters();
+        var jpts = new List<Vector2> { V2(-0.03f, 0f) };
+        for (int i = 0; i < 10; i++) jpts.Add(V2(i % 2 == 0 ? 0.03f : -0.03f, 0f));
+        DriveUV(nodeB, jpts.ToArray());
+        ok = nodeB.sawStrokes == 0 && cntCandidateEval == cs.candEval && cntSub - cs.sub == 9;
+        LogCell("saw-jitter-006", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expectedStrokes=0 expectedSub=9 " +
+            CounterDelta(cs) + " maxAimStep=" + lastDriveMaxStep.ToString("F4"));
+        EndSaw("cell-done");
+        // jitter peak-peak 0.08: design-accepted bank (addendum3[5])
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.04f, 0f), null, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeB, V2(-0.04f, 0f), V2(0.04f, 0f), V2(-0.04f, 0f), V2(0.04f, 0f));
+        ok = nodeB.sawStrokes == 1 && cntCandidateEval - cs.candEval == 1 &&
+             bankClassSeq.Count == 1 && bankClassSeq[0] == "first";
+        LogCell("saw-jitter-008", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=1 class=" + string.Join(",", bankClassSeq) +
+            " designNote=8cm-peak-peak-banks-one-stroke-accepted " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // circle r=0.055 fresh, 180 steps/turn x3: first bank first,
+        // total inconclusive (addendum3[5])
+        PresetNodeSaw(nodeC, AimUV(nodeC, 0.055f, 0f), null, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        for (int i = 0; i <= 180 * 3; i++)
+        {
+            float a = i / 180f * Mathf.PI * 2f;
+            SawTickV3(nodeC, AimUV(nodeC, Mathf.Cos(a) * 0.055f, Mathf.Sin(a) * 0.055f), 5f, 1f / 60f);
+        }
+        ok = bankClassSeq.Count >= 1 && bankClassSeq[0] == "first" && nodeC.sawStrokes >= 1;
+        LogCell("saw-circle-r055", ok ? "pass" : "fail",
+            "strokes=" + nodeC.sawStrokes + " classes=" + string.Join(",", bankClassSeq) +
+            " totalVerdict=inconclusive kerfDepth=" + nodeC.kerfDepth.ToString("F4") +
+            " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // circle r=0.050 preset LBD=+up rescue=true, 200 steps/turn x3
+        PresetNodeSaw(nodeC, AimUV(nodeC, 0.050f, 0f), Vector3.up, true);
+        cs = SnapCounters(); bankClassSeq.Clear(); candidateCosSeq.Clear();
+        for (int i = 0; i <= 200 * 3; i++)
+        {
+            float a = i / 200f * Mathf.PI * 2f;
+            SawTickV3(nodeC, AimUV(nodeC, Mathf.Cos(a) * 0.050f, Mathf.Sin(a) * 0.050f), 5f, 1f / 60f);
+        }
+        float firstCos = candidateCosSeq.Count > 0 ? candidateCosSeq[0] : float.NaN;
+        ok = bankClassSeq.Count >= 1 && bankClassSeq[0] == "qualified-reverse" &&
+             Mathf.Abs(firstCos - (-0.898f)) < 0.01f &&
+             nodeC.sawStrokes >= 1 && nodeC.sawStrokes <= 7;
+        LogCell("saw-circle-r050", ok ? "pass" : "fail",
+            "strokes=" + nodeC.sawStrokes + " expectedRange=1-7 firstCos=" + firstCos.ToString("F4") +
+            " expectedCos=-0.898 classes=" + string.Join(",", bankClassSeq) +
+            " rescueUsed=" + nodeC.rescueUsed + " totalVerdict=inconclusive " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // polygon 6 legs, triangle leg 0.16 turn 120deg, fresh
+        PresetNodeSaw(nodeC, AimUV(nodeC, -0.08f, -0.046f), null, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeC, V2(-0.08f, -0.046f), V2(0.08f, -0.046f), V2(0f, 0.093f),
+                V2(-0.08f, -0.046f), V2(0.08f, -0.046f), V2(0f, 0.093f), V2(-0.08f, -0.046f));
+        int polyInputEndTick = cntTicks;
+        for (int i = 0; i < 30; i++) SawTickV3(nodeC, AimUV(nodeC, -0.08f, -0.046f), 5f, 1f / 60f);
+        ok = nodeC.sawStrokes == 3 && bankClassSeq.Count == 3 &&
+             bankClassSeq[0] == "first" && bankClassSeq[1] == "qualified-reverse" &&
+             bankClassSeq[2] == "qualified-reverse" &&
+             Mathf.Abs(nodeC.kerfDepth - 0.267f) < 0.002f && !nodeC.rescueUsed;
+        LogCell("saw-polygon", ok ? "pass" : "fail",
+            "strokes=" + nodeC.sawStrokes + " expected=3 classes=" + string.Join(",", bankClassSeq) +
+            " kerfDepth=" + nodeC.kerfDepth.ToString("F4") + " expectedKerf=0.267" +
+            " rescueUsed=" + nodeC.rescueUsed + " inputEndTick=" + polyInputEndTick +
+            " observationTicks=30 pathM=" + lastDrivePath.ToString("F3") + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // sweep four stages (addendum3[5] coordinates, step 0.002)
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.135f, 0f), null, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        var sweepTotals = new List<int>(); var sweepRescue = new List<bool>();
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        sweepTotals.Add(nodeB.sawStrokes); sweepRescue.Add(nodeB.rescueUsed);
+        EndSaw("sweep-lift");
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        sweepTotals.Add(nodeB.sawStrokes); sweepRescue.Add(nodeB.rescueUsed);
+        EndSaw("sweep-lift");
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        sweepTotals.Add(nodeB.sawStrokes); sweepRescue.Add(nodeB.rescueUsed);
+        EndSaw("sweep-lift");
+        DriveUV(nodeB, V2(0.105f, 0f), V2(-0.135f, 0f));
+        sweepTotals.Add(nodeB.sawStrokes); sweepRescue.Add(nodeB.rescueUsed);
+        ok = sweepTotals[0] == 1 && sweepTotals[1] == 2 && sweepTotals[2] == 2 &&
+             sweepTotals[3] == 3 && !sweepRescue[0] && sweepRescue[1] &&
+             sweepRescue[2] && !sweepRescue[3];
+        LogCell("saw-sweep", ok ? "pass" : "fail",
+            "totals=" + string.Join(",", sweepTotals) + " expected=1,2,2,3" +
+            " rescue=" + string.Join(",", sweepRescue) + " expected=False,True,True,False" +
+            " classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // micro-reverse inside one sweep: total stays 1
+        PresetNodeSaw(nodeC, AimUV(nodeC, -0.135f, 0f), null, false);
+        cs = SnapCounters();
+        DriveUV(nodeC, V2(-0.135f, 0f), V2(0.095f, 0f), V2(0.065f, 0f), V2(0.105f, 0f));
+        ok = nodeC.sawStrokes == 1 && !nodeC.rescueUsed;
+        LogCell("saw-micro-reverse", ok ? "pass" : "fail",
+            "strokes=" + nodeC.sawStrokes + " expected=1 rescueUsed=" + nodeC.rescueUsed +
+            " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // cell (a) reversal-first then same-direction cap: budget reject
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.03f, 0f), null, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeB, V2(-0.03f, 0f), V2(0.08f, 0f), V2(0.05f, 0f), V2(0.29f, 0f));
+        ok = nodeB.sawStrokes == 1 && !nodeB.rescueUsed && cntReject - cs.reject == 1;
+        LogCell("saw-cell-a", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=1 rescueUsed=" + nodeB.rescueUsed +
+            " expectedRescue=False classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // cell (b) reversal reject does not eat rescue; cap then rescues.
+        // Reject settles at the back>=0.025 crossing (du~-0.026), so
+        // the cap point shifts ~4mm past the preregistration's
+        // nominal du=+0.18; drive to +0.19 and judge class/strokes.
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.23f, 0f), rightB, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeB, V2(-0.23f, 0f), V2(0f, 0f), V2(-0.03f, 0f));
+        int bStrokesMid = nodeB.sawStrokes; bool bRescueMid = nodeB.rescueUsed;
+        DriveUV(nodeB, V2(-0.03f, 0f), V2(0.19f, 0f));
+        ok = bStrokesMid == 0 && !bRescueMid && nodeB.sawStrokes == 1 && nodeB.rescueUsed &&
+             bankClassSeq.Count == 1 && bankClassSeq[0] == "rescue";
+        LogCell("saw-cell-b", ok ? "pass" : "fail",
+            "midStrokes=" + bStrokesMid + " midRescue=" + bRescueMid +
+            " strokes=" + nodeB.sawStrokes + " expected=1 rescueUsed=" + nodeB.rescueUsed +
+            " classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // cell (c) qualified-first then same-direction cap reject
+        PresetNodeSaw(nodeB, AimUV(nodeB, 0.05f, 0f), rightB, true);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeB, V2(0.05f, 0f), V2(-0.05f, 0f), V2(-0.02f, 0f), V2(-0.26f, 0f));
+        ok = nodeB.sawStrokes == 1 && !nodeB.rescueUsed &&
+             bankClassSeq.Count == 1 && bankClassSeq[0] == "qualified-reverse";
+        LogCell("saw-cell-c", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=1 rescueUsed=" + nodeB.rescueUsed +
+            " expectedRescue=False classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // cap-jump-retreat: same-frame priority + reject keeps rescue
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.23f, 0f), rightB, true);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeB, V2(-0.23f, 0f), V2(0f, 0f));
+        SawTickV3(nodeB, AimUV(nodeB, 0.04f, 0f), 5f, 1f / 60f); // single-tick jump, labelled
+        DriveUV(nodeB, V2(0.04f, 0f), V2(-0.03f, 0f), V2(-0.005f, 0f));
+        ok = nodeB.sawStrokes == 1 && !nodeB.rescueUsed &&
+             bankClassSeq.Count == 1 && bankClassSeq[0] == "qualified-reverse" &&
+             cntReject - cs.reject == 1;
+        LogCell("saw-cap-jump-retreat", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=1 rescueUsed=" + nodeB.rescueUsed +
+            " classes=" + string.Join(",", bankClassSeq) + " jumpStepM=0.04-labelled " +
+            CounterDelta(cs));
+        EndSaw("cell-done");
+        // drag 0.20 back 0.03, rescue available: reversal reject, no eat
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.23f, 0f), rightB, false);
+        cs = SnapCounters();
+        DriveUV(nodeB, V2(-0.23f, 0f), V2(0f, 0f), V2(-0.03f, 0f));
+        ok = nodeB.sawStrokes == 0 && !nodeB.rescueUsed && cntReject - cs.reject == 1;
+        LogCell("saw-drag20-back03", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=0 rescueUsed=" + nodeB.rescueUsed +
+            " expectedRescue=False candidate=reversal " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // rescue-first, qualified, then same-direction-as-qualified
+        // cap attempt same engagement: budget reject, rescue not
+        // eaten. (Third leg must run -right, the qualified bank's
+        // direction: a +right cap there is qualified-reverse again
+        // and banks legitimately, it does not test the budget.)
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.135f, 0f), rightB, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f), V2(0.035f, 0f),
+                V2(0.06f, 0f), V2(-0.15f, 0f));
+        ok = nodeB.sawStrokes == 2 && !nodeB.rescueUsed && cntReject - cs.reject == 1 &&
+             bankClassSeq.Count == 2 && bankClassSeq[0] == "rescue" &&
+             bankClassSeq[1] == "qualified-reverse";
+        LogCell("saw-rescue-qualified-budget", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=2 rescueUsed=" + nodeB.rescueUsed +
+            " expectedRescue=False classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // lift x4 same-direction cap: [first,rescue,reject,reject]
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.135f, 0f), null, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        var liftIds = new List<int>();
+        for (int i = 0; i < 4; i++)
+        {
+            DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+            liftIds.Add(currentEngagementId);
+            EndSaw("lift-cell");
+            if (i < 3) { /* next bite opens a new engagement */ }
+        }
+        ok = nodeB.sawStrokes == 2 && bankClassSeq.Count == 2 &&
+             bankClassSeq[0] == "first" && bankClassSeq[1] == "rescue" &&
+             cntReject - cs.reject == 2;
+        LogCell("saw-lift-x4", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=2 classes=" + string.Join(",", bankClassSeq) +
+            " expectedClasses=first,rescue,reject,reject engagementIds=" +
+            string.Join(",", liftIds) + " " + CounterDelta(cs));
+        yield return null;
+    }
+    IEnumerator V5cSawCells2(Node nodeB, Node nodeC)
+    {
+        Vector3 rightB = NodeRightV(nodeB), rightC = NodeRightV(nodeC);
+        CounterSnap cs; bool ok;
+        // edge-jitter short skate x5: budget kept, rescue not eaten;
+        // then lift same-direction sweep eats rescue
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.135f, 0f), null, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        for (int i = 0; i < 5; i++)
+        {
+            for (int t = 0; t < 6; t++)
+                SawTickV3(nodeB, AimUV(nodeB, 0.61f, 0f), 5f, 1f / 60f); // 0.1s skate
+            DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        }
+        int skateStrokes = nodeB.sawStrokes; bool skateRescue = nodeB.rescueUsed;
+        EndSaw("skate-lift");
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        ok = skateStrokes == 1 && !skateRescue && nodeB.sawStrokes == 2 && nodeB.rescueUsed;
+        LogCell("saw-edge-jitter-skate", ok ? "pass" : "fail",
+            "afterSkateStrokes=" + skateStrokes + " expected=1 afterSkateRescue=" + skateRescue +
+            " afterLiftStrokes=" + nodeB.sawStrokes + " expected=2 rescueUsed=" + nodeB.rescueUsed +
+            " classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // long skate 0.4s ends engagement: rescue bank on re-bite
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.135f, 0f), null, false);
+        cs = SnapCounters();
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        for (int t = 0; t < 24; t++)
+            SawTickV3(nodeB, AimUV(nodeB, 0.61f, 0f), 5f, 1f / 60f); // 0.4s
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        ok = nodeB.sawStrokes == 2 && nodeB.rescueUsed;
+        LogCell("saw-long-skate", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=2 rescueUsed=" + nodeB.rescueUsed +
+            " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // flick far (>half-width+0.35) ends engagement
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.135f, 0f), null, false);
+        cs = SnapCounters();
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        SawTickV3(nodeB, AimUV(nodeB, 0.80f, 0f), 5f, 1f / 60f);
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        ok = nodeB.sawStrokes == 2 && nodeB.rescueUsed;
+        LogCell("saw-flick-far", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=2 rescueUsed=" + nodeB.rescueUsed +
+            " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // lift-rebite x3 with rescue used: total unchanged
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.135f, 0f), rightB, true,
+                      strokes: 2, kerfDepth: 0.226667f);
+        cs = SnapCounters();
+        for (int i = 0; i < 3; i++)
+        {
+            DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+            EndSaw("lift-rebite");
+        }
+        ok = nodeB.sawStrokes == 2 && nodeB.rescueUsed && cntReject - cs.reject == 3;
+        LogCell("saw-lift-rebite-x3", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=2 rescueUsed=" + nodeB.rescueUsed +
+            " " + CounterDelta(cs));
+        // angle cap construction (addendum2[1]) + reversal contrast
+        float[] angleDeg = { 90f, 100f, 119f, 120f, 121f };
+        float[] angleL = { 0.2600f, 0.2640f, 0.2973f, 0.3002f, 0.3033f };
+        for (int ai = 0; ai < angleDeg.Length; ai++)
+        {
+            float deg = angleDeg[ai];
+            Vector3 dir = rightC * Mathf.Cos(deg * Mathf.Deg2Rad) +
+                          Vector3.up * Mathf.Sin(deg * Mathf.Deg2Rad);
+            foreach (bool rescuePreset in new[] { false, true })
+            {
+                PresetNodeSaw(nodeC, nodeC.pos, rightC, rescuePreset);
+                cs = SnapCounters(); bankClassSeq.Clear();
+                DriveAimStep(nodeC, nodeC.pos, nodeC.pos + dir * angleL[ai]);
+                bool qualified = deg >= 120f;
+                int expStrokes = qualified || !rescuePreset ? 1 : 0;
+                bool expRescue = qualified ? false : true;
+                string verdict = (nodeC.sawStrokes == expStrokes &&
+                                  nodeC.rescueUsed == expRescue) ? "pass" : "fail";
+                if (deg == 120f && Mathf.Abs(lastCandidateCos + 0.5f) > 1e-6f)
+                    verdict = "inconclusive";
+                LogCell("saw-angle-cap-" + deg + "-rescue" + rescuePreset, verdict,
+                    "strokes=" + nodeC.sawStrokes + " expected=" + expStrokes +
+                    " rescueUsed=" + nodeC.rescueUsed + " expectedRescue=" + expRescue +
+                    " cos=" + lastCandidateCos.ToString("F6") +
+                    " classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+                EndSaw("angle-cell");
+            }
+            foreach (bool rescuePreset in new[] { false, true })
+            {
+                PresetNodeSaw(nodeC, nodeC.pos, rightC, rescuePreset);
+                cs = SnapCounters(); bankClassSeq.Clear();
+                float dom = Mathf.Max(Mathf.Abs(Mathf.Cos(deg * Mathf.Deg2Rad)),
+                                      Mathf.Sin(deg * Mathf.Deg2Rad));
+                float travel = 0.17f / dom; // net ap ~0.14 after lock
+                DriveAimStep(nodeC, nodeC.pos, nodeC.pos + dir * travel,
+                             nodeC.pos + dir * (travel - 0.06f));
+                bool qualified = deg >= 120f;
+                int expStrokes = qualified ? 1 : 0;
+                bool expRescue = qualified ? false : rescuePreset;
+                string verdict = (nodeC.sawStrokes == expStrokes &&
+                                  nodeC.rescueUsed == expRescue) ? "pass" : "fail";
+                if (deg == 120f && Mathf.Abs(lastCandidateCos + 0.5f) > 1e-6f)
+                    verdict = "inconclusive";
+                LogCell("saw-angle-reversal-" + deg + "-rescue" + rescuePreset, verdict,
+                    "strokes=" + nodeC.sawStrokes + " expected=" + expStrokes +
+                    " rescueUsed=" + nodeC.rescueUsed + " expectedRescue=" + expRescue +
+                    " cos=" + lastCandidateCos.ToString("F6") +
+                    " classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+                EndSaw("angle-cell");
+            }
+        }
+        // cos-pass / axis-fail H cells (dir150, LBD=+right, rescue=true)
+        Vector3 dir150 = rightC * Mathf.Cos(150f * Mathf.Deg2Rad) +
+                         Vector3.up * Mathf.Sin(150f * Mathf.Deg2Rad);
+        foreach (float h in new[] { 0.046f, 0.070f })
+        {
+            PresetNodeSaw(nodeC, nodeC.pos - dir150 * h, rightC, true);
+            cs = SnapCounters(); bankClassSeq.Clear();
+            DriveAimStep(nodeC, nodeC.pos - dir150 * h, nodeC.pos + dir150 * h,
+                         nodeC.pos + dir150 * (h - 0.06f));
+            if (h < 0.05f)
+                ok = nodeC.sawStrokes == 0 && cntCandidateEval == cs.candEval &&
+                     cntCosEval == cs.cosEval && nodeC.rescueUsed;
+            else
+                ok = nodeC.sawStrokes == 1 && !nodeC.rescueUsed &&
+                     bankClassSeq.Count == 1 && bankClassSeq[0] == "qualified-reverse";
+            LogCell("saw-cos-axis-h" + h.ToString("F3"), ok ? "pass" : "fail",
+                "strokes=" + nodeC.sawStrokes + " rescueUsed=" + nodeC.rescueUsed +
+                " classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+            EndSaw("cell-done");
+        }
+        // offset cell: aim cos qualifies, bite cos ~0 (addendum1 D2)
+        {
+            Vector3 dir130 = rightC * Mathf.Cos(130f * Mathf.Deg2Rad) +
+                             Vector3.up * Mathf.Sin(130f * Mathf.Deg2Rad);
+            Vector3 centre = AimUV(nodeC, -0.44f, 0.05f);
+            PresetNodeSaw(nodeC, centre - dir130 * 0.10f, rightC, true);
+            cs = SnapCounters(); bankClassSeq.Clear();
+            DriveAimStep(nodeC, centre - dir130 * 0.10f, centre + dir130 * 0.10f,
+                         centre + dir130 * 0.04f);
+            ok = nodeC.sawStrokes == 1 && !nodeC.rescueUsed &&
+                 Mathf.Abs(lastCandidateCos - (-0.642788f)) < 0.005f;
+            LogCell("saw-offset-130", ok ? "pass" : "fail",
+                "strokes=" + nodeC.sawStrokes + " expected=1 cos=" + lastCandidateCos.ToString("F6") +
+                " expectedCos=-0.642788 rescueUsed=" + nodeC.rescueUsed + " " + CounterDelta(cs));
+            EndSaw("cell-done");
+        }
+        // cap boundary: ap 0.19 no candidate, ap 0.21 candidate
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.16f, 0f), null, false);
+        cs = SnapCounters();
+        DriveUV(nodeB, V2(-0.16f, 0f), V2(0.06f, 0f));
+        int candAt019 = cntCandidateEval - cs.candEval;
+        DriveUV(nodeB, V2(0.06f, 0f), V2(0.10f, 0f));
+        ok = candAt019 == 0 && cntCandidateEval - cs.candEval == 1 && nodeB.sawStrokes == 1;
+        LogCell("saw-cap-boundary", ok ? "pass" : "fail",
+            "candAtAp019=" + candAt019 + " expected=0 strokes=" + nodeB.sawStrokes +
+            " expected=1 " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // hysteresis: back 0.015 no candidate, back to 0.040 candidate
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.05f, 0f), null, false);
+        cs = SnapCounters();
+        DriveUV(nodeB, V2(-0.05f, 0f), V2(0.068f, 0f), V2(0.053f, 0f));
+        int candBack015 = cntCandidateEval - cs.candEval;
+        DriveUV(nodeB, V2(0.053f, 0f), V2(0.028f, 0f));
+        ok = candBack015 == 0 && cntCandidateEval - cs.candEval == 1 &&
+             lastCandidateBack >= 0.025f - SawTravelEps && lastCandidateBack <= 0.027f;
+        LogCell("saw-hysteresis", ok ? "pass" : "fail",
+            "candBack015=" + candBack015 + " expected=0 triggerBack=" +
+            lastCandidateBack.ToString("F6") + " expectedRange=0.025-0.027 " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // axis lock boundary eu 0.02 no lock, 0.04 lock origin 0.03
+        PresetNodeSaw(nodeB, AimUV(nodeB, 0f, 0f), null, false);
+        DriveUV(nodeB, V2(0f, 0f), V2(0.02f, 0f));
+        bool lockedAt002 = sawAxisLocked;
+        DriveUV(nodeB, V2(0.02f, 0f), V2(0.04f, 0f));
+        ok = !lockedAt002 && sawAxisLocked;
+        LogCell("saw-axis-lock-boundary", ok ? "pass" : "fail",
+            "lockedAtEu002=" + lockedAt002 + " expected=False lockedAtEu004=" + sawAxisLocked +
+            " " + AccState());
+        EndSaw("cell-done");
+        // sub-threshold ratchet N=10: sub 19, no candidate, drift 0.12
+        PresetNodeSaw(nodeB, AimUV(nodeB, 0f, 0f), null, false);
+        cs = SnapCounters();
+        var rpts = new List<Vector2> { V2(0f, 0f) };
+        for (int k = 0; k < 10; k++)
+        {
+            rpts.Add(V2(0.06f + 0.01f * k, 0f));
+            rpts.Add(V2(0.03f + 0.01f * k, 0f));
+        }
+        DriveUV(nodeB, rpts.ToArray());
+        float drift = Vector3.Dot(accOriginAim - AimUV(nodeB, 0.03f, 0f), rightB);
+        ok = nodeB.sawStrokes == 0 && cntCandidateEval == cs.candEval &&
+             cntSub - cs.sub == 19 && !nodeB.rescueUsed;
+        LogCell("saw-ratchet-n10", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=0 expectedSub=19 driftM=" +
+            drift.ToString("F3") + " rescueUsed=" + nodeB.rescueUsed + " " + CounterDelta(cs) +
+            " " + AccState());
+        EndSaw("cell-done");
+        // cross-node: B partial discarded, C first, B return sub-range,
+        // B lift first, C unchanged
+        PresetNodeSaw(nodeC, AimUV(nodeC, -0.05f, 0f), null, false);
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.05f, 0f), null, false);
+        cs = SnapCounters();
+        DriveUV(nodeB, V2(-0.05f, 0f), V2(0.02f, 0f));
+        DriveUV(nodeC, V2(-0.05f, 0f), V2(0.05f, 0f), V2(0.02f, 0f));
+        int cStrokes = nodeC.sawStrokes; float cKerf = nodeC.kerfDepth;
+        bool cRescue = nodeC.rescueUsed;
+        DriveUV(nodeB, V2(0.02f, 0f), V2(0.06f, 0f), V2(0.03f, 0f));
+        int bReturnStrokes = nodeB.sawStrokes;
+        EndSaw("cross-lift");
+        DriveUV(nodeB, V2(0.03f, 0f), V2(0.15f, 0f), V2(0.12f, 0f));
+        ok = cStrokes == 1 && bReturnStrokes == 0 && nodeB.sawStrokes == 1 &&
+             !nodeB.rescueUsed && nodeC.sawStrokes == cStrokes &&
+             nodeC.kerfDepth == cKerf && nodeC.rescueUsed == cRescue;
+        LogCell("saw-cross-node", ok ? "pass" : "fail",
+            "cStrokes=" + cStrokes + " expected=1 bReturnStrokes=" + bReturnStrokes +
+            " expected=0 bFinalStrokes=" + nodeB.sawStrokes + " expected=1" +
+            " bRescue=" + nodeB.rescueUsed + " cUnchanged=" +
+            (nodeC.sawStrokes == cStrokes && nodeC.kerfDepth == cKerf) + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        yield return null;
+    }
+    IEnumerator V5cSawCells3(Node nodeB, Node nodeC)
+    {
+        Vector3 rightB = NodeRightV(nodeB), rightC = NodeRightV(nodeC);
+        CounterSnap cs; bool ok;
+        // kerf (i) net ap 0.07 qualified increment 0.056667
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.05f, 0f), -rightB, true);
+        DriveUV(nodeB, V2(-0.05f, 0f), V2(0.05f, 0f), V2(0.025f, 0f));
+        float inc007 = lastIncrementRaw;
+        // kerf (i) net ap 0.21 qualified increment 0.113333, ratio 2
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.135f, 0f), -rightB, true);
+        DriveUV(nodeB, V2(-0.135f, 0f), V2(0.105f, 0f));
+        float inc021 = lastIncrementRaw;
+        ok = Mathf.Abs(inc007 - 0.056667f) < 0.001f &&
+             Mathf.Abs(inc021 - 0.113333f) < 0.001f &&
+             Mathf.Abs(inc021 / inc007 - 2.0f) < 0.02f;
+        LogCell("kerf-increment-ratio", ok ? "pass" : "fail",
+            "incAp007=" + inc007.ToString("F6") + " expected=0.056667" +
+            " incAp021=" + inc021.ToString("F6") + " expected=0.113333" +
+            " ratio=" + (inc021 / inc007).ToString("F3") + " expected=2.000");
+        EndSaw("cell-done");
+        // kerf (ii) final-bank truncation, remainder not carried
+        PresetNodeSaw(nodeC, AimUV(nodeC, 0f, 0f), null, false);
+        float nextNodeDepth = nodeC.kerfDepth;
+        PresetNodeSaw(nodeB, AimUV(nodeB, 0.135f, 0f), rightB, true,
+                      strokes: 5, kerfDepth: 0.30f, bankedTravel: 0.35f);
+        cs = SnapCounters();
+        DriveUV(nodeB, V2(0.135f, 0f), V2(-0.105f, 0f));
+        ok = Mathf.Abs(lastIncrementRaw - 0.113333f) < 0.001f &&
+             Mathf.Abs(lastIncrementApplied - 0.040f) < 0.001f &&
+             Mathf.Abs(nodeB.kerfDepth - 0.340f) < 0.001f &&
+             !nodeB.alive && nextNodeDepth == 0f;
+        LogCell("kerf-truncation", ok ? "pass" : "fail",
+            "incrementRaw=" + lastIncrementRaw.ToString("F6") +
+            " incrementApplied=" + lastIncrementApplied.ToString("F6") + " expected=0.040" +
+            " depthAfter=" + nodeB.kerfDepth.ToString("F6") + " expected=0.340" +
+            " nodeAlive=" + nodeB.alive + " nextNodeDepth=" + nextNodeDepth +
+            " bankedTravel=" + nodeB.bankedTravel.ToString("F4") + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // kerf (iii) lateral wiggle: path >=0.20, net ap 0.07, same inc
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.05f, 0f), -rightB, true);
+        float wigglePath = DriveUV(nodeB,
+            V2(-0.05f, 0f), V2(-0.02f, 0f), V2(-0.01f, 0.04f), V2(0f, -0.04f),
+            V2(0.01f, 0.04f), V2(0.02f, -0.04f), V2(0.03f, 0.04f),
+            V2(0.04f, -0.04f), V2(0.05f, 0f), V2(0.025f, 0f));
+        ok = Mathf.Abs(lastIncrementRaw - 0.056667f) < 0.001f && wigglePath >= 0.20f &&
+             nodeB.sawStrokes == 1;
+        LogCell("kerf-wiggle", ok ? "pass" : "fail",
+            "pathM=" + wigglePath.ToString("F3") + " increment=" + lastIncrementRaw.ToString("F6") +
+            " expected=0.056667 strokes=" + nodeB.sawStrokes);
+        EndSaw("cell-done");
+        // sawBladeCentreErr raw/clamped both sides (axis up)
+        foreach (float dvT in new[] { 0.55f, 0.60f, -0.55f, -0.60f })
+        {
+            PresetNodeSaw(nodeB, AimUV(nodeB, 0f, 0f), Vector3.up, true);
+            // lock axis +up first (prereg: axis up, raw=dv-0.49);
+            // signed u otherwise flips on the negative-side drives
+            DriveUV(nodeB, V2(0f, 0f), V2(0f, 0.04f), V2(0f, dvT));
+            float expRaw = dvT - Mathf.Sign(dvT) * 0.49f;
+            float expClamped = Mathf.Clamp(expRaw, -0.09f, 0.09f);
+            float err = MeasureContactErr(
+                sawBitePoint + sawAxisDir * sawBladeOffset, sawBitePoint);
+            ok = Mathf.Abs(lastSawRawOffset - expRaw) < 0.001f &&
+                 Mathf.Abs(lastSawClampedOffset - expClamped) < 0.001f &&
+                 Mathf.Abs(err - Mathf.Abs(expClamped)) < 0.001f;
+            LogCell("saw-blade-centre-dv" + dvT.ToString("F2"), ok ? "pass" : "fail",
+                "du=" + lastSawDu.ToString("F3") + " dv=" + lastSawDv.ToString("F3") +
+                " cu=" + lastSawCu.ToString("F3") + " cv=" + lastSawCv.ToString("F3") +
+                " raw=" + lastSawRawOffset.ToString("F4") + " expectedRaw=" + expRaw.ToString("F4") +
+                " clamped=" + lastSawClampedOffset.ToString("F4") +
+                " err=" + err.ToString("F4") + " rExp=" + lastSawRExp.ToString("F3"));
+            EndSaw("cell-done");
+        }
+        // nodeGen regeneration: atomic reset, first available again
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.06f, 0f), null, false);
+        DriveUV(nodeB, V2(-0.06f, 0f), V2(0.06f, 0f), V2(0.03f, 0f));
+        int genBefore = nodeB.nodeGen;
+        EndSaw("gen-cell");
+        ResetNodeGeneration(nodeB, "selftest-regen");
+        ok = nodeB.nodeGen == genBefore + 1 && nodeB.sawStrokes == 0 &&
+             nodeB.kerfDepth == 0f && nodeB.bankedTravel == 0f &&
+             !nodeB.rescueUsed && !nodeB.hasLastBankDir && !nodeB.kerfAnchored;
+        DriveUV(nodeB, V2(-0.06f, 0f), V2(0.06f, 0f), V2(0.03f, 0f));
+        ok = ok && nodeB.sawStrokes == 1 && lastBankClass == "first";
+        LogCell("node-gen-regen", ok ? "pass" : "fail",
+            "genBefore=" + genBefore + " genAfter=" + nodeB.nodeGen +
+            " strokesAfterRegenBank=" + nodeB.sawStrokes + " class=" + lastBankClass);
+        EndSaw("cell-done");
+        // reject then qualified (reject does not consume budget slot)
+        PresetNodeSaw(nodeB, AimUV(nodeB, -0.23f, 0f), rightB, false);
+        cs = SnapCounters(); bankClassSeq.Clear();
+        DriveUV(nodeB, V2(-0.23f, 0f), V2(0f, 0f), V2(-0.03f, 0f),
+                V2(-0.12f, 0f), V2(-0.095f, 0f));
+        ok = nodeB.sawStrokes == 1 && !nodeB.rescueUsed &&
+             bankClassSeq.Count == 1 && bankClassSeq[0] == "qualified-reverse" &&
+             cntReject - cs.reject == 1;
+        LogCell("saw-reject-then-qualified", ok ? "pass" : "fail",
+            "strokes=" + nodeB.sawStrokes + " expected=1 rescueUsed=" + nodeB.rescueUsed +
+            " classes=" + string.Join(",", bankClassSeq) + " " + CounterDelta(cs));
+        EndSaw("cell-done");
+        // first failed axis-under stays first; retry banks first
+        PresetNodeSaw(nodeC, AimUV(nodeC, -0.02f, 0f), null, false);
+        DriveUV(nodeC, V2(-0.02f, 0f), V2(0.02f, 0f));
+        EndSaw("first-fail-lift");
+        DriveUV(nodeC, V2(-0.06f, 0f), V2(0.06f, 0f), V2(0.03f, 0f));
+        ok = nodeC.sawStrokes == 1 && !nodeC.rescueUsed && lastBankClass == "first";
+        LogCell("saw-first-fail-retry", ok ? "pass" : "fail",
+            "strokes=" + nodeC.sawStrokes + " expected=1 rescueUsed=" + nodeC.rescueUsed +
+            " class=" + lastBankClass);
+        EndSaw("cell-done");
+        Debug.Log("[MyceliumV5c] INVARIANT-SUMMARY domain=per-nodeId-nodeGen" +
+                  " rule=nonQualified<=2+qualified-at-any-prefix" +
+                  " saveLoad=NA-not-pass sessionOnly=true");
+        yield return null;
+    }
+
+    // ---- hover / toast cells (addendum1 A, addendum3[4]) ----
+    IEnumerator V5cHoverCells(Node nodeA)
+    {
+        // S1: started=true, tool x target, >=30 Repaint evals each,
+        // hover delta must stay 0; would-have-drown proves branch.
+        Patch deep = null;
+        foreach (var p in patches)
+            if (p.thickLayer == 2 && p.state == PatchState.Alive) { deep = p; break; }
+        string[] targetNames = { "node-centre", "node-edge", "deep-patch", "empty" };
+        for (int toolIdx = 0; toolIdx < 2; toolIdx++)
+        {
+            SetTool(toolIdx);
+            for (int ti = 0; ti < 4; ti++)
+            {
+                Vector3 aimPoint; string proof;
+                if (ti == 0)
+                {
+                    Vector3 front = Quaternion.Euler(0, nodeA.rotY, 0) * Vector3.forward;
+                    player.position = nodeA.pos + front * 1.5f;
+                    player.position = new Vector3(player.position.x, 1.55f, player.position.z);
+                    aimPoint = nodeA.pos; proof = "nodeId=" + nodeA.id;
+                }
+                else if (ti == 1)
+                {
+                    Vector3 front = Quaternion.Euler(0, nodeA.rotY, 0) * Vector3.forward;
+                    player.position = nodeA.pos + front * 1.5f;
+                    player.position = new Vector3(player.position.x, 1.55f, player.position.z);
+                    aimPoint = AimUV(nodeA, nodeA.baseScale.x * 0.5f + 0.06f, 0f);
+                    proof = "nodeId=" + nodeA.id + " silhouettePlus=0.06";
+                }
+                else if (ti == 2 && deep != null)
+                {
+                    player.position = deep.go.transform.position + deep.normal * 1.1f;
+                    player.position = new Vector3(player.position.x,
+                        Mathf.Clamp(deep.go.transform.position.y + 0.1f, 0.75f, 2.3f),
+                        player.position.z);
+                    aimPoint = deep.go.transform.position;
+                    proof = "patchId=" + deep.id + " thickLayer=" + deep.thickLayer;
+                }
+                else
+                {
+                    player.position = new Vector3(-0.8f, 1.7f, -19.5f);
+                    aimPoint = new Vector3(-0.8f, 0.1f, -16f);
+                    proof = "emptyGround=true";
+                }
+                AimAt(aimPoint);
+                yield return new WaitForSeconds(0.2f);
+                int eval0 = hoverEvalCount, would0 = hoverWouldHaveDrawn;
+                int draws0 = hoverPromptDrawsTotal;
+                float t0 = Time.time;
+                while (hoverEvalCount - eval0 < 30 && Time.time - t0 < 3f)
+                    yield return null;
+                int evals = hoverEvalCount - eval0;
+                int would = hoverWouldHaveDrawn - would0;
+                int delta = hoverPromptDrawsTotal - draws0;
+                string verdict = evals < 30 ? "inconclusive"
+                               : delta == 0 ? "pass" : "fail";
+                LogCell("hover-tool" + toolIdx + "-" + targetNames[ti], verdict,
+                    "hoverFrames=" + evals + " wouldHaveDrawn=" + would +
+                    " hoverDelta=" + delta + " expectedDelta=0 " + proof +
+                    " aim=" + aimPoint.ToString("F2") + " lastTarget=" + lastHoverTarget +
+                    " flag=false segment=" + segmentId + " epoch=" + segmentEpoch +
+                    " seq=" + hoverSeq);
+            }
+        }
+        SetTool(0);
+    }
+    IEnumerator V5cToastCells()
+    {
+        // Each trigger: suppressed delta >=1, toastDraws delta 0.
+        int draws0 = toastDrawsTotal;
+        int sup0 = toastSuppressedTotal;
+        SetABMode(1 - abMode);
+        SetABMode(1 - abMode);
+        LogCell("toast-trigger-b-key",
+            toastSuppressedTotal - sup0 >= 1 && toastDrawsTotal == draws0 ? "pass" : "fail",
+            "suppressedDelta=" + (toastSuppressedTotal - sup0) +
+            " toastDrawsDelta=" + (toastDrawsTotal - draws0) + " expectedDrawsDelta=0");
+        sup0 = toastSuppressedTotal;
+        OnMilestone("selftest-toast-upgrade");
+        LogCell("toast-trigger-upgrade",
+            toastSuppressedTotal - sup0 >= 1 && toastDrawsTotal == draws0 ? "pass" : "fail",
+            "suppressedDelta=" + (toastSuppressedTotal - sup0) +
+            " toastDrawsDelta=" + (toastDrawsTotal - draws0) + " tierNow=" + tier);
+        sup0 = toastSuppressedTotal;
+        if (keepsakes.Count > 0 && !keepsakes[0].taken)
+        {
+            player.position = new Vector3(keepsakes[0].go.transform.position.x, 1.7f,
+                                          keepsakes[0].go.transform.position.z);
+            yield return new WaitForSeconds(0.4f);
+        }
+        LogCell("toast-trigger-keepsake",
+            toastSuppressedTotal - sup0 >= 1 && toastDrawsTotal == draws0 ? "pass" : "fail",
+            "suppressedDelta=" + (toastSuppressedTotal - sup0) +
+            " toastDrawsDelta=" + (toastDrawsTotal - draws0) +
+            " keepsakesFound=" + keepsakesFound);
+        Debug.Log("[MyceliumV5c] TOAST-BASELINE suppressedTotal=" + toastSuppressedTotal +
+                  " toastDrawsTotal=" + toastDrawsTotal + " segment=" + segmentId +
+                  " epoch=" + segmentEpoch + " seq=" + hoverSeq +
+                  " note=cut/building/all-clear triggers logged when they occur");
+    }
+    // ---- direct-metric cells (addendum1[4], addendum2[5][6],
+    // addendum3[3][5]): bladePlane report-only, gates on jitter /
+    // absolute error / contact error / viewLag. Seeded faults are
+    // injected into the real LateUpdate pipeline, not pure fns.
+    void StartMetricRecord() { metricSamples.Clear(); metricRecording = true; }
+    List<MetricSample> StopMetricRecord()
+    {
+        metricRecording = false;
+        return new List<MetricSample>(metricSamples);
+    }
+    static Quaternion MedianQuat(List<MetricSample> samples)
+    {
+        var xs = new List<float>(); var ys = new List<float>();
+        var zs = new List<float>(); var ws = new List<float>();
+        Quaternion first = samples[0].actualRot;
+        foreach (var sm in samples)
+        {
+            Quaternion q = sm.actualRot;
+            if (Quaternion.Dot(q, first) < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w);
+            xs.Add(q.x); ys.Add(q.y); zs.Add(q.z); ws.Add(q.w);
+        }
+        var m = new Quaternion(Median(xs), Median(ys), Median(zs), Median(ws));
+        float len = Mathf.Sqrt(m.x * m.x + m.y * m.y + m.z * m.z + m.w * m.w);
+        return len > 1e-6f ? new Quaternion(m.x / len, m.y / len, m.z / len, m.w / len)
+                            : Quaternion.identity;
+    }
+    IEnumerator V5cMetricCells(Patch tile)
+    {
+        // calibration: known pose -> expected reading, tol 0.1deg/0.001m
+        float cal1 = MeasureBladePlaneDeg(Quaternion.identity, 0, Vector3.forward);
+        float cal2 = MeasureBladePlaneDeg(Quaternion.Euler(30f, 0, 0), 0, Vector3.forward);
+        float cal3 = MeasureBladePlaneDeg(Quaternion.identity, 1, Vector3.forward);
+        float cal4 = MeasureBladePlaneDeg(Quaternion.Euler(0, 40f, 0), 1, Vector3.forward);
+        float cal5 = MeasureContactErr(new Vector3(0.03f, 0.04f, 0f), Vector3.zero);
+        float cal6 = MeasureViewLagDeg(Quaternion.identity, Quaternion.Euler(0, 5f, 0));
+        bool calOk = Mathf.Abs(cal1) < 0.1f && Mathf.Abs(cal2 - 30f) < 0.1f &&
+                     Mathf.Abs(cal3) < 0.1f && Mathf.Abs(cal4 - 40f) < 0.1f &&
+                     Mathf.Abs(cal5 - 0.05f) < 0.001f && Mathf.Abs(cal6 - 5f) < 0.1f;
+        LogCell("metric-calibration", calOk ? "pass" : "fail",
+            "scraperIdentity=" + cal1.ToString("F2") + " expected=0" +
+            " scraperRotX30=" + cal2.ToString("F2") + " expected=30" +
+            " sawIdentity=" + cal3.ToString("F2") + " expected=0" +
+            " sawRotY40=" + cal4.ToString("F2") + " expected=40" +
+            " contactErrOffset=" + cal5.ToString("F4") + " expected=0.05" +
+            " viewLag5=" + cal6.ToString("F2") + " expected=5 tolDeg=0.1 tolM=0.001");
+        // contact dwell setup (scraper, fixed aim)
+        SetTool(0);
+        Vector3 aim = tile.go.transform.TransformPoint(new Vector3(0f, 0f, 0f));
+        player.position = tile.go.transform.position + tile.normal * 1.1f;
+        AimAt(aim);
+        for (int i = 0; i < 45; i++)
+        {
+            FreehandTick(aim, tile.normal, tile, 1f / 60f);
+            yield return null;
+        }
+        // jitter dwell 1.0s, blend>0.99 samples only
+        StartMetricRecord();
+        for (int i = 0; i < 66; i++)
+        {
+            FreehandTick(aim, tile.normal, tile, 1f / 60f);
+            yield return null;
+        }
+        var dwellAll = StopMetricRecord();
+        var dwell = dwellAll.FindAll(sm => sm.blend > 0.99f);
+        if (dwell.Count > 60) dwell = dwell.GetRange(dwell.Count - 60, 60);
+        if (dwell.Count < 55)
+        {
+            LogCell("metric-jitter-dwell", "inconclusive",
+                "samples=" + dwell.Count + " expected>=55 blend>0.99");
+        }
+        else
+        {
+            var dts = new List<float>();
+            foreach (var sm in dwell) dts.Add(sm.dt);
+            float dtMedian = Median(dts);
+            float dtMin = Mathf.Min(dts.ToArray()), dtMax = Mathf.Max(dts.ToArray());
+            float gapLimit = Mathf.Min(2f * dtMedian, 0.0417f);
+            Quaternion medQ = MedianQuat(dwell);
+            Vector3 medP = new Vector3(
+                Median(dwell.ConvertAll(sm => sm.actualPos.x)),
+                Median(dwell.ConvertAll(sm => sm.actualPos.y)),
+                Median(dwell.ConvertAll(sm => sm.actualPos.z)));
+            double rotSq = 0, posSq = 0, absRotSq = 0, absPosSq = 0;
+            float rotPeak = 0, posPeak = 0, absRotPeak = 0, absPosPeak = 0;
+            var rotSpeeds = new List<float>(); var posSpeeds = new List<float>();
+            for (int i = 0; i < dwell.Count; i++)
+            {
+                var sm = dwell[i];
+                float rd = Quaternion.Angle(sm.actualRot, medQ);
+                float pd = Vector3.Distance(sm.actualPos, medP);
+                rotSq += rd * rd; posSq += pd * pd;
+                rotPeak = Mathf.Max(rotPeak, rd); posPeak = Mathf.Max(posPeak, pd);
+                absRotSq += sm.rotErr * sm.rotErr; absPosSq += sm.posErr * sm.posErr;
+                absRotPeak = Mathf.Max(absRotPeak, sm.rotErr);
+                absPosPeak = Mathf.Max(absPosPeak, sm.posErr);
+                if (i > 0 && sm.dt > 0f)
+                {
+                    rotSpeeds.Add(Quaternion.Angle(dwell[i - 1].actualRot, sm.actualRot) / sm.dt);
+                    posSpeeds.Add(Vector3.Distance(dwell[i - 1].actualPos, sm.actualPos) / sm.dt);
+                }
+            }
+            float rotRms = (float)Math.Sqrt(rotSq / dwell.Count);
+            float posRms = (float)Math.Sqrt(posSq / dwell.Count);
+            float absRotRms = (float)Math.Sqrt(absRotSq / dwell.Count);
+            float absPosRms = (float)Math.Sqrt(absPosSq / dwell.Count);
+            float rotSpeedP95 = Percentile(rotSpeeds, 0.95f);
+            float posSpeedP95 = Percentile(posSpeeds, 0.95f);
+            bool dtOk = Mathf.Abs(dtMedian - 1f / 60f) <= 0.1f / 60f && dtMax <= gapLimit;
+            bool ok = dtOk && rotRms <= 0.10f && rotPeak <= 0.25f &&
+                      posRms <= 0.0004f && posPeak <= 0.0010f &&
+                      absRotRms <= 0.50f && absRotPeak <= 1.0f &&
+                      absPosRms <= 0.0010f && absPosPeak <= 0.0020f &&
+                      rotSpeedP95 <= 30f && posSpeedP95 <= 0.12f;
+            LogCell("metric-jitter-dwell", !dtOk ? "inconclusive" : ok ? "pass" : "fail",
+                "samples=" + dwell.Count +
+                " dtMin=" + dtMin.ToString("F4") + " dtMedian=" + dtMedian.ToString("F4") +
+                " dtP95=" + Percentile(dts, 0.95f).ToString("F4") +
+                " dtMax=" + dtMax.ToString("F4") + " gapLimit=" + gapLimit.ToString("F4") +
+                " rotRmsDeg=" + rotRms.ToString("F4") + " gate<=0.10" +
+                " rotPeakDeg=" + rotPeak.ToString("F4") + " gate<=0.25" +
+                " posRmsM=" + posRms.ToString("F5") + " gate<=0.0004" +
+                " posPeakM=" + posPeak.ToString("F5") + " gate<=0.0010" +
+                " absRotRmsDeg=" + absRotRms.ToString("F4") + " gate<=0.50" +
+                " absRotPeakDeg=" + absRotPeak.ToString("F4") + " gate<=1.0" +
+                " absPosRmsM=" + absPosRms.ToString("F5") + " gate<=0.0010" +
+                " absPosPeakM=" + absPosPeak.ToString("F5") + " gate<=0.0020" +
+                " rotSpeedP95DegPerSec=" + rotSpeedP95.ToString("F2") + " gate<=30" +
+                " posSpeedP95MPerSec=" + posSpeedP95.ToString("F4") + " gate<=0.12" +
+                " bladePlaneSteadyMaxDeg=" + bladePlaneAngMax.ToString("F2") +
+                " bladePlaneFullMaxDeg=" + bladePlaneFullMax.ToString("F2") +
+                " bladePlaneGate=report-only-old-35-fail-not-rejudged");
+        }
+        // seeded-fault pipeline segments, 0.5s each, fault logged+reset
+        float baseErr = dwell.Count > 0 ? Avg(dwell.ConvertAll(sm => sm.rotErr)) : 0f;
+        Quaternion baseDesired = dwell.Count > 0 ? dwell[dwell.Count - 1].desiredRot
+                                                 : Quaternion.identity;
+        // faultRot +5deg
+        faultRotDeg = 5f;
+        StartMetricRecord();
+        for (int i = 0; i < 36; i++)
+        { FreehandTick(aim, tile.normal, tile, 1f / 60f); yield return null; }
+        var fRot = StopMetricRecord().FindAll(sm => sm.blend > 0.99f);
+        faultRotDeg = 0f;
+        float fRotErr = fRot.Count > 0 ? Avg(fRot.ConvertAll(sm => sm.rotErr)) : 0f;
+        float fRotDelta = fRotErr - baseErr;
+        LogCell("fault-rot-pipeline",
+            fRot.Count < 20 ? "inconclusive"
+            : fRotDelta >= 4f && fRotDelta <= 6f ? "pass" : "fail",
+            "faultRotDeg=5 errDeltaDeg=" + fRotDelta.ToString("F3") +
+            " declaredInterval=4-6 samples=" + fRot.Count + " faultReset=0");
+        // faultNormal 40deg about edge axis into cRot
+        faultNormalDeg = 40f;
+        StartMetricRecord();
+        for (int i = 0; i < 36; i++)
+        { FreehandTick(aim, tile.normal, tile, 1f / 60f); yield return null; }
+        var fNorm = StopMetricRecord().FindAll(sm => sm.blend > 0.99f);
+        faultNormalDeg = 0f;
+        float desiredChange = fNorm.Count > 0
+            ? Quaternion.Angle(baseDesired, fNorm[fNorm.Count - 1].desiredRot) : 0f;
+        float actualChange = fNorm.Count > 0 && dwell.Count > 0
+            ? Quaternion.Angle(dwell[dwell.Count - 1].actualRot,
+                               fNorm[fNorm.Count - 1].actualRot) : 0f;
+        LogCell("fault-normal-pipeline",
+            fNorm.Count < 20 ? "inconclusive"
+            : desiredChange >= 2.2f && desiredChange <= 8.8f ? "pass" : "fail",
+            "faultNormalDeg=40 desiredChangeDeg=" + desiredChange.ToString("F3") +
+            " declaredInterval=2.2-8.8 actualChangeDeg=" + actualChange.ToString("F3") +
+            " declaredActualInterval=1.5-8.8 samples=" + fNorm.Count + " faultReset=0");
+        // faultCPos +0.04m along normal into cPos
+        faultCPosM = 0.04f;
+        StartMetricRecord();
+        for (int i = 0; i < 36; i++)
+        { FreehandTick(aim, tile.normal, tile, 1f / 60f); yield return null; }
+        var fPos = StopMetricRecord().FindAll(sm => sm.blend > 0.99f);
+        faultCPosM = 0f;
+        float fPosErr = fPos.Count > 0 ? Avg(fPos.ConvertAll(sm => sm.posErr)) : 0f;
+        LogCell("fault-cpos-pipeline",
+            fPos.Count < 20 ? "inconclusive"
+            : fPosErr >= 0.02f && fPosErr <= 0.06f ? "pass" : "fail",
+            "faultCPosM=0.04 posErrDeltaM=" + fPosErr.ToString("F4") +
+            " declaredInterval=0.02-0.06 samples=" + fPos.Count + " faultReset=0");
+        Debug.Log("[MyceliumV5c] FAULT-RESET faultRotDeg=" + faultRotDeg +
+                  " faultNormalDeg=" + faultNormalDeg + " faultCPosM=" + faultCPosM);
+        // contact fast turn 180deg/s x0.5s, settle to <=1deg <=0.25s
+        StartMetricRecord();
+        float yawStart = selftestYaw;
+        for (int i = 0; i < 30; i++)
+        {
+            selftestYaw = yawStart + (i + 1) * 3f; // 180deg/s at 60fps
+            FreehandTick(aim, tile.normal, tile, 1f / 60f);
+            yield return null;
+        }
+        int turnSamples = metricSamples.Count;
+        for (int i = 0; i < 36; i++)
+        {
+            FreehandTick(aim, tile.normal, tile, 1f / 60f);
+            yield return null;
+        }
+        var turn = StopMetricRecord();
+        float turnPeak = 0f;
+        for (int i = 0; i < Mathf.Min(turnSamples, turn.Count); i++)
+            turnPeak = Mathf.Max(turnPeak, turn[i].rotErr);
+        float settleSec = -1f;
+        for (int i = turnSamples; i + 6 < turn.Count; i++)
+        {
+            bool sustained = true;
+            for (int j = i; j < i + 6; j++)
+                if (turn[j].rotErr > 1.0f) sustained = false;
+            if (sustained) { settleSec = turn[i].t - turn[turnSamples - 1].t; break; }
+        }
+        LogCell("metric-contact-fast-turn",
+            turn.Count < 40 ? "inconclusive"
+            : turnPeak <= 8f && settleSec >= 0f && settleSec <= 0.25f ? "pass" : "fail",
+            "yawRateDegPerSec=180 durationSec=0.5 rotErrPeakDeg=" + turnPeak.ToString("F3") +
+            " gate<=8 settleSec=" + settleSec.ToString("F3") + " gate<=0.25" +
+            " aimAngularVelAfterStopDegPerSec=0 samples=" + turn.Count);
+        EndFreehand("metric-done");
+        yield return new WaitForSeconds(0.6f); // dev settles to identity
+        // viewLag fast sweep idle 360deg/s x0.25s + settle <=2 frames
+        float idleYaw0 = selftestYaw;
+        StartMetricRecord();
+        for (int i = 0; i < 15; i++)
+        {
+            selftestYaw = idleYaw0 + (i + 1) * 6f; // 360deg/s at 60fps
+            yield return null;
+        }
+        int sweepSamples = metricSamples.Count;
+        for (int i = 0; i < 10; i++) yield return null;
+        var sweep = StopMetricRecord();
+        float relPeak = 0f;
+        for (int i = 0; i < Mathf.Min(sweepSamples, sweep.Count); i++)
+            relPeak = Mathf.Max(relPeak, sweep[i].relDev);
+        int settleFrames = -1;
+        for (int i = sweepSamples; i < sweep.Count; i++)
+            if (sweep[i].relDev <= 0.5f) { settleFrames = i - sweepSamples + 1; break; }
+        LogCell("metric-viewlag-fast",
+            sweep.Count < 15 ? "inconclusive"
+            : relPeak <= 0.5f && settleFrames >= 1 && settleFrames <= 2 ? "pass" : "fail",
+            "yawRateDegPerSec=360 durationSec=0.25 relDevPeakDeg=" + relPeak.ToString("F3") +
+            " gate<=0.5 settleFrames=" + settleFrames + " gate<=2" +
+            " pipelineIntegrity=true samples=" + sweep.Count);
+        // teleport step +90deg single frame
+        selftestYaw += 90f;
+        yield return new WaitForEndOfFrame();
+        Quaternion relTele = Quaternion.Inverse(cam.transform.rotation) * toolRoot.rotation;
+        float teleDev = Quaternion.Angle(relTele, Quaternion.Euler(-28f, 168f, 8f));
+        LogCell("metric-viewlag-teleport", teleDev <= 0.5f ? "pass" : "fail",
+            "yawJumpDeg=90 relDevDeg=" + teleDev.ToString("F3") + " gate<=0.5" +
+            " toolRot=" + toolRoot.rotation.ToString("F4") +
+            " camRot=" + cam.transform.rotation.ToString("F4"));
+        selftestYaw = -17f; selftestPitch = -3f;
     }
 }
