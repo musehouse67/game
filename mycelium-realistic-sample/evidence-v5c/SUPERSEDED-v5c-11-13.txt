@@ -1,0 +1,6 @@
+SUPERSEDED - do not cite as baseline.
+v5c-11-saw-bite-0.png, v5c-12-saw-kerf-mid.png, v5c-13-after-node-wither.png
+in this evidence-v5c/ directory are the 2026-12-29 older run.
+The B2 baseline copies are the same-named files in ../evidence-v6ab/
+(same run as v6-04..08, commit c3692879dbc196e66123d084c6de2673d003b1b7).
+See ../docs/b2-freeze-manifest.md for bytes/sha256 of both sets.

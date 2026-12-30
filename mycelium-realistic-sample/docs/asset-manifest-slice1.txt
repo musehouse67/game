@@ -1,0 +1,39 @@
+Asset manifest (slice1 truncated extract) - mycelium realism slice1, segment A
+Provenance: extracted from original full asset-manifest.txt, 12098 bytes,
+sha256 257187f85a62cf42e6a91d0185c6aad53ca772d62b6392c65042c660c77f2018.
+Extraction range (original 1-indexed lines): 1-6, 19, 35-44, verbatim below.
+The full pack is NOT included in this commit: textures outside slice1
+(roof/bark/wood/plaster/stone/lichen/fungal/leather/cloth etc.) are not
+added to the repo by segment A, and this extract must not be read as
+registering them as present. This extract's own bytes/sha256 are
+registered in the segment A commit message and roundtable post (a file
+cannot contain its own hash).
+Locations in segment A: the 9 runtime files below (overcast_sky,
+road_diff/nor/ao/smooth, ground_diff/nor/ao/smooth) are in
+Assets/Resources/tex/; road_rough.jpg and ground_rough.jpg are NOT in
+Assets/Resources (runtime never loads them) and are archived with their
+.meta under asset-sources/rough/ as the derivation source of the
+corresponding *_smooth.png (rough inverted).
+
+--- original lines 1-6 ---
+Asset manifest - mycelium-v4-feel
+All photographic textures: Poly Haven CC0. License: https://polyhaven.com/license (CC0 1.0, no attribution required).
+Downloaded via api.polyhaven.com/files/<slug>; 2026-12-27 files md5+size verified against API metadata.
+Normal convention: OpenGL (nor_gl) for all normal maps. Paid assets: none.
+Density rule (id1878): diff >=512px/m; nor/ao/rough may drop one level if declared below.
+VRAM estimate (RGBA + mips, uncompressed): ~460 MB total texture set.
+
+--- original lines 19-19 ---
+overcast_sky.hdr | slug=kloofendal_overcast_puresky | HDRI 2k equirect | downloaded=2026-12-27 | pixels=2048x1024 | bytes=4335717 | density=skybox+env light | license=CC0 https://polyhaven.com/license
+
+--- original lines 35-44 ---
+ground_diff.jpg | slug=forest_ground_04 | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=4529321 | density=diff>=512px/m at declared tiling | license=CC0 https://polyhaven.com/license
+ground_nor.jpg | slug=forest_ground_04 | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=1326812 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+ground_rough.jpg | slug=forest_ground_04 | roughness | downloaded=2026-12-26 | pixels=1024x1024 | bytes=627507 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+ground_ao.jpg | slug=forest_ground_04 | ambient occlusion | downloaded=2026-12-26 | pixels=1024x1024 | bytes=831864 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+ground_smooth.png | slug=forest_ground_04 rough inverted (derived) | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=219561 | density=declared | license=CC0 https://polyhaven.com/license
+road_diff.jpg | slug=cobblestone_floor_04 | diffuse | downloaded=2026-12-26 | pixels=2048x2048 | bytes=4620918 | density=diff>=512px/m at declared tiling | license=CC0 https://polyhaven.com/license
+road_nor.jpg | slug=cobblestone_floor_04 | normal OpenGL nor_gl | downloaded=2026-12-26 | pixels=1024x1024 | bytes=980112 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+road_rough.jpg | slug=cobblestone_floor_04 | roughness | downloaded=2026-12-26 | pixels=1024x1024 | bytes=527666 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+road_ao.jpg | slug=cobblestone_floor_04 | ambient occlusion | downloaded=2026-12-26 | pixels=1024x1024 | bytes=685815 | density=one level below diff, declared | license=CC0 https://polyhaven.com/license
+road_smooth.png | slug=cobblestone_floor_04 rough inverted (derived) | smoothness | downloaded=2026-12-26 | pixels=512x512 | bytes=178683 | density=declared | license=CC0 https://polyhaven.com/license
