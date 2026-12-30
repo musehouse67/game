@@ -585,8 +585,10 @@ public partial class MyceliumProto : MonoBehaviour
         matRoofUnder = PbrMat("wood", new Color(0.3f, 0.28f, 0.26f), new Vector2(3f, 3f), 0.4f); // dark battens under missing tiles
         matMoss = PbrMat("lichen", new Color(0.42f, 0.5f, 0.38f), new Vector2(2f, 2f), 0.35f);
         matLichen = PbrMat("lichen", new Color(0.72f, 0.74f, 0.68f), new Vector2(1.6f, 1.6f), 0.4f);
-        matGrass = PbrMat("ground", new Color(0.46f, 0.48f, 0.42f), new Vector2(26f, 26f), 0.5f);
-        matRoad = PbrMat("road", new Color(0.66f, 0.66f, 0.65f), new Vector2(2.2f, 20f), 1.25f); // wet cobbles
+        matGrass = PbrMat("ground", new Color(0.38f, 0.41f, 0.35f), new Vector2(26f, 26f), 0.75f); // segment B: damp-soaked ground
+        matGrass.SetFloat("_BumpScale", 1.1f);
+        matRoad = PbrMat("road", new Color(0.52f, 0.52f, 0.51f), new Vector2(2.2f, 20f), 1.45f); // segment B: water-darkened wet cobbles
+        matRoad.SetFloat("_BumpScale", 1.25f);
         matLeaf = PbrMat("bark", new Color(0.4f, 0.46f, 0.4f), new Vector2(2f, 2f), 0.4f);
         matLeafDead = PbrMat("bark", new Color(0.42f, 0.33f, 0.24f), new Vector2(2f, 2f), 0.4f);
         matTrunk = PbrMat("bark", new Color(0.86f, 0.82f, 0.78f), new Vector2(1f, 1f), 0.6f); // UVs carry metres
@@ -2082,13 +2084,13 @@ public partial class MyceliumProto : MonoBehaviour
                 float a = Mathf.Clamp01((edge - r) / 0.3f);
                 a = a * a * (3f - 2f * a); // smoothstep feather
                 float tone = 0.85f + 0.3f * Fbm(dx * 3f + 9f, dy * 3f + 1f, 42);
-                puddleTex.SetPixel(px, py, new Color(0.15f * tone, 0.18f * tone, 0.21f * tone, a * 0.92f));
+                puddleTex.SetPixel(px, py, new Color(0.15f * tone, 0.18f * tone, 0.21f * tone, a * 0.86f)); // segment B
             }
         puddleTex.Apply();
         var puddleMat = new Material(Shader.Find("Standard"));
         puddleMat.mainTexture = puddleTex;
         puddleMat.color = Color.white;
-        puddleMat.SetFloat("_Glossiness", 0.95f);
+        puddleMat.SetFloat("_Glossiness", 0.98f); // segment B: sharper sky reflection
         puddleMat.SetFloat("_Mode", 3f); // transparent
         puddleMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
         puddleMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
