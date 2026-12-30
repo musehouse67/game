@@ -1,0 +1,70 @@
+# capture manifest v5c
+scheduleCount=33 shotCount=33
+v5c-00-tutorial-overlay.png sha256=265f33e8fb74b27c2bbc9b833f87194b098e7a5834f01b32682ce53e8e9a5989
+v5c-01-spawn-no-arm.png sha256=9751a8b2bcb159e0fb10ec2ad0d35f2e6bf15097770eac3b8881dc9c34d2ec11
+v5c-audit-houseA.png sha256=f27296dd939c6cc7262d6c7820ef3cdd5ec5fa68802eaf00bd8e3e32beed9445
+v5c-audit-houseB.png sha256=d81a2890fecd850113dd1d6fc57e4cddf7ea00d054d94f01e2119c13fc892641
+v5c-audit-mill.png sha256=adf8aa4d787966338856f681db3db75fe4665f34d1ce91363e567f10fd434f4e
+v5c-02-before-scrub.png sha256=d8703633fe92b184a52ae72bc18f6f6b1e9f97ea5761798979adb4e2217cbd69
+seq-v5c-01.png sha256=96391ccf083bcdfd0fa6d61345b5339ba1abee47b42238d7e8df23d88ded3216
+seq-v5c-02.png sha256=931add4565d38c215c1de54fa12e294664446a634f72d5accb22a4140b737f61
+seq-v5c-03.png sha256=b585652f77ca69ef8358bb4c6a1cf35957c4b24b648f62efe82d77d73df0d0aa
+seq-v5c-04.png sha256=75fabec6feeba1636ca720c75d3a45220710c819f380eba1f07abb967bc0c850
+v5c-03-after-scrub-stripe.png sha256=5b28116c63dfc71061216d6292e2fcc19fc66fd874d54fcab9641f8aa05cf600
+v5c-04-depth-thick.png sha256=89f34dc5f80a8f90ae15e17171ad4b67e21e3288cde60422b090967624cd43f2
+v5c-05-depth-torn.png sha256=23e5e23966d874735fb045be7b55b217c5f8462b64eec45e1b143a67553c7d98
+v5c-06-depth-mottled.png sha256=65a3695d843b14e362bbcc108bf658e9cf89d4a764544e32ec8066ea68f53f38
+v5c-07-depth-clean.png sha256=69e0a42990f900541df57d26c42d0403894b27d621a48071fc97d6f30bc80efd
+v5c-08-tier0-sweep.png sha256=54490e1af1b9c5acdf8d9bc79029b0c92e3bb4d6a1cebcec97270a80ad0880e9
+v5c-09-tier1-sweep.png sha256=14d9691d822c6b33f0024af92f678893aea444425460ddb09d90416864339233
+v5c-10-tier2-sweep.png sha256=c66610412a55c0f256a56363815c0c29b52cf8c04f253daed14cffd6a6bf4d2c
+v5c-11-saw-bite-0.png sha256=51804ecf3939527aed178015cc78d02b349f49ba848c0e5d236131c751791873
+v5c-12-saw-kerf-mid.png sha256=5591d6ae11eea19d2063cf903719b0633c34e72ddc8862a8e2c21700422233dc
+v5c-13-after-node-wither.png sha256=e9e547a8a19b41b08bd9d0cb713c28e1ecf6c18a0ab42a744df91569ba23554b
+v5c-14-density-closeup.png sha256=1f30e7154d43ca93f0d1c3c21a5ffb9563f1134fe44da5290ad3bab095c52cb4
+v5c-15-spawn-return.png sha256=c735bb832d7be025bc4eff55d78d1a337d31f714620c5a4cd9bcd94bdc1608ec
+07-after-reset.png sha256=4507e7266b00f8121dfa6b4f1b3395b660eb0949402e0f4e602a523775d2004e
+08-after-second-reset.png sha256=4c5bc23126935a5126c8ddcb7231565977a028bb13d8bb748471c1c695ec3b01
+v6-01-patch-wall-close.png sha256=5d3a5a1196f63c3767993085cc1ba20a711297566eadfbaef380b2b75d613cb5
+v6-02-patch-wall-grazing.png sha256=ddeb8d8b290843be6345f69253af64623e25ea3852ddab9e53d077af7787fe74
+v6-03-patch-street-grazing.png sha256=189d787ac20cd45efbb856e65371ebc3f5011e972d73cb167d125c839fbaee07
+v6-04-kerf-00.png sha256=b35eeb0e2d59be86960c13b02d454ffc289a84b61aad179adb34bf3a90a28b0b
+v6-05-kerf-25.png sha256=699d601f189f163a6a3bcbbc3235db60d9513ef0658faf85b6683c0943f06f66
+v6-06-kerf-50.png sha256=411fb393bae460cd299787b130dbdf65ff34d4aa93f94d67726210e6b42f8a96
+v6-07-kerf-75.png sha256=ee51dfbc2f55d335044f6fcd4d75195fcb720cf17bba46fd13672a2b3147a084
+v6-08-saw-contact-close.png sha256=02f98aefabdea420c14f620ce75c70afb3caf02e1816c9dead36a9e7f933c05c
+filesPresent=33 aligned=True
+scheduleCountCheck=33 shotCountCheck=33 filesPresentCheck=33
+[MyceliumSelftest] shot v5c-00-tutorial-overlay player=(-0.80, 1.70, -19.50) shotSeq=0 scheduleName=v5c-00-tutorial-overlay scheduleMatch=True
+[MyceliumSelftest] shot v5c-01-spawn-no-arm player=(-0.80, 1.70, -19.50) shotSeq=1 scheduleName=v5c-01-spawn-no-arm scheduleMatch=True
+[MyceliumSelftest] shot v5c-audit-houseA player=(-3.98, 1.70, -13.91) shotSeq=2 scheduleName=v5c-audit-houseA scheduleMatch=True
+[MyceliumSelftest] shot v5c-audit-houseB player=(3.98, 1.70, -3.91) shotSeq=3 scheduleName=v5c-audit-houseB scheduleMatch=True
+[MyceliumSelftest] shot v5c-audit-mill player=(-3.78, 1.70, 9.43) shotSeq=4 scheduleName=v5c-audit-mill scheduleMatch=True
+[MyceliumSelftest] shot v5c-02-before-scrub player=(-7.79, 1.70, -12.77) shotSeq=5 scheduleName=v5c-02-before-scrub scheduleMatch=True
+[MyceliumSelftest] shot seq-v5c-01 player=(-7.79, 1.70, -12.77) shotSeq=6 scheduleName=seq-v5c-01 scheduleMatch=True
+[MyceliumSelftest] shot seq-v5c-02 player=(-7.79, 1.70, -12.77) shotSeq=7 scheduleName=seq-v5c-02 scheduleMatch=True
+[MyceliumSelftest] shot seq-v5c-03 player=(-7.79, 1.70, -12.77) shotSeq=8 scheduleName=seq-v5c-03 scheduleMatch=True
+[MyceliumSelftest] shot seq-v5c-04 player=(-7.79, 1.70, -12.77) shotSeq=9 scheduleName=seq-v5c-04 scheduleMatch=True
+[MyceliumSelftest] shot v5c-03-after-scrub-stripe player=(-7.79, 1.70, -12.77) shotSeq=10 scheduleName=v5c-03-after-scrub-stripe scheduleMatch=True
+[MyceliumSelftest] shot v5c-04-depth-thick player=(4.38, 1.70, 0.34) shotSeq=11 scheduleName=v5c-04-depth-thick scheduleMatch=True
+[MyceliumSelftest] shot v5c-05-depth-torn player=(4.38, 1.70, 0.34) shotSeq=12 scheduleName=v5c-05-depth-torn scheduleMatch=True
+[MyceliumSelftest] shot v5c-06-depth-mottled player=(4.38, 1.70, 0.34) shotSeq=13 scheduleName=v5c-06-depth-mottled scheduleMatch=True
+[MyceliumSelftest] shot v5c-07-depth-clean player=(4.38, 1.70, 0.34) shotSeq=14 scheduleName=v5c-07-depth-clean scheduleMatch=True
+[MyceliumSelftest] shot v5c-08-tier0-sweep player=(-4.71, 1.70, 13.23) shotSeq=15 scheduleName=v5c-08-tier0-sweep scheduleMatch=True
+[MyceliumSelftest] shot v5c-09-tier1-sweep player=(-4.71, 1.70, 13.23) shotSeq=16 scheduleName=v5c-09-tier1-sweep scheduleMatch=True
+[MyceliumSelftest] shot v5c-10-tier2-sweep player=(-4.71, 1.70, 13.23) shotSeq=17 scheduleName=v5c-10-tier2-sweep scheduleMatch=True
+[MyceliumSelftest] shot v5c-11-saw-bite-0 player=(-4.90, 1.70, -11.08) shotSeq=18 scheduleName=v5c-11-saw-bite-0 scheduleMatch=True
+[MyceliumSelftest] shot v5c-12-saw-kerf-mid player=(-4.90, 1.70, -11.08) shotSeq=19 scheduleName=v5c-12-saw-kerf-mid scheduleMatch=True
+[MyceliumSelftest] shot v5c-13-after-node-wither player=(-4.60, 1.70, -13.12) shotSeq=20 scheduleName=v5c-13-after-node-wither scheduleMatch=True
+[MyceliumSelftest] shot v5c-14-density-closeup player=(2.40, 1.70, -14.80) shotSeq=21 scheduleName=v5c-14-density-closeup scheduleMatch=True
+[MyceliumSelftest] shot v5c-15-spawn-return player=(-0.80, 1.70, -19.50) shotSeq=22 scheduleName=v5c-15-spawn-return scheduleMatch=True
+[MyceliumSelftest] shot 07-after-reset player=(-0.80, 1.70, -19.50) shotSeq=23 scheduleName=07-after-reset scheduleMatch=True
+[MyceliumSelftest] shot 08-after-second-reset player=(-0.80, 1.70, -19.50) shotSeq=24 scheduleName=08-after-second-reset scheduleMatch=True
+[MyceliumSelftest] shot v6-01-patch-wall-close player=(-6.05, 1.70, -11.02) shotSeq=25 scheduleName=v6-01-patch-wall-close scheduleMatch=True
+[MyceliumSelftest] shot v6-02-patch-wall-grazing player=(-7.86, 1.70, -11.46) shotSeq=26 scheduleName=v6-02-patch-wall-grazing scheduleMatch=True
+[MyceliumSelftest] shot v6-03-patch-street-grazing player=(0.89, 1.70, -18.01) shotSeq=27 scheduleName=v6-03-patch-street-grazing scheduleMatch=True
+[MyceliumSelftest] shot v6-04-kerf-00 player=(-5.54, 1.70, -10.88) shotSeq=28 scheduleName=v6-04-kerf-00 scheduleMatch=True
+[MyceliumSelftest] shot v6-05-kerf-25 player=(-5.54, 1.70, -10.88) shotSeq=29 scheduleName=v6-05-kerf-25 scheduleMatch=True
+[MyceliumSelftest] shot v6-06-kerf-50 player=(-5.54, 1.70, -10.88) shotSeq=30 scheduleName=v6-06-kerf-50 scheduleMatch=True
+[MyceliumSelftest] shot v6-07-kerf-75 player=(-5.54, 1.70, -10.88) shotSeq=31 scheduleName=v6-07-kerf-75 scheduleMatch=True
+[MyceliumSelftest] shot v6-08-saw-contact-close player=(-5.66, 1.70, -10.50) shotSeq=32 scheduleName=v6-08-saw-contact-close scheduleMatch=True

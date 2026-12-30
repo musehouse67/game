@@ -50,7 +50,23 @@ public partial class MyceliumProto
     const int SawStrokesToCut = 6;
     const float SawSnapMargin = 0.12f;
     const float SawAngleTolDeg = 55f; // incidence vs node front
-    const float SawEmbedDepth = 0.018f;
+    const float SawEmbedDepth = 0.018f; // bite-point definition (bank geometry, unchanged)
+    // v6 saw surface stop (id2575/2583: teeth penetrated the sac):
+    // tooth tip sits 24.2mm below toolRoot origin along tool Y
+    // (tooth centre -4mm, rotated box half-diagonal ~20.2mm). The
+    // straight teeth line rests on the HIGHEST actual surface point
+    // inside the blade span minus SawEmbedVisual; inside the kerf
+    // slot it may sink by min(visualKerfDepth, ...) only where the
+    // slot actually covers the tooth.
+    const float SawEmbedVisual = 0.003f;
+    const float ToothTipBelowOrigin = 0.0242f;
+    float sawStopSpringX, sawStopSpringV; bool sawStopInit;
+    float prevSawBladeOffset; bool prevSawOffsetValid;
+    static readonly List<string> sawAuditRows = new List<string>();
+    static readonly List<float> sawAuditE = new List<float>();
+    static readonly List<float> sawAuditTip = new List<float>();
+    static readonly List<float> sawAuditLat = new List<float>();
+    static readonly List<float> sawAuditTipPreKerf = new List<float>();
     const float SawBladeOffsetClamp = 0.09f;
     const float SawLongRunCap = 0.21f;
     const float KerfWidth = 0.014f;
@@ -226,7 +242,9 @@ public partial class MyceliumProto
     {
         float u = (gx + 0.5f) / p.gridW - 0.5f;
         float v = (gy + 0.5f) / p.gridH - 0.5f;
-        return p.go.transform.TransformPoint(new Vector3(u, v, 0f));
+        Vector3 plane = p.go.transform.TransformPoint(new Vector3(u, v, 0f));
+        // v6: cell sits on the conformed surface (trim step included)
+        return plane + p.normal * StepAt(p, plane);
     }
     float PatchCleanFrac(Patch p)
     {
@@ -285,6 +303,10 @@ public partial class MyceliumProto
     // mat surface; the blade follows it freely in any direction.
     float FreehandTick(Vector3 aim, Vector3 normal, Patch aimPatch, float dt)
     {
+        // v6: aim arrives on the reference plane; lift it onto the
+        // conformed surface so footprint normal-distance checks and
+        // the blade contact both see the real mat surface
+        if (aimPatch != null) aim += normal * StepAt(aimPatch, aim);
         Vector3 move = prevAimValid ? aim - prevAimWorld : Vector3.zero;
         float rawSpeed = dt > 0f ? move.magnitude / dt : 0f;
         float alpha = 1f - Mathf.Exp(-dt / 0.08f); // 80ms EMA (predeclared)
@@ -387,7 +409,7 @@ public partial class MyceliumProto
             aimPatch.mat.SetVector("_BladeUV", new Vector4(aimLocal.x + 0.5f, aimLocal.y + 0.5f, 0f, 0f));
             aimPatch.mat.SetFloat("_BladeOn", 1f);
         }
-        contactPoint = aim; contactNormal = normal;
+        contactPoint = aim; contactNormal = normal; // aim already conformed above
         contactPushDir = lastMoveDir; contactEdgeDir = bladeAxis;
         contactActive = true; contactUntil = Time.time + 0.05f;
         contactStress01 = Mathf.Clamp01(removed * 2.2f);
@@ -747,6 +769,81 @@ public partial class MyceliumProto
                   " reason=" + reason + " strokes=0 kerfDepth=0 bankedTravel=0" +
                   " rescueUsed=false hasLastBankDir=false kerfAnchored=false alive=true");
     }
+    // actual node surface height along front at (u,v), raycast
+    // against the real (noisy) mesh; ellipsoid fallback if no hit
+    float NodeSurfaceFront(Node n, Vector3 right, Vector3 front,
+                           float u, float v, out bool hit)
+    {
+        hit = false;
+        if (n.meshCol != null && n.go != null && n.go.activeInHierarchy)
+        {
+            float rz = n.baseScale.z * 0.5f;
+            var ray = new Ray(n.pos + right * u + Vector3.up * v + front * (rz + 0.35f),
+                              -front);
+            RaycastHit h;
+            if (n.meshCol.Raycast(ray, out h, rz + 0.7f))
+            {
+                hit = true;
+                return Vector3.Dot(h.point - n.pos, front);
+            }
+        }
+        float rx = n.baseScale.x * 0.5f, ry = n.baseScale.y * 0.5f;
+        float rc2 = (u / rx) * (u / rx) + (v / ry) * (v / ry);
+        return rc2 >= 1f ? -999f : n.baseScale.z * 0.5f * Mathf.Sqrt(1f - rc2);
+    }
+    struct SawStopInfo
+    {
+        public float tipPlane, surfBite, sinkCap, lateral;
+        public int teethHit, teethInKerf; public bool biteInKerf;
+    }
+    SawStopInfo ComputeSawStop(Node n, Vector3 right, Vector3 front,
+                               float cu, float cv, Vector3 axisDir, float bladeOffset)
+    {
+        var info = new SawStopInfo { tipPlane = -999f, lateral = -1f };
+        Vector2 axis2 = new Vector2(Vector3.Dot(axisDir, right), axisDir.y);
+        if (axis2.sqrMagnitude < 1e-6f) axis2 = new Vector2(1f, 0f);
+        axis2.Normalize();
+        info.surfBite = NodeSurfaceFront(n, right, front, cu, cv, out bool biteHit);
+        float prog = Mathf.Clamp01(n.visualKerfDepth / KerfMaxDepth);
+        float kerfLen = 0.30f * prog;
+        info.sinkCap = n.kerfAnchored
+            ? Mathf.Min(n.visualKerfDepth, Mathf.Max(0f, info.surfBite + 0.12f))
+            : 0f;
+        Vector2 anchor2 = Vector2.zero, kerfAxis2 = axis2;
+        if (n.kerfAnchored)
+        {
+            anchor2 = new Vector2(Vector3.Dot(n.kerfAnchor - n.pos, right),
+                                  n.kerfAnchor.y - n.pos.y);
+            kerfAxis2 = new Vector2(Vector3.Dot(n.kerfAxis, right), n.kerfAxis.y);
+            if (kerfAxis2.sqrMagnitude < 1e-6f) kerfAxis2 = axis2;
+            kerfAxis2.Normalize();
+            Vector2 relB = new Vector2(cu, cv) - anchor2;
+            info.lateral = (relB - kerfAxis2 * Vector2.Dot(relB, kerfAxis2)).magnitude;
+            info.biteInKerf = Mathf.Abs(Vector2.Dot(relB, kerfAxis2)) <= kerfLen * 0.5f
+                              && info.lateral <= 0.012f;
+        }
+        for (int i = 0; i < 13; i++)
+        {
+            float toothZ = -0.29f + i * 0.043f; // tooth local z (tool +Z = axis)
+            Vector2 t2 = new Vector2(cu, cv) + axis2 * (bladeOffset + toothZ);
+            float surf = NodeSurfaceFront(n, right, front, t2.x, t2.y, out bool hit);
+            if (!hit && surf < -100f) continue;
+            info.teethHit++;
+            float sink = 0f;
+            if (n.kerfAnchored && info.sinkCap > 0f)
+            {
+                Vector2 rel = t2 - anchor2;
+                float along = Vector2.Dot(rel, kerfAxis2);
+                float lat = (rel - kerfAxis2 * along).magnitude;
+                if (Mathf.Abs(along) <= kerfLen * 0.5f && lat <= 0.012f)
+                { sink = info.sinkCap; info.teethInKerf++; }
+            }
+            info.tipPlane = Mathf.Max(info.tipPlane, surf - SawEmbedVisual - sink);
+        }
+        if (info.tipPlane < -100f) // no surface in span: rest at bite surface
+            info.tipPlane = info.surfBite - SawEmbedVisual;
+        return info;
+    }
     bool SawTickV3(Node n, Vector3 aimWorld, float incidenceDeg, float dt)
     {
         cntTicks++;
@@ -897,6 +994,25 @@ public partial class MyceliumProto
         contactPoint = sawBitePoint;
         contactPushDir = sawAxisDir;
         contactEdgeDir = sawAxisDir;
+        // v6 per-tick saw audit (selftest only): tip penetration vs
+        // allowed kerf sink, lateral drift from the kerf line
+        if (selftestMode && sawAuditRows.Count < 30000)
+        {
+            var stop = ComputeSawStop(n, right, front, cu, cv, sawAxisDir, sawBladeOffset);
+            float tipDepth = stop.surfBite - stop.tipPlane;
+            float e = tipDepth - n.visualKerfDepth;
+            sawAuditE.Add(e); sawAuditTip.Add(tipDepth);
+            if (stop.lateral >= 0f) sawAuditLat.Add(stop.lateral);
+            if (n.visualKerfDepth <= 0f) sawAuditTipPreKerf.Add(tipDepth);
+            sawAuditRows.Add(sawAuditRows.Count + "," + n.id + "," + n.nodeGen + "," +
+                tipDepth.ToString("F6") + "," + n.visualKerfDepth.ToString("F6") + "," +
+                e.ToString("F6") + "," +
+                (stop.lateral >= 0f ? stop.lateral.ToString("F6") : "") + "," +
+                stop.sinkCap.ToString("F6") + "," + stop.teethHit + "," +
+                stop.teethInKerf + "," + (stop.biteInKerf ? 1 : 0) + "," +
+                cu.ToString("F4") + "," + cv.ToString("F4") + "," +
+                sawBladeOffset.ToString("F4"));
+        }
         if (sawAxisLocked && accValid) SawRunTick(n, aimWorld);
         SyncSawProgress(n);
         return true;
@@ -1076,7 +1192,7 @@ public partial class MyceliumProto
         kerfNode = n;
         SyncSawProgress(n);
         n.sacMat.SetFloat("_Wither", sawProgress * 0.45f);
-        Play(clipSaw, 0.85f, 0.9f + sawProgress * 0.3f);
+        Play(clipSaw, 0.85f, 0.85f + sawProgress * 0.3f); // v6 resistance: pitch drops as kerf deepens
         Burst(sawBitePoint, 8, new Color(0.78f, 0.68f, 0.92f, 0.95f), 1.15f);
         scrapeShake = 0.7f;
         Debug.Log(head +

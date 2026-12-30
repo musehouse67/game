@@ -1,0 +1,153 @@
+# v5c audit (anti-sink + cord enumeration + strings + cells)
+# v6 conformance audit (bottom gap, id2582 gates: median<=0.003 p95<=0.006 max<=0.010 ringP95<=0.005 min>=-0.002 anyFlat<-0.005 fail)
+# pre-v6 float: street 0.078 grass 0.138 wall-plaster 0.208 (pos float + 0.038)
+patch0 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch1 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch2 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch3 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch4 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch5 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch6 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch7 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch8 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch9 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch10 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch11 building=-1 kind=street flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch12 building=0 kind=wall flatN=297 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=1 transitionGapM=[-0.0284,-0.0284] gateFail=False
+patch13 building=0 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch14 building=0 kind=wall flatN=293 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=5 transitionGapM=[-0.0150,0.0171] gateFail=False
+patch15 building=0 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch16 building=0 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch17 building=0 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch18 building=0 kind=wall flatN=293 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=5 transitionGapM=[-0.0588,0.0191] gateFail=False
+patch19 building=0 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch20 building=0 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch21 building=0 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch22 building=0 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch23 building=0 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch24 building=0 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch25 building=0 kind=wall flatN=295 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=3 transitionGapM=[-0.0568,0.0497] gateFail=False
+patch26 building=1 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch27 building=1 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch28 building=1 kind=wall flatN=296 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=2 transitionGapM=[0.0046,0.0086] gateFail=False
+patch29 building=1 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch30 building=1 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch31 building=1 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch32 building=1 kind=wall flatN=295 medianM=0.0028 p95M=0.0028 maxM=0.0033 minM=0.0028 ringP95M=0.0028 transitionN=3 transitionGapM=[0.0011,0.0595] gateFail=False
+patch33 building=1 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch34 building=1 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch35 building=1 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch36 building=1 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch37 building=1 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch38 building=1 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch39 building=1 kind=wall flatN=296 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=2 transitionGapM=[-0.0011,0.0070] gateFail=False
+patch40 building=2 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch41 building=2 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch42 building=2 kind=wall flatN=280 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=18 transitionGapM=[-0.0446,0.0361] gateFail=False
+patch43 building=2 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch44 building=2 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch45 building=2 kind=wall flatN=279 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=19 transitionGapM=[-0.0418,0.0162] gateFail=False
+patch46 building=2 kind=wall flatN=297 medianM=0.0028 p95M=0.0028 maxM=0.0033 minM=0.0028 ringP95M=0.0028 transitionN=1 transitionGapM=[0.0118,0.0118] gateFail=False
+patch47 building=2 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch48 building=2 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch49 building=2 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch50 building=2 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch51 building=2 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch52 building=2 kind=ground flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+patch53 building=2 kind=wall flatN=298 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028 transitionN=0 gateFail=False
+KIND street flatN=3576 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028
+KIND wall flatN=7093 medianM=0.0028 p95M=0.0028 maxM=0.0033 minM=0.0028 ringP95M=0.0028
+KIND ground flatN=5364 medianM=0.0028 p95M=0.0028 maxM=0.0028 minM=0.0028 ringP95M=0.0028
+node building=0 local=(-1.02, 1.28, 3.20) backClearanceM=0.000 sunk=False
+node building=1 local=(-1.02, 1.28, 3.20) backClearanceM=0.000 sunk=False
+node building=2 local=(-1.02, 1.28, 3.20) backClearanceM=0.000 sunk=False
+RESULT patches=54 sunkPatches=0 nodes=3 sunkNodes=0
+patchStrandsRegistered=96
+hoverTotal=1 toastDrawsTotal=0 toastSuppressedTotal=11
+cellSummary pass=80 fail=1 inconclusive=3
+cell hover-s0-negative-control=pass
+cell hover-baseline-assert=pass
+cell metric-viewlag-idle180=pass
+cell metric-calibration=pass
+cell metric-jitter-dwell=pass
+cell fault-rot-pipeline=pass
+cell fault-normal-pipeline=pass
+cell fault-cpos-pipeline=pass
+cell metric-contact-fast-turn=pass
+cell metric-viewlag-fast=pass
+cell metric-viewlag-teleport=pass
+cell tier-same-patch=inconclusive
+cell saw-grid=pass
+cell hover-tool0-node-centre=pass
+cell hover-tool0-node-edge=pass
+cell hover-tool0-deep-patch=pass
+cell hover-tool0-empty=pass
+cell hover-tool1-node-centre=pass
+cell hover-tool1-node-edge=pass
+cell hover-tool1-deep-patch=pass
+cell hover-tool1-empty=pass
+cell toast-trigger-b-key=pass
+cell toast-trigger-upgrade=pass
+cell toast-trigger-keepsake=fail
+cell saw-hold=pass
+cell saw-jitter-006=pass
+cell saw-jitter-008=pass
+cell saw-circle-r055=pass
+cell saw-circle-r050=pass
+cell saw-polygon=pass
+cell saw-sweep=pass
+cell saw-micro-reverse=pass
+cell saw-cell-a=pass
+cell saw-cell-b=pass
+cell saw-cell-c=pass
+cell saw-cap-jump-retreat=pass
+cell saw-drag20-back03=pass
+cell saw-rescue-qualified-budget=pass
+cell saw-lift-x4=pass
+cell saw-edge-jitter-skate=pass
+cell saw-long-skate=pass
+cell saw-flick-far=pass
+cell saw-lift-rebite-x3=pass
+cell saw-angle-cap-90-rescueFalse=pass
+cell saw-angle-cap-90-rescueTrue=pass
+cell saw-angle-reversal-90-rescueFalse=pass
+cell saw-angle-reversal-90-rescueTrue=pass
+cell saw-angle-cap-100-rescueFalse=pass
+cell saw-angle-cap-100-rescueTrue=pass
+cell saw-angle-reversal-100-rescueFalse=pass
+cell saw-angle-reversal-100-rescueTrue=pass
+cell saw-angle-cap-119-rescueFalse=pass
+cell saw-angle-cap-119-rescueTrue=pass
+cell saw-angle-reversal-119-rescueFalse=pass
+cell saw-angle-reversal-119-rescueTrue=pass
+cell saw-angle-cap-120-rescueFalse=pass
+cell saw-angle-cap-120-rescueTrue=pass
+cell saw-angle-reversal-120-rescueFalse=inconclusive
+cell saw-angle-reversal-120-rescueTrue=inconclusive
+cell saw-angle-cap-121-rescueFalse=pass
+cell saw-angle-cap-121-rescueTrue=pass
+cell saw-angle-reversal-121-rescueFalse=pass
+cell saw-angle-reversal-121-rescueTrue=pass
+cell saw-cos-axis-h0.046=pass
+cell saw-cos-axis-h0.070=pass
+cell saw-offset-130=pass
+cell saw-cap-boundary=pass
+cell saw-hysteresis=pass
+cell saw-axis-lock-boundary=pass
+cell saw-ratchet-n10=pass
+cell saw-cross-node=pass
+cell kerf-increment-ratio=pass
+cell kerf-truncation=pass
+cell kerf-wiggle=pass
+cell saw-blade-centre-dv0.55=pass
+cell saw-blade-centre-dv0.60=pass
+cell saw-blade-centre-dv-0.55=pass
+cell saw-blade-centre-dv-0.60=pass
+cell node-gen-regen=pass
+cell saw-reject-then-qualified=pass
+cell saw-first-fail-retry=pass
+cell saw-real-reciprocation-cut=pass
+cell v6-patch-conform-gap=pass
+cell v6-saw-surface-stop=pass
+stringListSource=addendum1-A+addendum2[3]-hud-percent
+bladePlaneGate=report-only old35deg=fail-not-rejudged

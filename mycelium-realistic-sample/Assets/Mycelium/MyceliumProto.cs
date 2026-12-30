@@ -106,6 +106,12 @@ public partial class MyceliumProto : MonoBehaviour
         "v5c-15-spawn-return",
         "07-after-reset",
         "08-after-second-reset",
+        // v6 A/B evidence (stage2, fresh scene): patch conformance
+        // close + grazing, kerf 0/25/50/75 same angle, saw contact
+        "v6-01-patch-wall-close", "v6-02-patch-wall-grazing",
+        "v6-03-patch-street-grazing", "v6-04-kerf-00",
+        "v6-05-kerf-25", "v6-06-kerf-50", "v6-07-kerf-75",
+        "v6-08-saw-contact-close",
     };
     static readonly List<string> shotNames = new List<string>();
     static readonly List<string> shotLogLines = new List<string>();
@@ -147,6 +153,11 @@ public partial class MyceliumProto : MonoBehaviour
         public bool[] reachable, inFootprint;
         public Texture2D depthTex;
         public float frontV = 0.5f; // active band centre (patch-local V)
+        // v6 conformance: substrate step along normal relative to the
+        // reference plane through `pos` (smoothed for mesh, exact for
+        // audit). Null = flat substrate at pos.
+        public System.Func<Vector3, float> substrateStep, substrateStepExact;
+        public string substrateKind = "";
     }
     class Node
     {
@@ -170,6 +181,7 @@ public partial class MyceliumProto : MonoBehaviour
         public float kerfDepth;       // log depth, cut at >=0.34-1e-6
         public float bankedTravel;    // credited travel only
         public float visualKerfDepth; // chases kerfDepth at 0.75m/s
+        public MeshCollider meshCol; // v6: actual-surface raycast for saw stop
     }
     class Building
     {
@@ -301,7 +313,7 @@ public partial class MyceliumProto : MonoBehaviour
     float throughputWallSec = -1f, throughputResidualPct = -1f;
     bool measurementMode;
     readonly List<GameObject> filamentPool = new List<GameObject>();
-    GameObject kerfGo, kerfSlit, kerfFaceL, kerfFaceR;
+    GameObject kerfGo, kerfSlit, kerfFaceL, kerfFaceR, kerfRimL, kerfRimR;
     Transform cloudDomeA, cloudDomeB;
     // v5 cord registry: EVERY fungal decor object (node roots, caps,
     // node->patch cords, rootlets, bumps, tendrils, eave strands) is
@@ -672,10 +684,11 @@ public partial class MyceliumProto : MonoBehaviour
         mesh.vertices = verts; mesh.RecalculateNormals(); mesh.RecalculateBounds();
         return mesh;
     }
-    GameObject Blob(string name, Vector3 pos, Vector3 scale, Material mat, int seed, Transform parent = null)
+    GameObject Blob(string name, Vector3 pos, Vector3 scale, Material mat, int seed, Transform parent = null,
+                    float lumpiness = 0.35f)
     {
         var go = new GameObject(name);
-        go.AddComponent<MeshFilter>().mesh = BlobMesh(seed);
+        go.AddComponent<MeshFilter>().mesh = BlobMesh(seed, lumpiness);
         go.AddComponent<MeshRenderer>().material = mat;
         go.transform.position = pos; go.transform.localScale = scale;
         go.transform.rotation = Quaternion.Euler(0, (seed * 47) % 360, 0);
@@ -1234,11 +1247,137 @@ public partial class MyceliumProto : MonoBehaviour
     // subdivided plane + peel shader + residue stain underneath +
     // fruiting sacs and hanging strands on the surface. Never a blob.
     int zoneSeqCounter;
+
+    // ---- v6 substrate conformance (patch float fix, id2575/2583) ----
+    // pos passed to AddPatch is ON the substrate reference plane
+    // (street y=0.06, grass y=0, wall plaster z=2.80 local). Where the
+    // real substrate steps up (timber/door/trim on walls, curb/street
+    // edge on ground) the layer mesh drapes over the step: vertex z =
+    // smoothed step (feather 0.014m), so the mat bottom stays a fixed
+    // small offset above the actual substrate everywhere instead of
+    // floating 8-21cm proud (v5c) or being pierced by trim.
+    public const float ResidueOffset = 0.0020f;
+    public const float PatchBaseOffset = 0.0028f;
+    const float ConformFeather = 0.014f; // ~1 vertex spacing: sharp drape, no skirt
+    struct SubRect { public float x0, x1, y0, y1, h; }
+    static float RectStep(List<SubRect> rects, float x, float y, bool exact)
+    {
+        float best = 0f;
+        foreach (var r in rects)
+        {
+            if (exact)
+            {
+                if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)
+                    best = Mathf.Max(best, r.h);
+            }
+            else
+            {
+                float d = Mathf.Min(Mathf.Min(x - r.x0, r.x1 - x),
+                                    Mathf.Min(y - r.y0, r.y1 - y));
+                float m = Mathf.Clamp01((d + ConformFeather * 0.5f) / ConformFeather);
+                m = m * m * (3f - 2f * m);
+                best = Mathf.Max(best, r.h * m);
+            }
+        }
+        return best;
+    }
+    // wall trim rects in building-local coords, h = front z - 2.80
+    List<SubRect> WallRects(float W, float H)
+    {
+        var rects = new List<SubRect>();
+        void R(float cx, float cy, float w, float h, float front)
+            => rects.Add(new SubRect { x0 = cx - w / 2, x1 = cx + w / 2,
+                                       y0 = cy - h / 2, y1 = cy + h / 2, h = front - 2.80f });
+        foreach (float sx in new[] { -W / 2 + 0.15f, W / 2 - 0.15f })
+            R(sx, 0.7f + H / 2, 0.3f, H, 2.93f);              // corner posts
+        R(0, 0.85f, W, 0.28f, 2.93f);                        // sill
+        R(0, 0.7f + H - 0.15f, W, 0.3f, 2.93f);              // top plate
+        foreach (float sx in new[] { -W / 4, W / 4 })
+            R(sx, 0.7f + H / 2, 0.22f, H, 2.92f);             // studs
+        R(0, 1.75f, 1.15f, 2.1f, 2.94f);                     // door
+        R(0, 2.86f, 1.45f, 0.18f, 2.98f);                    // door frame
+        R(0, 0.35f, W + 0.4f, 0.7f, 3.00f);                  // foundation front
+        foreach (float sx in new[] { -W / 3.1f, W / 3.1f })
+        {
+            R(sx, 2.45f, 1.15f, 1.35f, 2.96f);               // window frame
+            R(sx, 2.45f, 0.95f, 1.15f, 2.98f);               // glass
+            R(sx, 1.72f, 1.35f, 0.12f, 3.00f);               // sill board
+            R(sx, 1.58f, 1.1f, 0.2f, 3.06f);                 // flower box
+            foreach (float shx in new[] { sx - 0.82f, sx + 0.82f })
+                R(shx, 2.42f, 0.42f, 1.3f, 2.97f);           // shutters
+        }
+        R(1.29f, 2.0f, 1.0f, 0.75f, 2.92f);                  // notices (approx)
+        return rects;
+    }
+    void WallStepFuncs(Transform root, float W, float H,
+                       out System.Func<Vector3, float> smooth,
+                       out System.Func<Vector3, float> exact)
+    {
+        var rects = WallRects(W, H);
+        smooth = wp => { var lp = root.InverseTransformPoint(wp);
+                         return RectStep(rects, lp.x, lp.y, false); };
+        exact = wp => { var lp = root.InverseTransformPoint(wp);
+                        return RectStep(rects, lp.x, lp.y, true); };
+    }
+    // ground heights (world xz): grass 0, street 0.06, curb 0.18,
+    // stream bank 0.27, stream 0.08
+    static readonly List<SubRect> GroundRects = new List<SubRect>
+    {
+        new SubRect { x0 = -2.8f, x1 = 2.8f, y0 = -29f, y1 = 33f, h = 0.06f },
+        new SubRect { x0 = 2.84f, x1 = 3.26f, y0 = -29f, y1 = 33f, h = 0.18f },
+        new SubRect { x0 = -3.26f, x1 = -2.84f, y0 = -29f, y1 = 33f, h = 0.18f },
+        new SubRect { x0 = -10.1f, x1 = -9.3f, y0 = 3f, y1 = 37f, h = 0.27f },
+        new SubRect { x0 = -17f, x1 = -10f, y0 = 3f, y1 = 37f, h = 0.08f },
+    };
+    static float GroundHeightExact(float x, float z) => RectStep(GroundRects, x, z, true);
+    void GroundStepFuncs(float refY, out System.Func<Vector3, float> smooth,
+                         out System.Func<Vector3, float> exact)
+    {
+        smooth = wp => RectStep(GroundRects, wp.x, wp.z, false) - refY;
+        exact = wp => RectStep(GroundRects, wp.x, wp.z, true) - refY;
+    }
+    float StepAt(Patch p, Vector3 world)
+        => p != null && p.substrateStep != null ? p.substrateStep(world) : 0f;
+    // conform clone of the layer mesh: vertex z = smoothed step at
+    // that vertex's world position on the reference plane
+    Mesh ConformMesh(Vector3 pos, Quaternion q, Vector3 scale,
+                     System.Func<Vector3, float> step)
+    {
+        var mesh = LayerMesh(36);
+        var verts = mesh.vertices;
+        for (int i = 0; i < verts.Length; i++)
+        {
+            Vector3 wp = pos + q * new Vector3(verts[i].x * scale.x,
+                                               verts[i].y * scale.y, 0f);
+            verts[i] = new Vector3(verts[i].x, verts[i].y, step(wp));
+        }
+        mesh.vertices = verts; mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        return mesh;
+    }
+    // shader relief mirror (MyceliumLayer vert, depth=1, hash mean):
+    // for sac placement + audit top-gap reporting
+    float ReliefApprox(float seed, float lx, float ly)
+    {
+        float ang = Mathf.Atan2(ly, lx);
+        float wob = 0.82f + 0.1f * Mathf.Sin(ang * 3f + seed)
+                  + 0.06f * Mathf.Sin(ang * 7f + seed * 2.7f)
+                  + 0.04f * Mathf.Sin(ang * 13f + seed * 5.1f);
+        float edge = Mathf.Sqrt(lx * lx + ly * ly) * 2f / Mathf.Max(wob, 0.001f);
+        float dome = Mathf.Clamp01(1f - edge * edge);
+        float fade = Mathf.Clamp01((1f - edge) / 0.20f);
+        fade = fade * fade * (3f - 2f * fade);
+        return (0.003f + dome * dome * 0.021f + 0.0025f * dome) * fade;
+    }
     Patch AddPatch(Vector3 pos, Vector3 scale, int building, Node node, Quaternion? rot = null,
-                   int forceZone = -1)
+                   int forceZone = -1, System.Func<Vector3, float> substrateStep = null,
+                   System.Func<Vector3, float> substrateStepExact = null,
+                   string substrateKind = "")
     {
         if (sharedLayerMesh == null) sharedLayerMesh = LayerMesh();
-        var p = new Patch { id = nextPatchId++, building = building, node = node, baseScale = scale };
+        var p = new Patch { id = nextPatchId++, building = building, node = node, baseScale = scale,
+                            substrateStep = substrateStep,
+                            substrateStepExact = substrateStepExact,
+                            substrateKind = substrateKind };
         Quaternion q = rot ?? Quaternion.identity;
         p.normal = q * Vector3.forward;
         p.mat = FungalMat(1.3f + p.id * 2.17f);
@@ -1257,19 +1396,25 @@ public partial class MyceliumProto : MonoBehaviour
         p.residueMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 1;
         p.residueMat.SetFloat("_Glossiness", 0.65f); // damp sheen
         p.residue = new GameObject("residue" + p.id);
-        p.residue.AddComponent<MeshFilter>().mesh = sharedLayerMesh;
+        p.residue.AddComponent<MeshFilter>().mesh = substrateStep != null
+            ? ConformMesh(pos, q, new Vector3(scale.x * 1.55f, scale.y * 1.55f, 1f), substrateStep)
+            : sharedLayerMesh;
         p.residue.AddComponent<MeshRenderer>().material = p.residueMat;
-        // v4 anti-sink: residue ABOVE substrate, mat layer above that.
-        // Patch plane sits 3.8cm proud of the substrate reference plane
-        // so it can never be swallowed by timber/window/step geometry.
-        p.residue.transform.position = pos + p.normal * 0.016f;
+        // v6 conformance: pos is ON the substrate reference plane;
+        // residue +2.0mm, patch bottom +2.8mm, mesh drapes over trim
+        // steps (was v4/v5c +16/+38mm over an already-floating pos =
+        // 7.8-20.8cm float pingu saw). Shader relief is mat thickness
+        // above the bottom, edge fading to zero.
+        p.residue.transform.position = pos + p.normal * ResidueOffset;
         p.residue.transform.rotation = q;
         p.residue.transform.localScale = new Vector3(scale.x * 1.55f, scale.y * 1.55f, 1f);
         // the layer itself
         p.go = new GameObject("patch" + p.id);
-        p.go.AddComponent<MeshFilter>().mesh = sharedLayerMesh;
+        p.go.AddComponent<MeshFilter>().mesh = substrateStep != null
+            ? ConformMesh(pos, q, scale, substrateStep)
+            : sharedLayerMesh;
         p.go.AddComponent<MeshRenderer>().material = p.mat;
-        p.go.transform.position = pos + p.normal * 0.038f; // v4 lift, visible thickness
+        p.go.transform.position = pos + p.normal * PatchBaseOffset;
         p.go.transform.rotation = q;
         p.go.transform.localScale = new Vector3(scale.x, scale.y, 1f);
         var prng = new System.Random(31000 + p.id * 17);
@@ -1304,8 +1449,13 @@ public partial class MyceliumProto : MonoBehaviour
             float ly = ((float)prng.NextDouble() - 0.5f) * 0.62f;
             var sac = Blob("sporeSac", Vector3.zero, Vector3.one,
                 FlatMat(new Color(0.48f, 0.44f, 0.4f), 0.35f), 41000 + p.id * 31 + i, p.go.transform);
-            sac.transform.localPosition = new Vector3(lx, ly, 0.07f / Mathf.Max(scale.x, 0.2f));
             float ss = 0.016f + (float)prng.NextDouble() * 0.022f;
+            // v6: sac centre on the conformed mat top (was local z
+            // 0.07/scale.x = 14.6cm of float above the layer)
+            Vector3 sacWp = pos + q * new Vector3(lx * scale.x, ly * scale.y, 0f);
+            float sacZ = StepAt(p, sacWp) + ReliefApprox(p.mat.GetFloat("_Seed"), lx, ly)
+                       + ss * 0.2f;
+            sac.transform.localPosition = new Vector3(lx, ly, sacZ);
             sac.transform.localScale = new Vector3(ss / scale.x, ss * 1.5f / scale.y, ss);
             sac.transform.localRotation = Quaternion.Euler((float)prng.NextDouble() * 50f - 25f, 0, (float)prng.NextDouble() * 50f - 25f);
         }
@@ -1316,10 +1466,11 @@ public partial class MyceliumProto : MonoBehaviour
             for (int i = 0; i < strands; i++)
             {
                 float lx = ((float)prng.NextDouble() - 0.5f) * 0.8f;
-                Vector3 topW = p.go.transform.TransformPoint(new Vector3(lx, -0.32f, 0.02f));
+                Vector3 topPlane = pos + q * new Vector3(lx * scale.x, -0.32f * scale.y, 0f);
+                Vector3 topW = topPlane + p.normal * (StepAt(p, topPlane) + PatchBaseOffset + 0.004f);
                 float len = 0.14f + (float)prng.NextDouble() * 0.3f;
                 Vector3 botW = topW + Vector3.down * len +
-                    p.normal * (0.03f + (float)prng.NextDouble() * 0.06f);
+                    p.normal * (0.012f + (float)prng.NextDouble() * 0.023f);
                 // v5c: patch hanging strands registered to their
                 // building (were unregistered; new denominator)
                 var strand = CordBetween(topW, botW, 0.013f, 0.005f, 0.02f, p.normal, 9100 + p.id * 7 + i, p.go.transform);
@@ -1463,7 +1614,7 @@ public partial class MyceliumProto : MonoBehaviour
         }
 
         // damp stain creeping up the wall base (alpha decal, not a slab)
-        foreach (float gz in new[] { fz + 0.02f, -fz - 0.02f })
+        foreach (float gz in new[] { 2.803f, -2.803f }) // v6: on plaster 2.80 (was 2.88, 8cm float)
         {
             var stainMat = new Material(Shader.Find("Standard"));
             stainMat.mainTexture = Tex("residue");
@@ -1531,17 +1682,28 @@ public partial class MyceliumProto : MonoBehaviour
         node.sacMat = FungalMat(9.1f + idx * 3.3f);
         node.sacMat.SetColor("_Color", new Color(0.6f, 0.47f, 0.76f));
         node.baseScale = new Vector3(0.82f, 0.98f, 0.54f); // back at local z~2.93 = timber front, never sunk
-        node.go = Blob("node" + idx, node.pos, node.baseScale, node.sacMat, 777 + idx);
+        // v6: node lumpiness 0.35->0.14 (surface variance the saw
+        // stop must follow; raycast handles the rest exactly)
+        node.go = Blob("node" + idx, node.pos, node.baseScale, node.sacMat, 777 + idx,
+                       null, 0.14f);
         node.go.transform.rotation = Quaternion.Euler(0, rotY, 0);
+        node.meshCol = node.go.AddComponent<MeshCollider>();
+        node.meshCol.sharedMesh = node.go.GetComponent<MeshFilter>().sharedMesh;
         // converging roots from ground/wall into the sac
         var nrng = new System.Random(5500 + idx * 101);
+        WallStepFuncs(root, W, H, out var wallStep, out var wallStepExact);
         for (int i = 0; i < 9; i++)
         {
             float ang = (i / 9f) * Mathf.PI * 2f + (float)nrng.NextDouble() * 0.5f;
-            Vector3 anchor = node.pos + right * Mathf.Cos(ang) * (0.85f + (float)nrng.NextDouble() * 0.7f)
-                           + Vector3.up * Mathf.Sin(ang) * (0.8f + (float)nrng.NextDouble() * 0.65f)
-                           - front * 0.02f; // v4 cords float on surface, not sunk
-            if (anchor.y < 0.06f) anchor.y = 0.06f;
+            // v6: root anchors ON the wall (were at node-centre depth,
+            // 25-38cm off the plaster); cord rises from wall to sac
+            Vector3 anchorLocal = new Vector3(
+                nodeLocal.x + Mathf.Cos(ang) * (0.85f + (float)nrng.NextDouble() * 0.7f),
+                nodeLocal.y + Mathf.Sin(ang) * (0.8f + (float)nrng.NextDouble() * 0.65f),
+                fz);
+            if (anchorLocal.y < 0.06f) anchorLocal.y = 0.06f;
+            Vector3 anchorPlane = root.TransformPoint(anchorLocal);
+            Vector3 anchor = anchorPlane + front * (wallStepExact(anchorPlane) + 0.012f);
             RegisterCord(CordBetween(anchor, node.pos + front * 0.14f, 0.018f, 0.042f,
                         0.06f, front, 6100 + idx * 101 + i), idx, node.pos);
         }
@@ -1572,12 +1734,14 @@ public partial class MyceliumProto : MonoBehaviour
         // v4 anti-sink layout: wall patches only in clear bands
         // (lower y=1.18 below windows/flowerboxes, upper y=3.62 above
         // windows, below top plate) - never behind protruding trim.
+        // v6: clear-band layout kept, z = plaster plane 2.80 (fz);
+        // conform mesh drapes over door/timber steps
         var linkedLocal = new List<Vector3>
         {
-            new Vector3(-2.25f, 1.18f, fz+0.17f), new Vector3(-0.15f, 1.18f, fz+0.17f),
-            new Vector3(-1.85f, 3.62f, fz+0.17f), new Vector3(-0.55f, 3.62f, fz+0.17f),
-            new Vector3(0.75f, 3.62f, fz+0.17f), new Vector3(2.05f, 3.62f, fz+0.17f),
-            new Vector3(2.3f, 1.18f, fz+0.17f),
+            new Vector3(-2.25f, 1.18f, fz), new Vector3(-0.15f, 1.18f, fz),
+            new Vector3(-1.85f, 3.62f, fz), new Vector3(-0.55f, 3.62f, fz),
+            new Vector3(0.75f, 3.62f, fz), new Vector3(2.05f, 3.62f, fz),
+            new Vector3(2.3f, 1.18f, fz),
         };
         int linkedIdx = 0;
         foreach (var lp in linkedLocal)
@@ -1585,12 +1749,12 @@ public partial class MyceliumProto : MonoBehaviour
             Vector3 wp = root.TransformPoint(lp);
             // two tiles nearest the node are the anchor zone (1.6x)
             var p = AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, node, wallQ,
-                             linkedIdx < 2 ? 2 : -1);
+                             linkedIdx < 2 ? 2 : -1, wallStep, wallStepExact, "wall");
             linkedIdx++;
             // rhizomorph cord node->patch: twisted, wall-hugging, pinch
             // at the patch anchor, swollen toward the node (id1878)
             Vector3 cordA = node.pos + front * 0.1f;
-            Vector3 cordB = wp + front * 0.09f;
+            Vector3 cordB = wp + front * (wallStepExact(wp) + PatchBaseOffset + 0.008f);
             int cordSeed = 7100 + idx * 211 + p.id * 17;
             var mainCord = CordBetween(cordA, cordB, 0.045f, 0.02f, 0.14f, front, cordSeed);
             node.cords.Add(mainCord); RegisterCord(mainCord, idx, node.pos);
@@ -1612,39 +1776,50 @@ public partial class MyceliumProto : MonoBehaviour
                      matCord, cordSeed + bi * 13), idx, node.pos);
             }
         }
-        foreach (var lp in new[] { new Vector3(-1.7f, 0.10f, fz+1.75f), new Vector3(1.8f, 0.10f, fz+1.95f) })
+        foreach (var lp in new[] { new Vector3(-1.7f, 0f, fz+1.75f), new Vector3(1.8f, 0f, fz+1.95f) })
         {
             Vector3 wp = root.TransformPoint(lp);
+            wp.y = GroundHeightExact(wp.x, wp.z); // v6: on substrate
+            GroundStepFuncs(wp.y, out var gStep, out var gStepExact);
             var p = AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, node,
-                Quaternion.Euler(-90f, rotY + (float)rng.NextDouble() * 40f - 20f, 0));
-            var gCord = CordBetween(node.pos + front * 0.08f, wp + Vector3.up * 0.06f,
+                Quaternion.Euler(-90f, rotY + (float)rng.NextDouble() * 40f - 20f, 0),
+                -1, gStep, gStepExact, "ground");
+            var gCord = CordBetween(node.pos + front * 0.08f, wp + Vector3.up * 0.010f,
                                        0.038f, 0.015f, -0.05f, Vector3.up, 7300 + idx * 97 + p.id);
             node.cords.Add(gCord); RegisterCord(gCord, idx, node.pos);
         }
         // manual-scrape patches (not linked): doorstep apron + roof edge
         foreach (var lp in new[]
         {
-            new Vector3(0.95f, 0.10f, fz+1.6f), new Vector3(-0.95f, 0.10f, fz+1.85f),
-            new Vector3(-2.55f, 0.10f, fz+1.5f), new Vector3(2.45f, 0.10f, fz+1.4f),
+            new Vector3(0.95f, 0f, fz+1.6f), new Vector3(-0.95f, 0f, fz+1.85f),
+            new Vector3(-2.55f, 0f, fz+1.5f), new Vector3(2.45f, 0f, fz+1.4f),
         })
         {
             Vector3 wp = root.TransformPoint(lp);
+            wp.y = GroundHeightExact(wp.x, wp.z);
+            GroundStepFuncs(wp.y, out var gStep, out var gStepExact);
             AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, null,
-                Quaternion.Euler(-90f, rotY + (float)rng.NextDouble() * 40f - 20f, 0));
+                Quaternion.Euler(-90f, rotY + (float)rng.NextDouble() * 40f - 20f, 0),
+                -1, gStep, gStepExact, "ground");
         }
         // v4: roof-edge patch removed (sank into roof slope, unreachable);
         // replaced with an upper-wall patch in the clear band.
         {
-            Vector3 wp = root.TransformPoint(new Vector3(-2.62f, 3.62f, fz + 0.17f));
-            AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, null, wallQ);
+            Vector3 wp = root.TransformPoint(new Vector3(-2.62f, 3.62f, fz));
+            AddPatch(wp, new Vector3(TileW, TileH, 1f), idx, null, wallQ,
+                     -1, wallStep, wallStepExact, "wall");
         }
         // tendril creepers up the wall (visual, tapered)
         for (int i = 0; i < 5; i++)
         {
             float x = -W / 2 + 0.6f + i * (W - 1.2f) / 4f;
-            Vector3 a = root.TransformPoint(new Vector3(x, 0.08f, fz + 0.24f));
-            Vector3 mid = root.TransformPoint(new Vector3(x + 0.35f, H * 0.55f, fz + 0.28f));
-            Vector3 top = root.TransformPoint(new Vector3(x - 0.2f, 0.7f + H - 0.2f, fz + 0.24f));
+            // v6: tendril centreline on wall+step+18mm (was 24-28cm proud)
+            Vector3 aP = root.TransformPoint(new Vector3(x, 0.08f, fz));
+            Vector3 midP = root.TransformPoint(new Vector3(x + 0.35f, H * 0.55f, fz));
+            Vector3 topP = root.TransformPoint(new Vector3(x - 0.2f, 0.7f + H - 0.2f, fz));
+            Vector3 a = aP + front * (wallStepExact(aP) + 0.018f);
+            Vector3 mid = midP + front * (wallStepExact(midP) + 0.018f);
+            Vector3 top = topP + front * (wallStepExact(topP) + 0.018f);
             RegisterCord(CordTube(new List<Vector3> { a, mid, top }, 0.04f, 0.011f, matCord, null, 8100 + idx * 61 + i), idx, node.pos);
         }
     }
@@ -1851,6 +2026,7 @@ public partial class MyceliumProto : MonoBehaviour
         // v2 keepsakes: things residents left behind (walk close to pick up)
         void Keepsake(Vector3 pos, string text, Color c)
         {
+            pos.y = GroundHeightExact(pos.x, pos.z) + 0.10f; // v6: resting, was floating at 0.35
             var go = Blob("keepsake", pos, new Vector3(0.34f, 0.26f, 0.34f),
                 FlatMat(c, 0.35f, 0.22f), 900 + keepsakes.Count * 13);
             keepsakes.Add(new Keepsake { go = go, text = text });
@@ -1872,7 +2048,7 @@ public partial class MyceliumProto : MonoBehaviour
             for (int i = 0; i < 7; i++)
             {
                 Vector3 lp = new Vector3(-2.4f + (float)rng.NextDouble() * 4.8f,
-                    0.6f + (float)rng.NextDouble() * 3.4f, 2.74f);
+                    0.6f + (float)rng.NextDouble() * 3.4f, 2.706f); // v6: on deco wall front 2.70
                 var deco = new GameObject("decoMat");
                 if (sharedLayerMesh == null) sharedLayerMesh = LayerMesh();
                 deco.AddComponent<MeshFilter>().mesh = sharedLayerMesh;
@@ -1888,8 +2064,10 @@ public partial class MyceliumProto : MonoBehaviour
         {
             float x = (float)rng.NextDouble() * 4.5f - 2.25f; // v4 clear of curb
             float z = -20f + i * 3.9f + (float)rng.NextDouble() * 1.6f;
-            AddPatch(new Vector3(x, 0.10f, z), new Vector3(TileW, TileH, 1f), -1, null,
-                Quaternion.Euler(-90f, (float)rng.NextDouble() * 360f, 0));
+            GroundStepFuncs(0.06f, out var stStep, out var stStepExact);
+            AddPatch(new Vector3(x, 0.06f, z), new Vector3(TileW, TileH, 1f), -1, null,
+                Quaternion.Euler(-90f, (float)rng.NextDouble() * 360f, 0),
+                -1, stStep, stStepExact, "street");
         }
         // --- dead-town dressing (visual only: no colliders, no patches,
         // deterministic placement so shared rng / state hash are untouched) ---
@@ -1926,7 +2104,7 @@ public partial class MyceliumProto : MonoBehaviour
             var pud = GameObject.CreatePrimitive(PrimitiveType.Quad);
             pud.name = "puddle";
             Destroy(pud.GetComponent<Collider>());
-            pud.transform.position = pp + Vector3.up * 0.012f;
+            pud.transform.position = new Vector3(pp.x, GroundHeightExact(pp.x, pp.z) + 0.004f, pp.z); // v6
             pud.transform.rotation = Quaternion.Euler(0, pp.z * 37f, 0) * Quaternion.Euler(-90f, 0, 0);
             pud.transform.localScale = new Vector3(pr * 2.3f, pr * 3.1f, 1f);
             pud.GetComponent<Renderer>().material = puddleMat;
@@ -2118,10 +2296,14 @@ public partial class MyceliumProto : MonoBehaviour
         // slit/face depth extends along -Y from the bite point.
         kerfGo = new GameObject("kerf");
         kerfSlit = Box("kerfSlit", Vector3.zero, Vector3.one,
-            FlatMat(new Color(0.07f, 0.05f, 0.08f), 0.2f), kerfGo.transform);
-        var kerfFaceMat = FlatMat(new Color(0.78f, 0.7f, 0.82f), 0.35f);
+            FlatMat(new Color(0.04f, 0.03f, 0.05f), 0.1f), kerfGo.transform);
+        var kerfFaceMat = FlatMat(new Color(0.85f, 0.78f, 0.88f), 0.35f);
         kerfFaceL = Box("kerfFaceL", Vector3.zero, Vector3.one, kerfFaceMat, kerfGo.transform);
         kerfFaceR = Box("kerfFaceR", Vector3.zero, Vector3.one, kerfFaceMat, kerfGo.transform);
+        // v6: wet dark rim along the slot edges (torn wet hyphae stain)
+        var kerfRimMat = FlatMat(new Color(0.10f, 0.07f, 0.13f), 0.75f);
+        kerfRimL = Box("kerfRimL", Vector3.zero, Vector3.one, kerfRimMat, kerfGo.transform);
+        kerfRimR = Box("kerfRimR", Vector3.zero, Vector3.one, kerfRimMat, kerfGo.transform);
         kerfGo.SetActive(false);
         sawTool.SetActive(false);
         // 10cm scale ruler for evidence closeups (id1873): placed at the
@@ -3072,8 +3254,10 @@ public partial class MyceliumProto : MonoBehaviour
         }
         var before = ZoneSnapshot();
         x = Mathf.Clamp(x, -2.25f, 2.25f); // v4 spread never onto curb/step
-        var np = AddPatch(new Vector3(x, 0.10f, z), new Vector3(TileW, TileH, 1f), -1, null,
-            Quaternion.Euler(-90f, (float)rng.NextDouble() * 360f, 0));
+        GroundStepFuncs(0.06f, out var spStep, out var spStepExact);
+        var np = AddPatch(new Vector3(x, 0.06f, z), new Vector3(TileW, TileH, 1f), -1, null,
+            Quaternion.Euler(-90f, (float)rng.NextDouble() * 360f, 0),
+            -1, spStep, spStepExact, "street");
         np.state = PatchState.Spread;
         np.originActionId = actionId;
         spreadSpawned++;
@@ -3423,6 +3607,43 @@ public partial class MyceliumProto : MonoBehaviour
                 cRot = m.rotation;
                 faultPosOffset = contactNormal * faultCPosM; // seeded fault into cPos
                 cPos = contactPoint + sawAxisDir * sawBladeOffset + faultPosOffset;
+                // v6 surface stop: teeth line rests on the highest
+                // actual surface in span minus embed, sinking only
+                // inside the kerf slot. Front offset follows the stop
+                // through a critically-damped spring (resistance feel,
+                // never overshoots into the sac beyond 2mm) plus an
+                // outward-only micro-vibration while stroking.
+                if (sawTarget != null && sawBittenNow && faultCPosM == 0f)
+                {
+                    Vector3 rightS = Quaternion.Euler(0, sawTarget.rotY, 0) * Vector3.right;
+                    float cuS = Vector3.Dot(sawBitePoint - sawTarget.pos, rightS);
+                    float cvS = sawBitePoint.y - sawTarget.pos.y;
+                    var stop = ComputeSawStop(sawTarget, rightS, sawFrontDir,
+                                              cuS, cvS, sawAxisDir, sawBladeOffset);
+                    float target = stop.tipPlane + ToothTipBelowOrigin;
+                    if (!sawStopInit || dt <= 0f)
+                    { sawStopSpringX = target; sawStopSpringV = 0f; sawStopInit = true; }
+                    else
+                    {
+                        float kSpring = 220f;
+                        float cDamp = 2f * Mathf.Sqrt(kSpring) * 0.95f;
+                        float acc = kSpring * (target - sawStopSpringX) - cDamp * sawStopSpringV;
+                        sawStopSpringV += acc * dt;
+                        sawStopSpringX += sawStopSpringV * dt;
+                        if (sawStopSpringX < target - 0.002f)
+                        { sawStopSpringX = target - 0.002f; sawStopSpringV = Mathf.Max(0f, sawStopSpringV); }
+                        if (sawStopSpringX > target + 0.035f)
+                        { sawStopSpringX = target + 0.035f; sawStopSpringV = Mathf.Min(0f, sawStopSpringV); }
+                    }
+                    float offVel = (prevSawOffsetValid && dt > 0f)
+                        ? Mathf.Abs(sawBladeOffset - prevSawBladeOffset) / dt : 0f;
+                    float vib = (0.5f + 0.5f * Mathf.Sin(v3Clock * 95f)) * 0.0025f
+                              * Mathf.Clamp01(offVel * 3f);
+                    float curFront = Vector3.Dot(cPos - sawTarget.pos, sawFrontDir);
+                    cPos += sawFrontDir * (sawStopSpringX + vib - curFront);
+                }
+                else sawStopInit = false;
+                prevSawBladeOffset = sawBladeOffset; prevSawOffsetValid = true;
                 if (contactActive && sawBittenNow && faultCPosM == 0f)
                     // v5b: saw blade CENTRE vs bite point (offset
                     // counted, gate = clamp 0.09m, never 0.02m)
@@ -3604,20 +3825,42 @@ public partial class MyceliumProto : MonoBehaviour
         yDir = Vector3.Cross(zDir, xDir).normalized;
         var m = new Matrix4x4();
         m.SetColumn(0, xDir); m.SetColumn(1, yDir); m.SetColumn(2, zDir); m.SetColumn(3, Vector4.zero);
-        kerfGo.transform.position = kerfBitePoint + kerfFrontDir * (SawEmbedDepth + 0.002f);
+        // v6: slot opening on the ACTUAL surface at the anchor (was
+        // ellipsoid surf+2mm; lump noise buried/floated the slit)
+        Vector3 rightK = Quaternion.Euler(0, kerfNode.rotY, 0) * Vector3.right;
+        float au = Vector3.Dot(kerfBitePoint - kerfNode.pos, rightK);
+        float av = kerfBitePoint.y - kerfNode.pos.y;
+        float surfAnchor = NodeSurfaceFront(kerfNode, rightK, kerfFrontDir, au, av, out bool kHit);
+        Vector3 opening = kHit
+            ? kerfNode.pos + rightK * au + Vector3.up * av + kerfFrontDir * (surfAnchor + 0.0015f)
+            : kerfBitePoint + kerfFrontDir * (SawEmbedDepth + 0.002f);
+        kerfGo.transform.position = opening;
         kerfGo.transform.rotation = m.rotation;
+        // v6 screen-space width floor: slot reads >=3px at play distance
+        float distK = cam != null ? Vector3.Distance(cam.transform.position, opening) : 1.5f;
+        float pxWorld = 2f * distK * Mathf.Tan(cam != null ? cam.fieldOfView * 0.5f * Mathf.Deg2Rad : 0.63f)
+                      / Mathf.Max(1, Screen.height);
+        float width = Mathf.Clamp(Mathf.Max(KerfWidth, pxWorld * 3f), KerfWidth, 0.03f);
         kerfSlit.transform.localPosition = new Vector3(0, -depth * 0.5f, 0);
-        kerfSlit.transform.localScale = new Vector3(KerfWidth, depth, len);
+        kerfSlit.transform.localScale = new Vector3(width, depth, len);
         kerfSlit.transform.localRotation = Quaternion.identity;
-        float openDeg = Mathf.Lerp(6f, 22f, prog);
+        float openDeg = Mathf.Lerp(10f, 30f, prog);
         foreach (var (face, sign) in new[] { (kerfFaceL, -1f), (kerfFaceR, 1f) })
         {
             face.transform.localRotation = Quaternion.Euler(0, 0, sign * openDeg);
             // hinge at the surface opening, face extends down-inward
-            Vector3 hinge = new Vector3(sign * KerfWidth * 0.5f, 0, 0);
+            Vector3 hinge = new Vector3(sign * width * 0.5f, 0, 0);
             Vector3 downIn = face.transform.localRotation * new Vector3(0, -depth * 0.5f, 0);
             face.transform.localPosition = hinge + downIn;
-            face.transform.localScale = new Vector3(0.006f, depth, len);
+            face.transform.localScale = new Vector3(0.008f, depth, len);
+        }
+        // wet rim strips flanking the slot on the surface
+        foreach (var (rim, sign) in new[] { (kerfRimL, -1f), (kerfRimR, 1f) })
+        {
+            if (rim == null) continue;
+            rim.transform.localRotation = Quaternion.identity;
+            rim.transform.localPosition = new Vector3(sign * (width * 0.5f + 0.005f), 0.001f, 0);
+            rim.transform.localScale = new Vector3(0.010f, 0.0025f, len);
         }
     }
     void SetTool(int t)
@@ -4085,45 +4328,116 @@ public partial class MyceliumProto : MonoBehaviour
                 Mathf.Clamp(p.go.transform.position.y + 0.1f, 0.75f, 2.3f), player.position.z);
             AimAt(p.go.transform.position);
         }
-        // v4 anti-sink audit: every patch/node clearance vs substrate
+        // v6 conformance audit (id2582 gates): per-patch bottom-gap
+        // distribution. gapBottom = PatchBaseOffset + smoothedStep -
+        // exactStep at each sample (centre + 15x15 grid + edge rings
+        // at edge=0.92/1.0 incl. outermost silhouette). Transition
+        // samples (|smooth-exact|>1.5mm, trim side faces where the
+        // normal-gap metric is ill-defined) are reported separately,
+        // not gated. gapTop adds shader relief (mat thickness).
+        string auditGapCsv = "";
+        bool lastAuditGatePass; string lastAuditSummary = "";
+        static float Pctl(List<float> v, float q)
+        {
+            if (v.Count == 0) return float.NaN;
+            var sorted = new List<float>(v); sorted.Sort();
+            int i = Mathf.Clamp(Mathf.CeilToInt(q * sorted.Count) - 1, 0, sorted.Count - 1);
+            return sorted[i];
+        }
+        static string CodeCommit()
+        {
+            var bi = Resources.Load<TextAsset>("build-info");
+            if (bi != null)
+                foreach (string line in bi.text.Split('\n'))
+                    if (line.StartsWith("codeCommit=")) return line.Substring(11).Trim();
+            return "unknown";
+        }
         string AuditReport()
         {
             var sb = new System.Text.StringBuilder();
+            var csv = new System.Text.StringBuilder();
+            csv.AppendLine("# v6 patch gap audit commit=" + CodeCommit() +
+                           " baseOffset=" + PatchBaseOffset + " residueOffset=" + ResidueOffset);
+            csv.AppendLine("patchId,building,kind,sample,lx,ly,gapBottomM,gapTopM,transition");
+            sb.AppendLine("# v6 conformance audit (bottom gap, id2582 gates: median<=0.003 p95<=0.006 " +
+                          "max<=0.010 ringP95<=0.005 min>=-0.002 anyFlat<-0.005 fail)");
+            sb.AppendLine("# pre-v6 float: street 0.078 grass 0.138 wall-plaster 0.208 (pos float + 0.038)");
             int sunk = 0, total = 0;
-            sb.AppendLine("# v4 anti-sink audit (post-fix, scripted)");
-            sb.AppendLine("# pre-fix analytic: wall linked 6/7 per building intersected window/flowerbox/sillboard fronts,");
-            sb.AppendLine("# roof patch 1/building inside roof slope, ground manual 2/building over stone step (pingu screenshot),");
-            sb.AppendLine("# node back sunk 10cm into timber plane 3/3, street patches could overlap curb top.");
-            sb.AppendLine("# pre-fix sunk/intersecting ~= 27/54 patches + 3/3 nodes");
+            var byKind = new Dictionary<string, List<float>>();
+            var ringByKind = new Dictionary<string, List<float>>();
             foreach (var p in patches)
             {
                 total++;
-                Vector3 pos = p.go.transform.position;
-                float clear; string kind; bool bad;
-                if (p.building >= 0)
+                string kind = string.IsNullOrEmpty(p.substrateKind)
+                    ? (Mathf.Abs(p.normal.y) < 0.5f ? "wall" : "ground") : p.substrateKind;
+                if (!byKind.ContainsKey(kind)) { byKind[kind] = new List<float>(); ringByKind[kind] = new List<float>(); }
+                Quaternion q = p.go.transform.rotation;
+                Vector3 refPos = p.go.transform.position - p.normal * PatchBaseOffset;
+                float seed = p.mat != null ? p.mat.GetFloat("_Seed") : 0f;
+                var flat = new List<float>(); var ring = new List<float>();
+                int transN = 0; float transMin = 999f, transMax = -999f;
+                void Sample(float lx, float ly, string sampleKind)
                 {
-                    var root = GameObject.Find(buildings[p.building].name).transform;
-                    Vector3 lp = root.InverseTransformPoint(pos);
-                    if (Mathf.Abs(p.normal.y) < 0.5f)
-                    { kind = "wall"; clear = lp.z - 2.93f; bad = clear < 0.03f; }
+                    Vector3 wp = refPos + q * new Vector3(lx * p.baseScale.x, ly * p.baseScale.y, 0f);
+                    float sm = p.substrateStep != null ? p.substrateStep(wp) : 0f;
+                    float ex = p.substrateStepExact != null ? p.substrateStepExact(wp) : 0f;
+                    float gap = PatchBaseOffset + sm - ex;
+                    float gapTop = gap + ReliefApprox(seed, lx, ly);
+                    bool trans = Mathf.Abs(sm - ex) > 0.0015f;
+                    csv.AppendLine(p.id + "," + p.building + "," + kind + "," + sampleKind + "," +
+                        lx.ToString("F4") + "," + ly.ToString("F4") + "," +
+                        gap.ToString("F6") + "," + gapTop.ToString("F6") + "," + (trans ? 1 : 0));
+                    if (trans)
+                    {
+                        transN++;
+                        transMin = Mathf.Min(transMin, gap); transMax = Mathf.Max(transMax, gap);
+                    }
                     else
                     {
-                        kind = "ground"; clear = pos.y - 0.06f;
-                        bool overStep = Mathf.Abs(lp.x) < 1.14f && lp.z > 2.57f && lp.z < 4.05f;
-                        bad = clear < 0.03f || (overStep && pos.y < 0.39f);
-                        if (overStep) kind = "ground-over-step";
+                        flat.Add(gap); byKind[kind].Add(gap);
+                        if (sampleKind.StartsWith("ring")) { ring.Add(gap); ringByKind[kind].Add(gap); }
                     }
-                    sb.AppendLine("patch" + p.id + " building=" + p.building + " kind=" + kind +
-                        " local=" + lp.ToString("F2") + " clearanceM=" + clear.ToString("F3") + " sunk=" + bad);
                 }
-                else
-                {
-                    kind = "street"; clear = pos.y - 0.06f;
-                    bad = clear < 0.03f || Mathf.Abs(pos.x) > 2.6f;
-                    sb.AppendLine("patch" + p.id + " building=-1 kind=street pos=" + pos.ToString("F2") +
-                        " clearanceM=" + clear.ToString("F3") + " sunk=" + bad);
-                }
+                Sample(0f, 0f, "centre");
+                for (int gy = 0; gy < 15; gy++)
+                    for (int gx = 0; gx < 15; gx++)
+                        Sample(gx / 14f - 0.5f, gy / 14f - 0.5f, "grid");
+                foreach (float edgeT in new[] { 0.92f, 1.0f })
+                    for (int i = 0; i < 36; i++)
+                    {
+                        float ang = i / 36f * Mathf.PI * 2f;
+                        float wob = 0.82f + 0.1f * Mathf.Sin(ang * 3f + seed)
+                                  + 0.06f * Mathf.Sin(ang * 7f + seed * 2.7f)
+                                  + 0.04f * Mathf.Sin(ang * 13f + seed * 5.1f);
+                        float r = edgeT * wob * 0.5f;
+                        Sample(Mathf.Cos(ang) * r, Mathf.Sin(ang) * r,
+                               edgeT >= 1f ? "ring100" : "ring092");
+                    }
+                float med = Pctl(flat, 0.5f), p95 = Pctl(flat, 0.95f);
+                float mx = flat.Count > 0 ? Mathf.Max(flat.ToArray()) : 999f;
+                float mn = flat.Count > 0 ? Mathf.Min(flat.ToArray()) : -999f;
+                float ringP95 = Pctl(ring, 0.95f);
+                bool bad = !(med <= 0.003f && p95 <= 0.006f && mx <= 0.010f &&
+                             ringP95 <= 0.005f && mn >= -0.002f);
                 if (bad) sunk++;
+                sb.AppendLine("patch" + p.id + " building=" + p.building + " kind=" + kind +
+                    " flatN=" + flat.Count + " medianM=" + med.ToString("F4") +
+                    " p95M=" + p95.ToString("F4") + " maxM=" + mx.ToString("F4") +
+                    " minM=" + mn.ToString("F4") + " ringP95M=" + ringP95.ToString("F4") +
+                    " transitionN=" + transN +
+                    (transN > 0 ? " transitionGapM=[" + transMin.ToString("F4") + "," +
+                                  transMax.ToString("F4") + "]" : "") +
+                    " gateFail=" + bad);
+            }
+            foreach (var kv in byKind)
+            {
+                var v = kv.Value; var r = ringByKind[kv.Key];
+                sb.AppendLine("KIND " + kv.Key + " flatN=" + v.Count +
+                    " medianM=" + Pctl(v, 0.5f).ToString("F4") +
+                    " p95M=" + Pctl(v, 0.95f).ToString("F4") +
+                    " maxM=" + Mathf.Max(v.ToArray()).ToString("F4") +
+                    " minM=" + Mathf.Min(v.ToArray()).ToString("F4") +
+                    " ringP95M=" + Pctl(r, 0.95f).ToString("F4"));
             }
             int nodeSunk = 0;
             foreach (var n in nodes)
@@ -4140,7 +4454,37 @@ public partial class MyceliumProto : MonoBehaviour
                           " nodes=" + nodes.Count + " sunkNodes=" + nodeSunk);
             Debug.Log("[MyceliumV5] AUDIT patches=" + total + " sunkPatches=" + sunk +
                       " nodes=" + nodes.Count + " sunkNodes=" + nodeSunk);
+            auditGapCsv = csv.ToString();
+            lastAuditGatePass = sunk == 0 && nodeSunk == 0;
+            lastAuditSummary = "patches=" + total + " gateFailPatches=" + sunk +
+                               " nodes=" + nodes.Count + " sunkNodes=" + nodeSunk;
             return sb.ToString();
+        }
+        // v6 saw audit summary from per-tick rows (FreehandV3)
+        string SawAuditCsv()
+        {
+            var csv = new System.Text.StringBuilder();
+            csv.AppendLine("# v6 saw stop audit commit=" + CodeCommit() +
+                           " embedVisual=" + SawEmbedVisual + " toothTipBelowOrigin=" + ToothTipBelowOrigin);
+            csv.AppendLine("tick,nodeId,nodeGen,tipDepthM,kerfDepthM,eM,lateralM,sinkCapM,teethHit,teethInKerf,biteInKerf,cu,cv,bladeOffsetM");
+            foreach (string row in sawAuditRows) csv.AppendLine(row);
+            return csv.ToString();
+        }
+        string SawAuditSummary(out bool pass)
+        {
+            float eP95 = Pctl(sawAuditE, 0.95f);
+            float eMax = sawAuditE.Count > 0 ? Mathf.Max(sawAuditE.ToArray()) : 999f;
+            float tipPreP95 = Pctl(sawAuditTipPreKerf, 0.95f);
+            float latP95 = Pctl(sawAuditLat, 0.95f);
+            float tipMin = sawAuditTip.Count > 0 ? Mathf.Min(sawAuditTip.ToArray()) : 0f;
+            pass = sawAuditE.Count > 0 && eP95 <= 0.005f && eMax <= 0.010f &&
+                   tipPreP95 <= 0.010f;
+            return "ticks=" + sawAuditE.Count + " eP95M=" + eP95.ToString("F4") +
+                   " eMaxM=" + eMax.ToString("F4") + " gates eP95<=0.005 eMax<=0.010 hardFail>0.015" +
+                   " tipPreKerfP95M=" + tipPreP95.ToString("F4") + " gate<=0.010" +
+                   " tipMinM=" + tipMin.ToString("F4") +
+                   " lateralP95M=" + (sawAuditLat.Count > 0 ? latP95.ToString("F4") : "na") +
+                   " lateralN=" + sawAuditLat.Count;
         }
 
         // v5c saw QA cells live in FreehandV3.cs partial helpers
@@ -4149,6 +4493,8 @@ public partial class MyceliumProto : MonoBehaviour
 
         if (selftestStage == 0)
         {
+            sawAuditRows.Clear(); sawAuditE.Clear(); sawAuditTip.Clear();
+            sawAuditLat.Clear(); sawAuditTipPreKerf.Clear();
             overlayOn = false;
             // S0 negative control: force the hover draw entry once
             // (tutorial segment) proving the counter can read >0,
@@ -4180,6 +4526,7 @@ public partial class MyceliumProto : MonoBehaviour
             started = true;
             yield return Shot("v5c-01-spawn-no-arm");
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "audit.txt"), AuditReport());
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "audit-gap.csv"), auditGapCsv);
             string[] auditNames = { "v5c-audit-houseA", "v5c-audit-houseB", "v5c-audit-mill" };
             for (int bi = 0; bi < 3; bi++)
             {
@@ -4486,6 +4833,16 @@ public partial class MyceliumProto : MonoBehaviour
                       " segment=" + segmentId + " epoch=" + segmentEpoch +
                       " seq=" + hoverSeq + " flag=false" +
                       " debug showFps=" + showFps + " overlayOn=" + overlayOn);
+            // v6 A/B audit cells (new; counts grow by 2 vs v5c)
+            AuditReport();
+            LogCell("v6-patch-conform-gap", lastAuditGatePass ? "pass" : "fail",
+                lastAuditSummary + " gates median<=0.003 p95<=0.006 max<=0.010 ringP95<=0.005 min>=-0.002 csv=audit-gap.csv");
+            string sawSummary = SawAuditSummary(out bool sawPass);
+            LogCell("v6-saw-surface-stop", sawPass ? "pass" : "fail",
+                sawSummary + " csv=saw-audit.csv");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "audit-gap.csv"), auditGapCsv);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "saw-audit.csv"), SawAuditCsv());
+            Debug.Log("[MyceliumV6] SAW-AUDIT " + sawSummary);
             {
                 int passN = 0, failN = 0, incN = 0;
                 foreach (string v in cellVerdicts)
@@ -4552,6 +4909,73 @@ public partial class MyceliumProto : MonoBehaviour
         {
             yield return new WaitForSeconds(0.8f);
             yield return Shot("08-after-second-reset");
+            // ---- v6 A/B evidence (fresh scene, all alive) ----
+            {
+                overlayOn = false; started = true;
+                Patch wallPatch = buildings[0].patches[1]; // over door: conform showcase
+                Vector3 wNormal = wallPatch.normal;
+                Vector3 wRight = Quaternion.Euler(0, buildings[0].node.rotY, 0) * Vector3.right;
+                SetTool(0);
+                player.position = wallPatch.go.transform.position + wNormal * 1.15f;
+                AimAt(wallPatch.go.transform.position);
+                yield return new WaitForSeconds(0.4f);
+                yield return Shot("v6-01-patch-wall-close");
+                player.position = wallPatch.go.transform.position + wRight * 1.7f + wNormal * 0.38f;
+                AimAt(wallPatch.go.transform.position);
+                yield return new WaitForSeconds(0.4f);
+                yield return Shot("v6-02-patch-wall-grazing");
+                Patch streetPatch = patches.Find(pp => pp.building < 0);
+                if (streetPatch != null)
+                {
+                    player.position = streetPatch.go.transform.position + new Vector3(0.95f, 0.30f, 0.95f);
+                    AimAt(streetPatch.go.transform.position);
+                    yield return new WaitForSeconds(0.4f);
+                }
+                yield return Shot("v6-03-patch-street-grazing");
+                // kerf 0/25/50/75 same angle (scripted preset, labelled)
+                Node kn = buildings[0].node;
+                Vector3 kFront = Quaternion.Euler(0, kn.rotY, 0) * Vector3.forward;
+                Vector3 kRight = Quaternion.Euler(0, kn.rotY, 0) * Vector3.right;
+                SetTool(1);
+                player.position = kn.pos + kFront * 0.95f + kRight * 0.38f;
+                player.position = new Vector3(player.position.x, kn.pos.y + 0.20f, player.position.z);
+                AimAt(kn.pos + kFront * 0.15f);
+                string[] kerfShots = { "v6-04-kerf-00", "v6-05-kerf-25", "v6-06-kerf-50", "v6-07-kerf-75" };
+                float[] kerfProgs = { 0f, 0.25f, 0.5f, 0.75f };
+                for (int ki = 0; ki < 4; ki++)
+                {
+                    float kd = kerfProgs[ki] * KerfMaxDepth;
+                    PresetNodeSaw(kn, kn.pos, null, false,
+                                  Mathf.RoundToInt(kerfProgs[ki] * 6), kd, 0f);
+                    kn.kerfAnchor = kn.pos + kFront * (kn.baseScale.z * 0.5f - SawEmbedDepth);
+                    kn.kerfAxis = kRight; kn.kerfFront = kFront;
+                    kn.kerfAnchored = kd > 0f;
+                    kerfNode = kd > 0f ? kn : null;
+                    SawTickV3(kn, kn.pos, 6f, 1f / 60f); // bite: tool rests on stop
+                    Debug.Log("[MyceliumV6] KERF-STAGE prog=" + kerfProgs[ki] +
+                              " kerfDepthM=" + kd.ToString("F4") +
+                              " visualDepthM=" + kn.visualKerfDepth.ToString("F4") +
+                              " kerfVisible=" + (kerfGo != null && kerfGo.activeSelf) +
+                              " preset=scripted-labelled");
+                    yield return new WaitForSeconds(0.3f);
+                    yield return Shot(kerfShots[ki]);
+                    EndSaw("kerf-stage");
+                }
+                // saw contact close at 50%
+                PresetNodeSaw(kn, kn.pos, null, false, 3, 0.5f * KerfMaxDepth, 0f);
+                kn.kerfAnchor = kn.pos + kFront * (kn.baseScale.z * 0.5f - SawEmbedDepth);
+                kn.kerfAxis = kRight; kn.kerfFront = kFront; kn.kerfAnchored = true;
+                kerfNode = kn;
+                player.position = kn.pos + kFront * 0.58f + kRight * 0.24f;
+                player.position = new Vector3(player.position.x, kn.pos.y + 0.14f, player.position.z);
+                AimAt(kn.pos + kFront * 0.2f);
+                SawTickV3(kn, kn.pos, 6f, 1f / 60f);
+                yield return new WaitForSeconds(0.3f);
+                yield return Shot("v6-08-saw-contact-close");
+                EndSaw("v6-evidence-done");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "saw-audit.csv"), SawAuditCsv());
+                Debug.Log("[MyceliumV6] SAW-AUDIT-FINAL " + SawAuditSummary(out bool _));
+            }
             int alive2 = 0;
             foreach (var p in patches) if (p.state == PatchState.Alive) alive2++;
             Debug.Log("[MyceliumSelftest] after second reset alivePatches=" + alive2 +

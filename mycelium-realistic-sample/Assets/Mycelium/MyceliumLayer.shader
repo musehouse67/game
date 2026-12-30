@@ -52,9 +52,15 @@ Shader "Custom/MyceliumLayer"
             o.depth = depth;
             // THIN membrane whose relief follows the local depth: deep
             // mat sits proud, shallow film hugs the substrate.
+            // v6 conformance: relief is mat THICKNESS above a bottom
+            // that hugs the substrate (+2.8mm, CPU conform mesh); the
+            // whole relief fades to zero at the silhouette edge so
+            // the rim meets the substrate instead of floating on a
+            // 12mm constant lip (v5c float).
             float dome = saturate(1.0 - o.edge*o.edge);
-            v.vertex.z += depth*(0.012 + dome*dome*0.030)
-                        + hash(floor(uv*28.0))*0.007*dome*depth; // v4 visible thickness
+            float edgeFade = smoothstep(1.0, 0.80, o.edge);
+            v.vertex.z += (depth*(0.003 + dome*dome*0.021)
+                        + hash(floor(uv*28.0))*0.005*dome*depth) * edgeFade;
             // film lifts and curls right at the blade edge while it is
             // in contact (peel lip follows the tool, not a track)
             float bd = length((uv - _BladeUV.xy) * float2(0.48,0.58));
