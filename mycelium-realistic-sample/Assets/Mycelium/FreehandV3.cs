@@ -2303,6 +2303,70 @@ public partial class MyceliumProto
         }
         SetTool(0);
     }
+    // Local validation for toast/keepsake XZ pickup fix (-toasttest):
+    // boundary negative control, normal walk-up trajectory (movement
+    // pipeline via selftestWish, no teleport into radius), exactly
+    // one trigger, keepsakesFound=1. Not part of the 84-cell ledger.
+    IEnumerator ToastLocalTest()
+    {
+        // xvfb software rendering runs ~3fps; slow time so the walk
+        // trajectory is sampled at normal step sizes (movement
+        // pipeline unchanged, dt scaled).
+        Time.timeScale = 0.15f;
+        yield return new WaitForSeconds(0.5f);
+        var k = keepsakes[0];
+        Vector3 kp = k.go.transform.position;
+        int sup0 = toastSuppressedTotal;
+        // boundary negative control: XZ 1.6m (>1.5), stand still
+        player.position = new Vector3(kp.x - 1.6f, 1.7f, kp.z);
+        selftestYaw = 90f; selftestPitch = 0f; selftestWish = Vector3.zero;
+        yield return new WaitForSeconds(0.6f);
+        bool boundaryOk = !k.taken && keepsakesFound == 0 &&
+                          toastSuppressedTotal == sup0;
+        float boundaryXz = Mathf.Sqrt(
+            Mathf.Pow(player.position.x - kp.x, 2f) +
+            Mathf.Pow(player.position.z - kp.z, 2f));
+        // walk-up: start XZ 3.0m west, walk forward through radius
+        // (south approach is blocked by a lamp collider at 2.6,-21.5)
+        player.position = new Vector3(kp.x - 3.0f, 1.7f, kp.z);
+        Vector3 startPos = player.position;
+        selftestWish = Vector3.forward;
+        int samples = 0; float maxStep = 0f; Vector3 prev = player.position;
+        float triggerXz = -1f; float t = 0f;
+        while (t < 4f)
+        {
+            yield return null; t += Time.deltaTime; samples++;
+            maxStep = Mathf.Max(maxStep,
+                Vector3.Distance(prev, player.position));
+            prev = player.position;
+            if (k.taken && triggerXz < 0f)
+                triggerXz = Mathf.Sqrt(
+                    Mathf.Pow(player.position.x - kp.x, 2f) +
+                    Mathf.Pow(player.position.z - kp.z, 2f));
+            if (k.taken && t > 0.5f && player.position.x > kp.x + 0.5f)
+                break;
+        }
+        selftestWish = Vector3.zero;
+        yield return new WaitForSeconds(0.6f);
+        int supDelta = toastSuppressedTotal - sup0;
+        bool ok = boundaryOk && k.taken && keepsakesFound == 1 &&
+                  supDelta == 1 && triggerXz >= 0f && triggerXz < 1.5f;
+        Debug.Log("[ToastLocalTest] " + (ok ? "PASS" : "FAIL") +
+            " boundaryXz=" + boundaryXz.ToString("F3") +
+            " boundaryOk=" + boundaryOk +
+            " keepsakeY=" + kp.y.ToString("F3") +
+            " start=(" + startPos.x.ToString("F2") + "," +
+            startPos.z.ToString("F2") + ")" +
+            " end=(" + player.position.x.ToString("F2") + "," +
+            player.position.z.ToString("F2") + ")" +
+            " walkSamples=" + samples +
+            " maxStepM=" + maxStep.ToString("F3") +
+            " triggerXz=" + triggerXz.ToString("F3") +
+            " suppressedDelta=" + supDelta +
+            " keepsakesFound=" + keepsakesFound +
+            " timeScale=" + Time.timeScale.ToString("F2"));
+        Application.Quit(ok ? 0 : 1);
+    }
     IEnumerator V5cToastCells()
     {
         // Each trigger: suppressed delta >=1, toastDraws delta 0.

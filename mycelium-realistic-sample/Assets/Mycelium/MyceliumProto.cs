@@ -2403,6 +2403,8 @@ public partial class MyceliumProto : MonoBehaviour
                   " patches=" + patches.Count + " nodes=" + nodes.Count + " seed=" + Seed);
         selftestMode = Array.Exists(Environment.GetCommandLineArgs(), a => a == "-selftest");
         if (selftestMode) { started = true; StartCoroutine(SelftestRun()); }
+        if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-toasttest"))
+        { selftestMode = true; started = true; StartCoroutine(ToastLocalTest()); }
         Debug.Log("[Mycelium] v2.2 narrative toast=official-cold bird=none smoke=none " +
                   "silhouette=none chime=none wheel=static waterBoost=none " +
                   "ambient=wind+drip+creak crows=static-silhouette-no-flight");
@@ -3524,7 +3526,11 @@ public partial class MyceliumProto : MonoBehaviour
         {
             if (k.taken) continue;
             k.go.transform.Rotate(Vector3.up, dt * 40f);
-            if (Vector3.Distance(player.position, k.go.transform.position) < 1.5f)
+            // horizontal XZ only: keepsake rests on ground (y~0.16),
+            // eye height 1.7 made 3D distance 1.54 > 1.5 unreachable
+            float kdx = player.position.x - k.go.transform.position.x;
+            float kdz = player.position.z - k.go.transform.position.z;
+            if (kdx * kdx + kdz * kdz < 1.5f * 1.5f)
             {
                 k.taken = true; keepsakesFound++;
                 k.go.SetActive(false);
