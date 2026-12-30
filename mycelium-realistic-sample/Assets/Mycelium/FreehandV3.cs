@@ -2304,11 +2304,26 @@ public partial class MyceliumProto
         SetTool(0);
     }
     // Local validation for toast/keepsake XZ pickup fix (-toasttest):
-    // boundary negative control, normal walk-up trajectory (movement
+    // boundary negative control, slow walk-up trajectory (movement
     // pipeline via selftestWish, no teleport into radius), exactly
     // one trigger, keepsakesFound=1. Not part of the 84-cell ledger.
+    // Extended (roundtable id2887/2889/2890/2894): (a) same-XZ Y
+    // semantics, (b) exact 1.5 strict-< boundary + 1.49 trigger,
+    // (c) taken one-shot return + toast 3.6s expiry vs suppressed
+    // counting, (d) normal timeScale=1 walk-up with per-sample log.
+    // Harness only: no gameplay mechanism / 1.5 threshold change.
+    // Each trigger cell uses a distinct keepsake (taken is one-shot,
+    // never reset here); the only harness mutations are teleports,
+    // one keepsake go Y raise (cell a-vertical, restored after),
+    // and a temporary started=false flip for the toast-display
+    // timing cell (restored after), all logged as harness-only.
     IEnumerator ToastLocalTest()
     {
+        float XzDist(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x, dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
         // xvfb software rendering runs ~3fps; slow time so the walk
         // trajectory is sampled at normal step sizes (movement
         // pipeline unchanged, dt scaled).
@@ -2323,9 +2338,7 @@ public partial class MyceliumProto
         yield return new WaitForSeconds(0.6f);
         bool boundaryOk = !k.taken && keepsakesFound == 0 &&
                           toastSuppressedTotal == sup0;
-        float boundaryXz = Mathf.Sqrt(
-            Mathf.Pow(player.position.x - kp.x, 2f) +
-            Mathf.Pow(player.position.z - kp.z, 2f));
+        float boundaryXz = XzDist(player.position, kp);
         // walk-up: start XZ 3.0m west, walk forward through radius
         // (south approach is blocked by a lamp collider at 2.6,-21.5)
         player.position = new Vector3(kp.x - 3.0f, 1.7f, kp.z);
@@ -2340,18 +2353,17 @@ public partial class MyceliumProto
                 Vector3.Distance(prev, player.position));
             prev = player.position;
             if (k.taken && triggerXz < 0f)
-                triggerXz = Mathf.Sqrt(
-                    Mathf.Pow(player.position.x - kp.x, 2f) +
-                    Mathf.Pow(player.position.z - kp.z, 2f));
+                triggerXz = XzDist(player.position, kp);
             if (k.taken && t > 0.5f && player.position.x > kp.x + 0.5f)
                 break;
         }
         selftestWish = Vector3.zero;
         yield return new WaitForSeconds(0.6f);
         int supDelta = toastSuppressedTotal - sup0;
-        bool ok = boundaryOk && k.taken && keepsakesFound == 1 &&
+        bool slowOk = boundaryOk && k.taken && keepsakesFound == 1 &&
                   supDelta == 1 && triggerXz >= 0f && triggerXz < 1.5f;
-        Debug.Log("[ToastLocalTest] " + (ok ? "PASS" : "FAIL") +
+        Debug.Log("[ToastLocalTest] cell=slow-walkup " +
+            (slowOk ? "PASS" : "FAIL") +
             " boundaryXz=" + boundaryXz.ToString("F3") +
             " boundaryOk=" + boundaryOk +
             " keepsakeY=" + kp.y.ToString("F3") +
@@ -2365,6 +2377,254 @@ public partial class MyceliumProto
             " suppressedDelta=" + supDelta +
             " keepsakesFound=" + keepsakesFound +
             " timeScale=" + Time.timeScale.ToString("F2"));
+
+        // (c1) taken one-shot: leave k0 radius, return to its XZ,
+        // must not re-trigger (no suppressed increment, found same).
+        int supC0 = toastSuppressedTotal, foundC0 = keepsakesFound;
+        player.position = new Vector3(kp.x - 3.0f, 1.7f, kp.z);
+        yield return new WaitForSeconds(0.45f);
+        float leaveXz = XzDist(player.position, kp);
+        player.position = new Vector3(kp.x, 1.7f, kp.z);
+        yield return new WaitForSeconds(0.6f);
+        float returnXz = XzDist(player.position, kp);
+        bool returnOk = k.taken && keepsakesFound == foundC0 &&
+                        toastSuppressedTotal == supC0;
+        Debug.Log("[ToastLocalTest] cell=c-return-no-retrigger " +
+            (returnOk ? "PASS" : "FAIL") +
+            " leaveXz=" + leaveXz.ToString("F3") +
+            " returnXz=" + returnXz.ToString("F3") +
+            " taken=" + k.taken +
+            " suppressedDelta=" + (toastSuppressedTotal - supC0) +
+            " keepsakesFoundBefore=" + foundC0 +
+            " keepsakesFoundAfter=" + keepsakesFound);
+
+        // (b) exact boundary on k1 (-3.4,-6.5): z=-6.5 is exact in
+        // binary float, player z=-8.0 gives dz=-1.5 exactly, dx=0,
+        // distSq == 2.25 == thresholdSq; strict < must NOT trigger.
+        // Then z=-7.99 (dz=-1.49) must trigger. Distinct keepsake,
+        // no taken reset.
+        var kb = keepsakes[1];
+        Vector3 kbp = kb.go.transform.position;
+        int supB0 = toastSuppressedTotal, foundB0 = keepsakesFound;
+        player.position = new Vector3(kbp.x, 1.7f, kbp.z - 1.5f);
+        selftestWish = Vector3.zero;
+        yield return new WaitForSeconds(0.6f);
+        float bDx = player.position.x - kbp.x;
+        float bDz = player.position.z - kbp.z;
+        float bDistSq = bDx * bDx + bDz * bDz;
+        bool exactOk = !kb.taken && keepsakesFound == foundB0 &&
+                       toastSuppressedTotal == supB0;
+        Debug.Log("[ToastLocalTest] cell=b-exact-1.5-stand " +
+            (exactOk ? "PASS" : "FAIL") +
+            " dx=" + bDx.ToString("F6") + " dz=" + bDz.ToString("F6") +
+            " distSq=" + bDistSq.ToString("F6") +
+            " thresholdSq=" + (1.5f * 1.5f).ToString("F6") +
+            " xz=" + XzDist(player.position, kbp).ToString("F6") +
+            " taken=" + kb.taken +
+            " suppressedDelta=" + (toastSuppressedTotal - supB0) +
+            " keepsakesFound=" + keepsakesFound);
+        player.position = new Vector3(kbp.x, 1.7f, kbp.z - 1.49f);
+        yield return new WaitForSeconds(0.6f);
+        float b149Dz = player.position.z - kbp.z;
+        bool b149Ok = kb.taken && keepsakesFound == foundB0 + 1 &&
+                      toastSuppressedTotal == supB0 + 1;
+        Debug.Log("[ToastLocalTest] cell=b-1.49-trigger " +
+            (b149Ok ? "PASS" : "FAIL") +
+            " dz=" + b149Dz.ToString("F6") +
+            " xz=" + XzDist(player.position, kbp).ToString("F6") +
+            " taken=" + kb.taken +
+            " suppressedDelta=" + (toastSuppressedTotal - supB0) +
+            " keepsakesFound=" + keepsakesFound);
+
+        // (a-literal) same XZ, player Y set to 5 on k2. NOTE: Update
+        // force-clamps player Y to eye height 1.7+-bob every frame
+        // before the pickup check, so y=5 never exists at check
+        // time in the movement pipeline; sampledY logs the clamp.
+        // Trigger here alone does NOT prove Y-independence; the
+        // a-vertical cell below measures true vertical separation.
+        var ka = keepsakes[2];
+        Vector3 kap = ka.go.transform.position;
+        int supA0 = toastSuppressedTotal, foundA0 = keepsakesFound;
+        player.position = new Vector3(kap.x, 5f, kap.z);
+        selftestWish = Vector3.zero;
+        yield return new WaitForSeconds(0.6f);
+        bool aLitOk = ka.taken && keepsakesFound == foundA0 + 1 &&
+                      toastSuppressedTotal == supA0 + 1;
+        Debug.Log("[ToastLocalTest] cell=a-literal-y5-sameXZ " +
+            (aLitOk ? "PASS" : "FAIL") +
+            " setY=5.000 sampledY=" + player.position.y.ToString("F3") +
+            " xz=" + XzDist(player.position, kap).ToString("F3") +
+            " keepsakeY=" + kap.y.ToString("F3") +
+            " taken=" + ka.taken +
+            " suppressedDelta=" + (toastSuppressedTotal - supA0) +
+            " note=Update-clamps-eye-height-before-pickup-check");
+
+        // (a-vertical) true vertical separation dy=5.0 at same XZ:
+        // harness raises k3 go Y 0.35->6.7 (eye 1.7, dy=5.0), player
+        // stands at same XZ normal eye height. XZ-only semantics
+        // must trigger despite dy=5 (3D dist would be 5.0 > 1.5).
+        // go Y restored after; taken not reset, distinct keepsake.
+        var kv = keepsakes[3];
+        Vector3 kvp = kv.go.transform.position;
+        float kvOrigY = kvp.y;
+        kv.go.transform.position = new Vector3(kvp.x, 6.7f, kvp.z);
+        int supV0 = toastSuppressedTotal, foundV0 = keepsakesFound;
+        player.position = new Vector3(kvp.x, 1.7f, kvp.z);
+        selftestWish = Vector3.zero;
+        yield return new WaitForSeconds(0.6f);
+        float vDy = kv.go.transform.position.y - player.position.y;
+        float vXz = XzDist(player.position, kv.go.transform.position);
+        float v3d = Vector3.Distance(player.position,
+                                     kv.go.transform.position);
+        bool aVertOk = kv.taken && keepsakesFound == foundV0 + 1 &&
+                       toastSuppressedTotal == supV0 + 1;
+        Debug.Log("[ToastLocalTest] cell=a-vertical-dy5-sameXZ " +
+            (aVertOk ? "PASS" : "FAIL") +
+            " harnessRaisedKeepsakeY=" +
+            kv.go.transform.position.y.ToString("F3") +
+            " origKeepsakeY=" + kvOrigY.ToString("F3") +
+            " playerY=" + player.position.y.ToString("F3") +
+            " dy=" + vDy.ToString("F3") +
+            " xz=" + vXz.ToString("F3") +
+            " dist3d=" + v3d.ToString("F3") +
+            " taken=" + kv.taken +
+            " suppressedDelta=" + (toastSuppressedTotal - supV0));
+        kv.go.transform.position = new Vector3(kvp.x, kvOrigY, kvp.z);
+
+        // (d) normal speed: timeScale=1 walk-up on k4 (1.8,23.5),
+        // start XZ 3.0m west, walk east through radius, per-sample
+        // log (t/dt/xz/step) to exclude stepping over the circle.
+        // xvfb fps is whatever it is; distribution reported as-is.
+        Time.timeScale = 1f;
+        var kd = keepsakes[4];
+        Vector3 kdp = kd.go.transform.position;
+        int supD0 = toastSuppressedTotal, foundD0 = keepsakesFound;
+        player.position = new Vector3(kdp.x - 3.0f, 1.7f, kdp.z);
+        selftestYaw = 90f; selftestPitch = 0f;
+        yield return null;
+        Vector3 dStart = player.position;
+        selftestWish = Vector3.forward;
+        var dDts = new List<float>(); var dSteps = new List<float>();
+        int dSamples = 0; float dMaxStep = 0f, dTriggerXz = -1f;
+        float dPrevXz = XzDist(player.position, kdp);
+        Vector3 dPrev = player.position; float dt2 = 0f;
+        float dT0 = Time.time;
+        while (Time.time - dT0 < 6f)
+        {
+            yield return null;
+            float frameDt = Time.deltaTime;
+            dSamples++; dDts.Add(frameDt);
+            float step = Vector3.Distance(dPrev, player.position);
+            dSteps.Add(step); dMaxStep = Mathf.Max(dMaxStep, step);
+            float xz = XzDist(player.position, kdp);
+            if (kd.taken && dTriggerXz < 0f) dTriggerXz = xz;
+            Debug.Log("[ToastLocalTest] sample d i=" + dSamples +
+                " t=" + (Time.time - dT0).ToString("F3") +
+                " dt=" + frameDt.ToString("F4") +
+                " fpsInst=" + (frameDt > 0f ? 1f / frameDt : 0f).ToString("F1") +
+                " xz=" + xz.ToString("F3") +
+                " prevXz=" + dPrevXz.ToString("F3") +
+                " step=" + step.ToString("F3") +
+                " pos=(" + player.position.x.ToString("F2") + "," +
+                player.position.z.ToString("F2") + ")" +
+                " taken=" + kd.taken);
+            dPrev = player.position; dPrevXz = xz; dt2 = frameDt;
+            if (kd.taken && player.position.x > kdp.x + 0.5f) break;
+        }
+        selftestWish = Vector3.zero;
+        yield return new WaitForSeconds(0.5f);
+        dDts.Sort(); dSteps.Sort();
+        float dMedianDt = dDts.Count > 0 ? dDts[dDts.Count / 2] : -1f;
+        float dMedianStep = dSteps.Count > 0 ? dSteps[dSteps.Count / 2] : -1f;
+        float dMinDt = dDts.Count > 0 ? dDts[0] : -1f;
+        float dMaxDt = dDts.Count > 0 ? dDts[dDts.Count - 1] : -1f;
+        bool dOk = kd.taken && keepsakesFound == foundD0 + 1 &&
+                   toastSuppressedTotal == supD0 + 1 &&
+                   dTriggerXz >= 0f && dTriggerXz < 1.5f;
+        Debug.Log("[ToastLocalTest] cell=d-normal-speed-walkup " +
+            (dOk ? "PASS" : "FAIL") +
+            " timeScale=1.00" +
+            " start=(" + dStart.x.ToString("F2") + "," +
+            dStart.z.ToString("F2") + ")" +
+            " end=(" + player.position.x.ToString("F2") + "," +
+            player.position.z.ToString("F2") + ")" +
+            " samples=" + dSamples +
+            " triggerXz=" + dTriggerXz.ToString("F3") +
+            " maxStepM=" + dMaxStep.ToString("F3") +
+            " medianStepM=" + dMedianStep.ToString("F3") +
+            " dtMin=" + dMinDt.ToString("F4") +
+            " dtMedian=" + dMedianDt.ToString("F4") +
+            " dtMax=" + dMaxDt.ToString("F4") +
+            " fpsMedian=" + (dMedianDt > 0f ? 1f / dMedianDt : 0f).ToString("F1") +
+            " suppressedDelta=" + (toastSuppressedTotal - supD0) +
+            " keepsakesFound=" + keepsakesFound +
+            " lastDt=" + dt2.ToString("F4"));
+
+        // (c2) toast timing, two paths kept separate:
+        // 1) started=true (normal play): Toast() is SUPPRESSED -
+        //    counter +1, toastUntil untouched, zero draws. This is
+        //    NOT a display that later expires; nothing is shown.
+        // 2) harness flips started=false (tutorial path, restored
+        //    after): Toast() sets toastUntil=Time.time+3.6 and the
+        //    label draws until expiry; measure set-window, draws
+        //    during window, first frame past toastUntil, and draw
+        //    plateau after expiry. Only path 2 measures 3.6s expiry.
+        int supT0 = toastSuppressedTotal, drawsT0 = toastDrawsTotal;
+        float untilBefore = toastUntil;
+        Toast("toasttest-harness-suppressed-probe");
+        int supAfterProbe = toastSuppressedTotal;
+        float untilAfterProbe = toastUntil;
+        yield return new WaitForSeconds(0.8f);
+        int drawsAfterProbe = toastDrawsTotal;
+        bool supPathOk = supAfterProbe == supT0 + 1 &&
+                         untilAfterProbe == untilBefore &&
+                         drawsAfterProbe == drawsT0;
+        Debug.Log("[ToastLocalTest] cell=c-toast-suppressed-path " +
+            (supPathOk ? "PASS" : "FAIL") +
+            " started=" + started +
+            " suppressedDelta=" + (supAfterProbe - supT0) +
+            " toastUntilBefore=" + untilBefore.ToString("F3") +
+            " toastUntilAfter=" + untilAfterProbe.ToString("F3") +
+            " toastDrawsDelta=" + (drawsAfterProbe - drawsT0) +
+            " note=suppressed-is-not-displayed-nothing-to-expire");
+        started = false; // harness-only flip, restored below
+        int supDisp0 = toastSuppressedTotal, drawsDisp0 = toastDrawsTotal;
+        float tSet = Time.time;
+        Toast("toasttest-harness-display-probe");
+        float window = toastUntil - tSet;
+        int drawsAtSet = toastDrawsTotal;
+        while (Time.time < toastUntil) yield return null;
+        float expiryLag = Time.time - toastUntil;
+        int drawsAtExpiry = toastDrawsTotal;
+        yield return new WaitForSeconds(1.2f);
+        int drawsAfterExpiry = toastDrawsTotal;
+        started = true; // restore harness flip
+        bool dispOk = Mathf.Abs(window - 3.6f) < 0.05f &&
+                      toastSuppressedTotal == supDisp0 &&
+                      drawsAtExpiry > drawsDisp0 &&
+                      drawsAfterExpiry == drawsAtExpiry;
+        Debug.Log("[ToastLocalTest] cell=c-toast-display-expiry-3.6s " +
+            (dispOk ? "PASS" : "FAIL") +
+            " harnessStartedFlip=false-restored-true" +
+            " windowSec=" + window.ToString("F3") +
+            " expiryObservedLagSec=" + expiryLag.ToString("F3") +
+            " suppressedDelta=" + (toastSuppressedTotal - supDisp0) +
+            " drawsDuringWindow=" + (drawsAtExpiry - drawsDisp0) +
+            " drawsAtSetDelta=" + (drawsAtSet - drawsDisp0) +
+            " drawsAfterExpiryDelta=" + (drawsAfterExpiry - drawsAtExpiry) +
+            " note=display-path-only-normal-play-suppresses");
+
+        bool ok = slowOk && returnOk && exactOk && b149Ok && aLitOk &&
+                  aVertOk && dOk && supPathOk && dispOk;
+        Debug.Log("[ToastLocalTest] " + (ok ? "PASS" : "FAIL") +
+            " cells=slowWalkup:" + slowOk + " cReturn:" + returnOk +
+            " bExact1.5:" + exactOk + " b1.49:" + b149Ok +
+            " aLiteralY5:" + aLitOk + " aVerticalDy5:" + aVertOk +
+            " dNormalSpeed:" + dOk + " cSuppressed:" + supPathOk +
+            " cDisplayExpiry:" + dispOk +
+            " keepsakesFound=" + keepsakesFound + "/" + keepsakes.Count +
+            " suppressedTotal=" + toastSuppressedTotal +
+            " toastDrawsTotal=" + toastDrawsTotal);
         Application.Quit(ok ? 0 : 1);
     }
     IEnumerator V5cToastCells()
