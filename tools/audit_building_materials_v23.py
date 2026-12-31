@@ -153,10 +153,12 @@ CANONICAL_EXPECT = ["plaster", "brick", "roofTile", "wood", "concrete"]
 # them exactly). source= records whether --expect came from the
 # canonical default or was given explicitly; an explicit gate
 # --expect that does not equal the canonical list gets the mismatch
-# marker on the first line (and FAIL gate / exit 2 below).
+# marker on the first line (and FAIL gate / exit 2 below). The
+# mismatch line carries no canonical-expect field (id3161): the
+# rejected explicit list is not echoed as if it were canonical.
 GATE_MODE_LINE = "MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=default"
 GATE_MODE_LINE_EXPLICIT = "MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=explicit"
-GATE_MISMATCH_MODE_LINE = "MODE gate-mismatch canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=explicit"
+GATE_MISMATCH_MODE_LINE = "MODE gate-mismatch require=1 source=explicit"
 NON_GATE_MODE_LINE = "MODE non-gate NOT-A-GATE canonical-gate=off source=explicit"
 NON_GATE_MODE_LINE_DEFAULT = "MODE non-gate NOT-A-GATE canonical-gate=off source=default"
 

@@ -16,6 +16,7 @@ import sys
 SHADER = "SnowVillage/Assets/_Snow/Resources/ArtSample/PBR.shader"
 DOCS = "docs/building-shader-v23.md"
 AUDIT = "tools/audit_building_materials_v23.py"
+FAULTS = "tools/test_building_shader_v23_faults.py"
 
 checks = []
 
@@ -31,15 +32,18 @@ def main():
     root = pathlib.Path(args.root)
     shader_path, docs_path = root / SHADER, root / DOCS
     audit_path = root / AUDIT
+    faults_path = root / FAULTS
     check("shader file exists", shader_path.is_file())
     check("docs file exists", docs_path.is_file())
     check("audit file exists", audit_path.is_file())
+    check("faults file exists", faults_path.is_file())
     if not (shader_path.is_file() and docs_path.is_file()
-            and audit_path.is_file()):
+            and audit_path.is_file() and faults_path.is_file()):
         return report()
     s = shader_path.read_text(encoding="utf-8")
     d = docs_path.read_text(encoding="utf-8")
     a = audit_path.read_text(encoding="utf-8")
+    f = faults_path.read_text(encoding="utf-8")
     flat = re.sub(r"\s+", " ", s)
 
     # --- geometric normal (id3100) ---
@@ -126,9 +130,7 @@ def main():
     gate_mode_explicit = ("MODE gate canonical-expect="
                           "plaster,brick,roofTile,wood,concrete "
                           "require=1 source=explicit")
-    gate_mismatch_mode = ("MODE gate-mismatch canonical-expect="
-                          "plaster,brick,roofTile,wood,concrete "
-                          "require=1 source=explicit")
+    gate_mismatch_mode = "MODE gate-mismatch require=1 source=explicit"
     non_gate_mode = ("MODE non-gate NOT-A-GATE canonical-gate=off "
                      "source=explicit")
     non_gate_mode_default = ("MODE non-gate NOT-A-GATE "
@@ -147,6 +149,33 @@ def main():
     check("audit source tracks explicit --expect",
           'source = "explicit" if args.expect is not None else "default"'
           in a)
+    check("audit mismatch MODE has no canonical-expect field",
+          "gate-mismatch canonical-expect" not in a)
+    # --- faults literals (id3161): five MODE lines hardcoded, ---
+    # --- paired default/explicit, stderr expectation, reversed ---
+    for name, line in (("gate default", gate_mode),
+                       ("gate explicit", gate_mode_explicit),
+                       ("gate mismatch", gate_mismatch_mode),
+                       ("non-gate explicit", non_gate_mode),
+                       ("non-gate default", non_gate_mode_default)):
+        # Literal may be split across adjacent string parts in the
+        # faults source; compare with quotes/whitespace removed.
+        squashed = re.sub(r'["\'\s+()]', "", f)
+        check(f"faults {name} MODE literal hardcoded",
+              re.sub(r"\s", "", line) in squashed)
+    check("faults canonical hardcoded not imported",
+          'CANONICAL_HARDCODED = ["plaster", "brick", "roofTile",'
+          in f and "import audit" not in f
+          and "CANONICAL_EXPECT" not in f)
+    check("faults reversed argv hardcoded literal",
+          'REVERSED_ARGV = "concrete,wood,roofTile,brick,plaster"' in f)
+    check("faults reversed two-layer assertion",
+          "REVERSED_ARGV.split" in f and "reversed(CANONICAL_HARDCODED)" in f)
+    check("faults stderr expectation hardcoded",
+          'EXPECTED_STDERR = ""' in f and "stderr == EXPECTED_STDERR" in f)
+    check("faults paired replace assertion",
+          'replace(\n            "source=explicit", "source=default")'
+          in f)
 
     # --- docs: audit lock + self-check naming (id3100) ---
     for frag in ("_VertexColor = 0", "_SmoothScale = 1",
@@ -184,6 +213,20 @@ def main():
                  "gate-mismatch", "multiset",
                  "FAIL total lines exactly 9",
                  "explicit reordered canonical",
+                 "MODE gate-mismatch require=1 source=explicit",
+                 "no canonical-expect field",
+                 "non-gate source=default",
+                 "Paired default/explicit",
+                 "per-stream counts",
+                 "stderr verbatim equal",
+                 "exit codes equal",
+                 "stderr expectation",
+                 "concrete,wood,roofTile,brick,plaster",
+                 "not imported",
+                 "two-layer assertion",
+                 "FAIL line classification",
+                 "summary line contains no FAIL",
+                 "negative scan withdrawn",
                  "Compile NOT verified"):
         check(f"docs contains: {frag[:48]}", frag in d)
     check("docs does not claim 25/25 PASS as evidence",

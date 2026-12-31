@@ -93,7 +93,8 @@ def main():
         td = tempfile.TemporaryDirectory()
         troot = pathlib.Path(td.name)
         for rel in (SHADER, DOCS, CHECKER,
-                    "tools/audit_building_materials_v23.py"):
+                    "tools/audit_building_materials_v23.py",
+                    "tools/test_building_shader_v23_faults.py"):
             dst = troot / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / rel, dst)
@@ -133,6 +134,13 @@ def main():
     # FAIL (fixtures are not the canonical materials); the fixture
     # exemption requires explicit --non-gate, is marked NOT-A-GATE
     # and must not print PASS.
+    # id3161: canonical list hardcoded here, not imported from the
+    # audit program, so a canonical-list change in audit cannot
+    # silently move the test expectation with it.
+    CANONICAL_HARDCODED = ["plaster", "brick", "roofTile",
+                           "wood", "concrete"]
+    REVERSED_ARGV = "concrete,wood,roofTile,brick,plaster"
+    EXPECTED_STDERR = ""
     audit = root / "tools/audit_building_materials_v23.py"
     fixtures = root / "tools/fixtures/building-shader-v23"
     gate_mode = ("MODE gate canonical-expect="
@@ -141,35 +149,99 @@ def main():
     gate_mode_explicit = ("MODE gate canonical-expect="
                           "plaster,brick,roofTile,wood,concrete "
                           "require=1 source=explicit")
-    gate_mismatch_mode = ("MODE gate-mismatch canonical-expect="
-                          "plaster,brick,roofTile,wood,concrete "
-                          "require=1 source=explicit")
+    gate_mismatch_mode = "MODE gate-mismatch require=1 source=explicit"
     non_gate_mode = ("MODE non-gate NOT-A-GATE canonical-gate=off "
                      "source=explicit")
+    non_gate_mode_default = ("MODE non-gate NOT-A-GATE "
+                             "canonical-gate=off source=default")
 
     def first_line(out):
         lines = out.splitlines()
         return lines[0] if lines else ""
 
-    r = subprocess.run([sys.executable, str(audit)], cwd=fixtures,
-                       capture_output=True, text=True)
-    proof = (r.returncode != 0 and "FAIL expected material missing"
+    def run_audit(argv, cwd=None):
+        # stderr expectation (id3161): hardcoded empty stderr,
+        # asserted verbatim on every audit run below.
+        r = subprocess.run([sys.executable, str(audit)] + argv,
+                           cwd=cwd, capture_output=True, text=True)
+        stderr_ok = r.stderr == EXPECTED_STDERR
+        if not stderr_ok:
+            print(f"FAIL audit stderr expectation: argv={argv} "
+                  f"stderr={r.stderr!r} (want {EXPECTED_STDERR!r})")
+        return r, stderr_ok
+
+    r, stderr_ok = run_audit([], cwd=fixtures)
+    gate_default_run = r
+    proof = (stderr_ok and r.returncode != 0
+             and "FAIL expected material missing"
              in r.stdout and "PASS" not in r.stdout
              and first_line(r.stdout) == gate_mode)
     print(f"{'PASS' if proof else 'FAIL'} audit no-args in fixture "
           f"dir: exit={r.returncode} (want non-zero, canonical gate); "
           f"MODE first line exact: {first_line(r.stdout) == gate_mode}")
     ok &= proof
-    r = subprocess.run([sys.executable, str(audit), str(fixtures / "good.mat"),
-                        "--root", str(fixtures), "--non-gate",
-                        "--expect", "good"],
-                       capture_output=True, text=True)
-    proof = (r.returncode == 0 and "NOT-A-GATE" in r.stdout
+    r, stderr_ok = run_audit([str(fixtures / "good.mat"),
+                              "--root", str(fixtures), "--non-gate",
+                              "--expect", "good"])
+    proof = (stderr_ok and r.returncode == 0
+             and "NOT-A-GATE" in r.stdout
              and "PASS" not in r.stdout
              and first_line(r.stdout) == non_gate_mode)
     print(f"{'PASS' if proof else 'FAIL'} audit fixture --non-gate: "
           f"exit={r.returncode} (want 0, NOT-A-GATE marked, no PASS); "
           f"MODE first line exact: {first_line(r.stdout) == non_gate_mode}")
+    ok &= proof
+    # Non-gate source=default real run (id3161): --non-gate with
+    # --expect omitted defaults to the canonical list, so the
+    # good fixture alone misses the five canonical stems.
+    r, stderr_ok = run_audit([str(fixtures / "good.mat"),
+                              "--root", str(fixtures), "--non-gate"])
+    non_gate_default_run = r
+    proof = (stderr_ok and r.returncode != 0
+             and "NOT-A-GATE" in r.stdout
+             and "PASS" not in r.stdout
+             and first_line(r.stdout) == non_gate_mode_default)
+    print(f"{'PASS' if proof else 'FAIL'} audit fixture --non-gate "
+          f"source=default: exit={r.returncode} (want non-zero, "
+          f"canonical stems missing); MODE first line exact: "
+          f"{first_line(r.stdout) == non_gate_mode_default}")
+    ok &= proof
+    # Paired default/explicit assertions (id3161), gate pair and
+    # non-gate pair: per-stream source= counts, stdout verbatim
+    # equal after replace on the explicit run, stderr verbatim
+    # equal with no replace, exit codes equal.
+    def paired(name, default_run, explicit_run):
+        counts_ok = (
+            default_run.stdout.count("source=default") == 1
+            and default_run.stdout.count("source=explicit") == 0
+            and explicit_run.stdout.count("source=explicit") == 1
+            and explicit_run.stdout.count("source=default") == 0
+            and default_run.stderr.count("source=") == 0
+            and explicit_run.stderr.count("source=") == 0)
+        stdout_ok = (explicit_run.stdout.replace(
+            "source=explicit", "source=default")
+            == default_run.stdout)
+        stderr_pair_ok = explicit_run.stderr == default_run.stderr
+        exit_ok = explicit_run.returncode == default_run.returncode
+        proof = counts_ok and stdout_ok and stderr_pair_ok and exit_ok
+        print(f"{'PASS' if proof else 'FAIL'} audit paired "
+              f"default/explicit ({name}): per-stream counts "
+              f"{counts_ok}, stdout replace-equal {stdout_ok}, "
+              f"stderr verbatim equal {stderr_pair_ok}, "
+              f"exit equal {exit_ok} "
+              f"({default_run.returncode} vs "
+              f"{explicit_run.returncode})")
+        return proof
+
+    r, stderr_ok = run_audit(
+        ["--expect", ",".join(CANONICAL_HARDCODED)], cwd=fixtures)
+    proof = stderr_ok and paired("gate", gate_default_run, r)
+    ok &= proof
+    r, stderr_ok = run_audit(
+        [str(fixtures / "good.mat"), "--root", str(fixtures),
+         "--non-gate",
+         "--expect", ",".join(CANONICAL_HARDCODED)])
+    proof = stderr_ok and paired("non-gate", non_gate_default_run, r)
     ok &= proof
     # Bad fixture: the 9 FAIL check names are hardcoded and asserted
     # as an exact set (any added/removed/renamed FAIL breaks this).
@@ -178,11 +250,9 @@ def main():
         "_NorthDirXZ", "_WetStrength", "_MossStrength",
         "_MacroStrength", "_NoiseTex",
     }
-    r = subprocess.run([sys.executable, str(audit),
-                        str(fixtures / "bad.mat"),
-                        "--root", str(fixtures), "--non-gate",
-                        "--expect", "bad"],
-                       capture_output=True, text=True)
+    r, stderr_ok = run_audit([str(fixtures / "bad.mat"),
+                              "--root", str(fixtures), "--non-gate",
+                              "--expect", "bad"])
     # Double assertion: (a) identity multiset of the 9 check names
     # equals the hardcoded multiset exactly (duplicates count);
     # (b) FAIL total lines exactly 9, counting every line carrying
@@ -198,7 +268,7 @@ def main():
             bad_names.append(m.group(1))
     multiset_ok = (collections.Counter(bad_names)
                    == collections.Counter(expected_bad_fails))
-    proof = (r.returncode != 0 and fail_total_lines == 9
+    proof = (stderr_ok and r.returncode != 0 and fail_total_lines == 9
              and multiset_ok
              and "PASS" not in r.stdout
              and first_line(r.stdout) == non_gate_mode)
@@ -209,15 +279,13 @@ def main():
           f"(want exactly {sorted(expected_bad_fails)})")
     ok &= proof
     # Expect missing one: caught-by check name asserted exactly.
-    r = subprocess.run([sys.executable, str(audit),
-                        str(fixtures / "good.mat"),
-                        "--root", str(fixtures), "--non-gate",
-                        "--expect", "good,plaster"],
-                       capture_output=True, text=True)
+    r, stderr_ok = run_audit([str(fixtures / "good.mat"),
+                              "--root", str(fixtures), "--non-gate",
+                              "--expect", "good,plaster"])
     missing = re.findall(
         r"NOT-A-GATE FAIL (expected material missing): (\w+)",
         r.stdout)
-    proof = (r.returncode != 0
+    proof = (stderr_ok and r.returncode != 0
              and missing == [("expected material missing", "plaster")]
              and "PASS" not in r.stdout
              and first_line(r.stdout) == non_gate_mode)
@@ -227,12 +295,10 @@ def main():
     ok &= proof
     # Explicit --expect not equal to canonical: gate mismatch,
     # exit exactly 2, mismatch MODE first line exact, no PASS.
-    r = subprocess.run([sys.executable, str(audit),
-                        str(fixtures / "good.mat"),
-                        "--root", str(fixtures),
-                        "--expect", "plaster"],
-                       capture_output=True, text=True)
-    proof = (r.returncode == 2
+    r, stderr_ok = run_audit([str(fixtures / "good.mat"),
+                              "--root", str(fixtures),
+                              "--expect", "plaster"])
+    proof = (stderr_ok and r.returncode == 2
              and first_line(r.stdout) == gate_mismatch_mode
              and "PASS" not in r.stdout)
     print(f"{'PASS' if proof else 'FAIL'} audit explicit expect "
@@ -244,20 +310,29 @@ def main():
     # Explicit reordered canonical --expect: source=explicit on the
     # MODE line and the gate passes on a synthetic five-material set
     # (good fixture copied under the five canonical stems).
+    # Two-layer assertion, layer 1 (literal): reversed argv is
+    # exactly the reversed hardcoded canonical list, same stem
+    # set, different order. Layer 2 is the real run below.
+    layer1 = (REVERSED_ARGV.split(",")
+              == list(reversed(CANONICAL_HARDCODED))
+              and set(REVERSED_ARGV.split(","))
+              == set(CANONICAL_HARDCODED)
+              and REVERSED_ARGV.split(",") != CANONICAL_HARDCODED)
+    print(f"{'PASS' if layer1 else 'FAIL'} reversed argv literal "
+          f"two-layer assertion layer 1: {REVERSED_ARGV!r} vs "
+          f"hardcoded canonical {CANONICAL_HARDCODED}")
+    ok &= layer1
     with tempfile.TemporaryDirectory() as td:
         troot = pathlib.Path(td)
-        for stem in ("plaster", "brick", "roofTile", "wood",
-                     "concrete"):
+        for stem in CANONICAL_HARDCODED:
             shutil.copyfile(fixtures / "good.mat",
                             troot / f"{stem}.mat")
         for meta in ("mask.png.meta", "noise.png.meta"):
             shutil.copyfile(fixtures / meta, troot / meta)
-        r = subprocess.run(
-            [sys.executable, str(audit), "--root", str(troot),
-             "--require",
-             "--expect", "concrete,wood,roofTile,brick,plaster"],
-            capture_output=True, text=True)
-    proof = (r.returncode == 0
+        r, stderr_ok = run_audit(
+            ["--root", str(troot), "--require",
+             "--expect", REVERSED_ARGV])
+    proof = (stderr_ok and r.returncode == 0
              and first_line(r.stdout) == gate_mode_explicit
              and "PASS gate: 5/5" in r.stdout)
     print(f"{'PASS' if proof else 'FAIL'} audit explicit reordered "

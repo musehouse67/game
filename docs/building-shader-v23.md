@@ -213,7 +213,7 @@ python3 tools/audit_building_materials_v23.py \
 ```text
 MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=default
 MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=explicit
-MODE gate-mismatch canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=explicit
+MODE gate-mismatch require=1 source=explicit
 MODE non-gate NOT-A-GATE canonical-gate=off source=explicit
 MODE non-gate NOT-A-GATE canonical-gate=off source=default
 ```
@@ -249,3 +249,50 @@ MODE non-gate NOT-A-GATE canonical-gate=off source=default
   fixture must FAIL caught-by check name `expected material missing`
   for stem `plaster`, exactly once (asserted in the seeded-fault
   test), exit non-zero, no PASS.
+
+## MODE source pairing + FAIL classification (id3161)
+
+- The mismatch MODE line is exactly
+  `MODE gate-mismatch require=1 source=explicit` — it carries
+  no canonical-expect field, so a rejected explicit `--expect`
+  list is never echoed in a form that looks canonical. Checker,
+  seeded-fault test and this doc assert the exact string.
+- All five MODE lines are hardcoded literals in the seeded-fault
+  test and each is asserted against a real audit run, including
+  non-gate source=default (`--non-gate` with `--expect` omitted):
+  first stdout line exact, exit non-zero (canonical stems
+  missing), `NOT-A-GATE` marked, no PASS.
+- Paired default/explicit assertion: the same audit invocation
+  run once with `--expect` omitted (source=default) and once
+  with the canonical list given explicitly (source=explicit)
+  must agree exactly apart from the source marker — per-stream counts
+  of `source=default`/`source=explicit` in stdout and stderr
+  separately, stdout verbatim equal after
+  `replace("source=explicit", "source=default")` on the explicit
+  run, stderr verbatim equal with no replace, and exit codes equal.
+  Asserted for both the gate pair and the non-gate pair.
+- Stderr expectation: every audit run in the seeded-fault test
+  has a hardcoded stderr expectation (`EXPECTED_STDERR = ""`,
+  i.e. empty stderr) and asserts `stderr == EXPECTED_STDERR`
+  verbatim; audit diagnostics belong on stdout only.
+- Reversed canonical argv: the explicit-reorder run passes the
+  hardcoded literal `concrete,wood,roofTile,brick,plaster`.
+  The canonical list is hardcoded in the test, not imported
+  from the audit program, and asserted in two layers
+  (two-layer assertion): layer 1, the reversed argv literal
+  equals the reversed hardcoded canonical list and its stem set
+  equals the canonical set while its order differs; layer 2,
+  the real audit run with that argv prints the
+  `source=explicit` gate MODE line and passes `PASS gate: 5/5`.
+- FAIL line classification (bad fixture, 9 lines; counting rule
+  unchanged — any line containing FAIL counts, anchoring not
+  changed): locked-value mismatch `_VertexColor`, `_SmoothScale`;
+  exact-value mismatch `_UseMask`; range mismatch
+  `_WetBandHeight`, `_WetStrength`, `_MossStrength`,
+  `_MacroStrength`; zero-vector mismatch `_NorthDirXZ`;
+  required-assignment mismatch `_NoiseTex`. The non-gate
+  summary line contains no FAIL, so the FAIL total of exactly 9
+  is the nine classified lines only. A negative scan of the
+  summary (asserting absence patterns beyond the exact total)
+  is withdrawn — negative scan withdrawn, not claimed; the
+  exact-total plus multiset double assertion is the whole claim.
