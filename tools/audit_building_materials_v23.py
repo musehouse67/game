@@ -9,7 +9,16 @@ Audits Unity .mat files that carry building-shader properties
   _MaskTex assigned when _UseMask=1, _NoiseTex assigned when
   wet/moss enabled, assigned mask/noise textures linear (non-sRGB,
   verified via the texture .meta sRGBTexture flag when resolvable
-  in-repo; unresolvable GUID is FAIL), _MacroStrength declared.
+  in-repo; unresolvable GUID is FAIL), _WetStrength/_MossStrength/
+  _MacroStrength each in [0, 1]. A missing value for any required
+  property is FAIL (no silent shader-default reliance).
+
+Capture gate is fixed to --require plus --expect with the expected
+material list (plaster,brick,roofTile,wood,concrete); every expected
+material is reconciled by name and a missing one is FAIL. Fixtures
+under tools/fixtures/ are excluded from a bare root scan (they are
+test inputs, incl. a deliberately bad one); pass them explicitly to
+audit them. Mesh COLOR is not checked from .mat: inconclusive.
 
 Mesh COLOR authoring cannot be verified from .mat alone and is NOT
 checked here. Run from repo root:
@@ -97,8 +106,12 @@ def audit(path, root):
     north = colors.get("_NorthDirXZ")
     if not north or (abs(north[0]) < 1e-8 and abs(north[1]) < 1e-8):
         fails.append(f"_NorthDirXZ={north} (want non-zero xy)")
-    if "_MacroStrength" not in floats:
-        fails.append("_MacroStrength not declared")
+    for name in ("_WetStrength", "_MossStrength", "_MacroStrength"):
+        v = floats.get(name)
+        if v is None:
+            fails.append(f"{name} missing (missing value is FAIL)")
+        elif not (0.0 <= v <= 1.0):
+            fails.append(f"{name}={v} (want [0, 1])")
     wet_moss = (floats.get("_WetStrength", 0) > 0
                 or floats.get("_MossStrength", 0) > 0)
     for name, needed in (("_MaskTex", use_mask == 1.0),
@@ -123,7 +136,12 @@ def main():
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--root", default=".")
     ap.add_argument("--require", action="store_true",
-                    help="fail if no building .mat is found")
+                    help="fail if no building .mat is found "
+                         "(capture gate: always pass this)")
+    ap.add_argument("--expect", default="",
+                    help="comma-separated expected material names; "
+                         "each must be present among audited .mat "
+                         "file stems, a missing one is FAIL")
     args = ap.parse_args()
     root = pathlib.Path(args.root).resolve()
     candidates = []
@@ -131,14 +149,21 @@ def main():
         p = pathlib.Path(p)
         candidates += sorted(p.rglob("*.mat")) if p.is_dir() else [p]
     if not args.paths:
-        candidates = sorted(root.rglob("*.mat"))
+        fixtures = root / "tools" / "fixtures"
+        candidates = [p for p in sorted(root.rglob("*.mat"))
+                      if fixtures not in p.parents]
     mats = [p for p in candidates if p.is_file() and any(
         m in p.read_text(encoding="utf-8", errors="ignore")
         for m in MARKERS)]
+    expected = [e.strip() for e in args.expect.split(",") if e.strip()]
     if not mats:
         print(f"NOTICE: no building .mat found "
               f"({len(candidates)} .mat scanned under {root}); "
               f"material audit not run on any material.")
+        if expected:
+            for e in expected:
+                print(f"FAIL expected material missing: {e}")
+            return 1
         return 1 if args.require else 0
     failed = 0
     for mat in mats:
@@ -149,8 +174,15 @@ def main():
                 print(f"FAIL {mat}: {f}")
         else:
             print(f"PASS {mat}")
-    print(f"\n{len(mats) - failed}/{len(mats)} building materials passed "
-          f"audit (mesh COLOR not checked from .mat)")
+    present = {p.stem for p in mats}
+    for e in expected:
+        if e not in present:
+            failed += 1
+            print(f"FAIL expected material missing: {e} "
+                  f"(present: {sorted(present)})")
+    print(f"\n{len(mats) - failed if failed <= len(mats) else 0}"
+          f"/{len(mats)} building materials passed "
+          f"audit (mesh COLOR not checked from .mat: inconclusive)")
     return 1 if failed else 0
 
 

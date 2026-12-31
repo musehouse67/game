@@ -2,8 +2,9 @@
 """Seeded-fault tests for check_building_shader_v23.py (id3114).
 
 Injects each fault into a temp copy of the shader/docs tree (originals
-untouched) and requires the checker to exit non-zero. Also requires the
-pristine tree to pass. Run from repo root:
+untouched) and requires the checker to exit non-zero AND to be caught
+by the expected named check. The pristine tree also runs from a temp
+copy and must pass. Run from repo root:
 
     python3 tools/test_building_shader_v23_faults.py [--root .]
 """
@@ -18,16 +19,52 @@ SHADER = "SnowVillage/Assets/_Snow/Resources/ArtSample/PBR.shader"
 DOCS = "docs/building-shader-v23.md"
 CHECKER = "tools/check_building_shader_v23.py"
 
+# name -> (anchor, replacement, expected caught-by check name)
 FAULTS = {
     "A remove normalize(geomWorldNormal)": (
         "float3 geomN = normalize(IN.geomWorldNormal);",
-        "float3 geomN = IN.geomWorldNormal;"),
+        "float3 geomN = IN.geomWorldNormal;",
+        "geomN normalized in surf"),
     "B ny from normal-mapped o.Normal.y": (
         "float ny = geomN.y;",
-        "float ny = o.Normal.y;"),
+        "float ny = o.Normal.y;",
+        "classification ny from geomN"),
     "C ny overwritten with o.Normal.y": (
         "float ny = geomN.y;",
-        "float ny = geomN.y;\n            ny = o.Normal.y;"),
+        "float ny = geomN.y;\n            ny = o.Normal.y;",
+        "ny assigned exactly once"),
+    "D ny same-source overwrite": (
+        "float ny = geomN.y;",
+        "float ny = geomN.y;\n            ny = geomN.y;",
+        "ny assigned exactly once"),
+    "E-component geomN.y overwrite": (
+        "float ny = geomN.y;",
+        "float ny = geomN.y;\n            geomN.y = geomN.y;",
+        "geomN assigned exactly once"),
+    "E-swizzle triW.xyz overwrite": (
+        "float3 triW = triWRaw / max(triWRaw.x + triWRaw.y + triWRaw.z, 1e-5);",
+        "float3 triW = triWRaw / max(triWRaw.x + triWRaw.y + triWRaw.z, 1e-5);"
+        "\n            triW.xyz = triW.xyz;",
+        "triW assigned exactly once"),
+    "E-compound ny += overwrite": (
+        "float ny = geomN.y;",
+        "float ny = geomN.y;\n            ny += 0.0;",
+        "ny assigned exactly once"),
+    "F geomN isolated overwrite": (
+        "float ny = geomN.y;",
+        "float ny = geomN.y;"
+        "\n            geomN = normalize(IN.geomWorldNormal);",
+        "geomN assigned exactly once"),
+    "G triW isolated overwrite": (
+        "float3 triW = triWRaw / max(triWRaw.x + triWRaw.y + triWRaw.z, 1e-5);",
+        "float3 triW = triWRaw / max(triWRaw.x + triWRaw.y + triWRaw.z, 1e-5);"
+        "\n            triW = triWRaw / max(triWRaw.x + triWRaw.y + triWRaw.z, 1e-5);",
+        "triW assigned exactly once"),
+    "H northFactor isolated overwrite": (
+        "dot(xz / xzLen, normalize(_NorthDirXZ.xy)));",
+        "dot(xz / xzLen, normalize(_NorthDirXZ.xy)));"
+        "\n            northFactor = northFactor;",
+        "northFactor assigned exactly once"),
 }
 
 
@@ -44,31 +81,40 @@ def main():
     root = pathlib.Path(args.root).resolve()
     shader = (root / SHADER).read_text(encoding="utf-8")
     ok = True
-    pristine = run_checker(root)
+
+    def temp_tree(shader_text):
+        td = tempfile.TemporaryDirectory()
+        troot = pathlib.Path(td.name)
+        for rel in (SHADER, DOCS, CHECKER):
+            dst = troot / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / rel, dst)
+        (troot / SHADER).write_text(shader_text, encoding="utf-8")
+        return td, troot
+
+    td, troot = temp_tree(shader)
+    with td:
+        pristine = run_checker(troot)
     print(f"{'PASS' if pristine.returncode == 0 else 'FAIL'} "
-          f"pristine checker exit={pristine.returncode} (want 0)")
+          f"pristine (temp copy) checker exit={pristine.returncode} (want 0)")
     ok &= pristine.returncode == 0
-    for name, (old, new) in FAULTS.items():
+    for name, (old, new, expected) in FAULTS.items():
         if shader.count(old) != 1:
             print(f"FAIL {name}: anchor not unique ({shader.count(old)})")
             ok = False
             continue
-        with tempfile.TemporaryDirectory() as td:
-            troot = pathlib.Path(td)
-            for rel in (SHADER, DOCS, CHECKER):
-                dst = troot / rel
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(root / rel, dst)
-            (troot / SHADER).write_text(shader.replace(old, new),
-                                        encoding="utf-8")
+        td, troot = temp_tree(shader.replace(old, new))
+        with td:
             r = run_checker(troot)
-            caught = r.returncode != 0
-            fails = [ln for ln in r.stdout.splitlines()
-                     if ln.startswith("FAIL")]
-            print(f"{'PASS' if caught else 'FAIL'} fault {name}: "
-                  f"checker exit={r.returncode} (want non-zero); "
-                  f"caught by: {'; '.join(fails) or 'none'}")
-            ok &= caught
+        fails = [ln[5:] for ln in r.stdout.splitlines()
+                 if ln.startswith("FAIL ")]
+        caught = r.returncode != 0 and expected in fails
+        print(f"{'PASS' if caught else 'FAIL'} fault {name}: "
+              f"checker exit={r.returncode} (want non-zero); "
+              f"caught-by expected '{expected}': "
+              f"{'yes' if expected in fails else 'NO'}; "
+              f"all fails: {'; '.join(fails) or 'none'}")
+        ok &= caught
     print("seeded-fault tests:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 

@@ -60,7 +60,12 @@ def main():
           len(re.findall(r"o\.Normal\s*=(?!=)", code_nc)) == 1
           and len(re.findall(r"o\.Normal\b(?!\s*=(?!=))", code_nc)) == 0)
     for var in ("geomN", "ny", "triW", "northFactor"):
-        assigns = re.findall(rf"\b{var}\b\s*(?:\+\+|--|[-+*/]?=(?!=))", code_nc)
+        # Plain, component (.y), swizzle (.xyz) and compound (+= etc.)
+        # assignments all count. Known limitation (docs): spaced
+        # component form `geomN . y =` is not matched.
+        assigns = re.findall(
+            rf"\b{var}\b(?:\.[A-Za-z]{{1,4}})?\s*"
+            rf"(?:\+\+|--|[-+*/]?=(?!=))", code_nc)
         check(f"{var} assigned exactly once", len(assigns) == 1)
 
     # --- mask branch / legacy branch ---
@@ -122,6 +127,12 @@ def main():
                  "tools/check_building_shader_v23.py",
                  "tools/test_building_shader_v23_faults.py",
                  "tools/audit_building_materials_v23.py",
+                 "_WetStrength`, `_MossStrength` and `_MacroStrength`",
+                 "in [0, 1]", "missing value is FAIL",
+                 "capture gate is fixed to `--require`",
+                 "expected material list", "missing one is FAIL",
+                 "mesh COLOR not checked: inconclusive",
+                 "geomN . y =", "known limitation",
                  "Compile NOT verified"):
         check(f"docs contains: {frag[:48]}", frag in d)
     check("docs does not claim 25/25 PASS as evidence",

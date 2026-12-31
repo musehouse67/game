@@ -126,3 +126,42 @@ python3 tools/audit_building_materials_v23.py [paths...] [--root .]
 
 - Unity compile (license), visual result, performance, material assignment
   of `_MaskTex`/`_NoiseTex`, vertex-color-A height authoring on meshes.
+
+## Checker/audit completion (id3126)
+
+- Assignment counting covers plain, component (`.y`), swizzle
+  (`.xyz`) and compound (`+=`/`-=`/`*=`/`/=`/`++`/`--`) writes to
+  `geomN`, `ny`, `triW`, `northFactor`. Known limitation: the spaced
+  component form `geomN . y =` is not matched by the regex and would
+  not be caught (known limitation); do not write it that way.
+- Seeded faults A–H (D = `ny` same-source overwrite; E-component /
+  E-swizzle / E-compound named separately; F/G/H = isolated
+  `geomN`/`triW`/`northFactor` overwrites). Pristine runs from a temp
+  copy; every fault must exit non-zero and be caught-by its expected
+  named check (asserted in the test, not just any failure).
+- Audit value ranges: `_WetStrength`, `_MossStrength` and `_MacroStrength`
+  each in [0, 1]; a missing value is FAIL for every
+  required property (no silent shader-default reliance).
+- The capture gate is fixed to `--require` plus the expected material list;
+  each expected material is reconciled by name, missing one is FAIL:
+
+```text
+python3 tools/audit_building_materials_v23.py --root . --require \
+    --expect plaster,brick,roofTile,wood,concrete
+```
+
+- Good/bad fixtures live in `tools/fixtures/building-shader-v23/`
+  (excluded from a bare root scan; pass explicitly to audit them):
+
+```text
+python3 tools/audit_building_materials_v23.py \
+    tools/fixtures/building-shader-v23/good.mat \
+    --root tools/fixtures/building-shader-v23 --require --expect good
+python3 tools/audit_building_materials_v23.py \
+    tools/fixtures/building-shader-v23/bad.mat \
+    --root tools/fixtures/building-shader-v23 --require --expect bad
+# good must PASS (exit 0); bad must FAIL (exit non-zero)
+```
+
+- mesh COLOR not checked: inconclusive (not verifiable from `.mat`),
+  unchanged. Compile NOT verified.
