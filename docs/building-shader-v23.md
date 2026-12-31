@@ -14,13 +14,17 @@ no compile pass claimed.
   and `_UseMask` (0 or 1 only, default 0).
   - `_UseMask=1`: metallic/smoothness/AO from mask only; AO written to
     `o.Occlusion`, never multiplied into albedo. No source multiplying.
-  - `_UseMask=0`: legacy path unchanged (`_RoughTex`/`_Metallic`), AO = 1.
+  - `_UseMask=0`: legacy path (`_RoughTex`/`_Metallic`), AO = 1.
+    Legacy is **visual-unchanged only, not performance-unchanged**: the
+    wet/moss block (incl. 3 triplanar noise samples) runs unconditionally,
+    so instruction/texture cost rises even at `_WetStrength =
+    _MossStrength = 0`.
 - Height `h = saturate(input.color.a) * 6.0` (vertex COLOR; mask.A is
   smoothness and is never read as height).
 - Shared noise `_NoiseTex` (1K BC4, R channel, linear/non-sRGB import),
   triplanar `uv = worldPos.yz/xz/xy / 2.0`, weights
-  `pow(abs(worldNormal),4)` normalized, `noiseMod = 0.65 + 0.35n`.
-- `northFactor = smoothstep(0, 0.707, dot(normalize(worldNormal.xz),
+  `pow(abs(geomN),4)` normalized, `noiseMod = 0.65 + 0.35n`.
+- `northFactor = smoothstep(0, 0.707, dot(normalize(geomN.xz),
   _NorthDirXZ=(0,-1)))`, `|xz| < 1e-4` → 0.5.
 - `wet = _WetStrength * (1 - smoothstep(0, _WetBandHeight, h)) * noiseMod`.
 - Wall moss `|ny| <= 0.342`:
@@ -33,6 +37,12 @@ no compile pass claimed.
   `lerp(albedo, _MossColor=linear(0.035,0.070,0.020), saturate(moss))` →
   wet `albedo *= 1 - 0.45*saturate(wet)` →
   `smoothness = saturate(base + 0.35*saturate(wet) - 0.25*saturate(moss))`.
+- Geometric normal (id3100): classification (wall/roof/transition),
+  `northFactor` and triplanar weights all use `geomN =
+  normalize(IN.geomWorldNormal)`, an interpolated vertex-normal varying
+  set in `vert` via `UnityObjectToWorldNormal(v.normal)` — never the
+  normal-mapped normal. The normal-mapped `o.Normal` feeds lighting only;
+  `WorldNormalVector` is not used.
 - New uniforms: `_WetStrength`, `_MossStrength` (both default 0 so existing
   materials are unchanged), `_WetBandHeight` (default 0.8), `_MossColor`,
   `_NorthDirXZ`, `_NoiseTex`.
@@ -47,13 +57,44 @@ no compile pass claimed.
 | wood     | 0.90 | 0.35 | 0.70 |
 | concrete | 0.80 | 0.50 | 1.00 |
 
-## Static checks (25/25 PASS, script-verified against the pushed text)
+## Legacy slot lock + material audit (id3100)
+
+Building materials must satisfy all of the following before capture;
+any mismatch is FAIL:
+
+- `_VertexColor = 0` and `_SmoothScale = 1` on building materials.
+- Legacy `baseSmoothness = saturate((1 - rough_macro) * _SmoothScale)`
+  (`rough_macro` = `_RoughTex.r` with macro modulation). The simplified
+  `1 - _RoughTex` form is void and must not be used or cited.
+- `_MacroStrength` is declared per material in the pre-capture audit
+  table (no silent reliance on the shader default).
+- `_UseMask` is exactly 0 or 1.
+- `_WetBandHeight` in [0.60, 1.20].
+- `_NorthDirXZ` non-zero.
+- `_MaskTex` assigned when `_UseMask = 1`; `_NoiseTex` assigned when
+  wet/moss is enabled; both imported linear (non-sRGB).
+- Mesh has COLOR (vertex color, A = height01) authored.
+
+## Self-check list (not evidence)
+
+The earlier "25/25 PASS" is renamed a **self-check list**; it is not
+evidence and must not be cited as such. The rerunnable checker is
+`tools/check_building_shader_v23.py`:
+
+```text
+python3 tools/check_building_shader_v23.py            # from repo root
+python3 tools/check_building_shader_v23.py --root .   # explicit root
+```
+
+It statically checks the shader formulas/branches/uniforms, the
+geometric-normal varying, and the audit/doc statements above, prints
+each check, and exits non-zero on any failure.
 
 - `_UseMask=1` with `_MaskTex` unassigned = FAIL (material-side check;
   shader default slot is `"white"`, assignment must be verified per material).
 - `_NoiseTex` unassigned = FAIL when wet/moss enabled; import must be
   linear (non-sRGB), BC4, R channel.
-- Both branches source-checked: mask branch reads R/G/A only, B unused;
+- Both branches source-checked (self-check): mask branch reads R/G/A only, B unused;
   legacy branch AO=1; no multiplying of sources.
 - Every formula matched term-by-term against id3074–3086 (see list above).
 - No sRGB conversion functions in the added code; `_MossColor` authored linear.

@@ -59,12 +59,18 @@ Shader "SnowVillage/PBR"
             float3 viewDir;
             fixed4 color; // COLOR: rgb = tint, a = height01 (h = a * 6m)
             float3 worldNormal;
+            // Interpolated geometric world normal (vertex normal, NOT
+            // normal-mapped). Classification / northFactor / triplanar
+            // weights use this only (id3100); the normal-mapped normal
+            // (o.Normal) is for lighting only.
+            float3 geomWorldNormal;
             INTERNAL_DATA
         };
         void vert(inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.color = v.color;
+            o.geomWorldNormal = UnityObjectToWorldNormal(v.normal);
         }
 
         // Value noise in world space: breaks texture tiling and the flat
@@ -128,6 +134,10 @@ Shader "SnowVillage/PBR"
             }
             else
             {
+                // Legacy (id3100): baseSmoothness =
+                // saturate((1 - rough_macro) * _SmoothScale), where
+                // rough_macro is _RoughTex.r with macro modulation.
+                // The simplified 1 - _RoughTex form is void; do not use.
                 float rough = tex2D(_RoughTex, IN.uv_MainTex).r;
                 rough = saturate(rough * (0.92 + macro * 0.16));
                 baseSmoothness = saturate((1.0 - rough) * _SmoothScale);
@@ -139,19 +149,22 @@ Shader "SnowVillage/PBR"
             // Height comes from vertex color A only; mask.A is smoothness
             // and must never be read as height.
             float h = saturate(IN.color.a) * 6.0;
-            float3 worldNormal = WorldNormalVector(IN, o.Normal);
-            float ny = worldNormal.y;
+            // Geometric normal only here (id3100): interpolated vertex
+            // normal, normalized, never normal-mapped. o.Normal above is
+            // the normal-mapped normal and feeds lighting only.
+            float3 geomN = normalize(IN.geomWorldNormal);
+            float ny = geomN.y;
 
             // Triplanar shared noise: 3 samples, uv = worldPos planes / 2m,
-            // weights pow(abs(worldNormal), 4) normalized. R channel only.
-            float3 triW = pow(abs(worldNormal), 4.0);
+            // weights pow(abs(geomN), 4) normalized. R channel only.
+            float3 triW = pow(abs(geomN), 4.0);
             triW /= max(triW.x + triW.y + triW.z, 1e-5);
             float n = tex2D(_NoiseTex, IN.worldPos.yz / 2.0).r * triW.x
                     + tex2D(_NoiseTex, IN.worldPos.xz / 2.0).r * triW.y
                     + tex2D(_NoiseTex, IN.worldPos.xy / 2.0).r * triW.z;
             float noiseMod = 0.65 + 0.35 * n;
 
-            float2 xz = worldNormal.xz;
+            float2 xz = geomN.xz;
             float xzLen = length(xz);
             float northFactor = (xzLen < 1e-4)
                 ? 0.5
