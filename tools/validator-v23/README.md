@@ -22,6 +22,9 @@ with the signed definition" — not overall pass (ledger 78/1/5).
   cutoff_inside_tie_group
 - `bins.csv` — building, material, bin_index, bin_area, excluded_count,
   excluded_area, excluded_area_ratio, excluded_area_ratio_reason
+- `manifest.json` — declared manifest `{"files":[{name,bytes,sha256}]}`
+  covering every other bundle file exactly once; mismatch = V11
+  inconclusive (v0.2.0, id3071/id3072)
 
 Missing file/section = inconclusive for that rule, never skipped.
 Empty numeric cells are legal only with the paired reason
@@ -31,13 +34,21 @@ anisotropy↔zero_density_minor/anisotropy_overflow).
 ## Run
 ```
 python3 validator.py <bundle_dir>   # JSON report, exit 0 pass / 1 inconclusive
-python3 -m unittest test_validator  # positive control + 20 negative fixtures
+python3 -m unittest test_validator  # positive control + negative fixtures (32 tests)
 ```
 Report carries canonical version, validator version, and input manifest
 (per-file bytes + SHA-256, manifest SHA-256).
 
-## Known limits (v0.1.0)
-- V7/V8/V9 validate summary fields against thresholds; they do not yet
-  recompute moss_norm/wet_norm/h_true from raw samples.
-- anisotropy_overflow implemented per id3061 reading (float64 ratio
-  non-finite); pending red/fat dog confirmation (id3062).
+## Known limits (v0.2.0)
+- V7/V8/V9 validate summary fields against thresholds (incl. id3072
+  four omitted conditions at summary level: middle/bin exclusion
+  ratios, raw-sample attachment attestation, bake-transform/H_eff/
+  base-ring attestation); they do not yet recompute
+  moss_norm/wet_norm/h_true from raw samples. Attestation fields are
+  claims, not proof — raw recompute remains the closure condition.
+- strength=0: N/A only with predeclared scoped claim (material +
+  moss|wet), per id3046.4 as summarized in id3072.
+- adjacent ratio ≤1.25 provenance: id3014 (red QA table) adopted
+  id3016, confirmed id3018, ratio defined id3031; it is NOT in the
+  v2.3 canonical id list above — pending fat monkey ruling on
+  incorporation (raised id3072).
