@@ -103,12 +103,16 @@ python3 tools/test_building_shader_v23_faults.py
 # C: ny overwritten with o.Normal.y after declaration
 ```
 
-Material audit (`.mat` files; any mismatch is FAIL; prints an explicit
-notice and exits 0 when no building `.mat` is found, `--require` makes
-that a failure):
+Material audit (`.mat` files; any mismatch is FAIL; with no arguments
+it defaults to the canonical gate — `--require` plus the five-material
+`--expect` list — so omitting flags can never PASS; the only exemption
+is explicit `--non-gate`, whose output is marked `NOT-A-GATE` and never
+prints PASS):
 
 ```text
-python3 tools/audit_building_materials_v23.py [paths...] [--root .]
+python3 tools/audit_building_materials_v23.py   # canonical gate (default)
+python3 tools/audit_building_materials_v23.py <fixture.mat> --non-gate \
+    --expect good   # fixture exemption only, NOT-A-GATE output
 ```
 
 - `_UseMask=1` with `_MaskTex` unassigned = FAIL (material-side check;
@@ -156,12 +160,47 @@ python3 tools/audit_building_materials_v23.py --root . --require \
 ```text
 python3 tools/audit_building_materials_v23.py \
     tools/fixtures/building-shader-v23/good.mat \
-    --root tools/fixtures/building-shader-v23 --require --expect good
+    --root tools/fixtures/building-shader-v23 --non-gate --expect good
 python3 tools/audit_building_materials_v23.py \
     tools/fixtures/building-shader-v23/bad.mat \
-    --root tools/fixtures/building-shader-v23 --require --expect bad
-# good must PASS (exit 0); bad must FAIL (exit non-zero)
+    --root tools/fixtures/building-shader-v23 --non-gate --expect bad
+# good: exit 0, NOT-A-GATE marked, no PASS printed; bad: FAIL, exit non-zero
 ```
 
 - mesh COLOR not checked: inconclusive (not verifiable from `.mat`),
   unchanged. Compile NOT verified.
+
+## Gate enforcement + manifest naming lock (id3130)
+
+- Canonical gate by default: `audit_building_materials_v23.py` with no
+  arguments runs `--require` plus `--expect
+  plaster,brick,roofTile,wood,concrete`. Omitting flags therefore
+  cannot PASS — all five canonical stems must be present and clean.
+  In gate mode an explicit `--expect` must equal the canonical
+  five-stem list exactly (order aside); empty, malformed, duplicated
+  or non-canonical lists print `FAIL gate: ...` and exit non-zero (2)
+  before auditing. Enforcement is in the audit program itself, not
+  docs convention.
+- Fixture exemption is explicit `--non-gate` only: every result line
+  is marked `NOT-A-GATE`, the word PASS is never printed, and the
+  output must not be cited as capture-gate evidence. Proof (in the
+  seeded-fault test): a no-argument audit run inside the fixture
+  directory FAILs under the canonical gate, and the good fixture
+  under `--non-gate` exits 0 with `NOT-A-GATE` marking and no PASS.
+- Manifest naming lock: expected materials are reconciled by `.mat`
+  file-name stem only, and the audit lists the actual stems and the
+  expected stems one by one (`STEM-ACTUAL` / `STEM-EXPECTED` lines).
+  The five building materials must be named exactly `plaster.mat`,
+  `brick.mat`, `roofTile.mat`, `wood.mat`, `concrete.mat` (stem
+  case-sensitive, no prefix/suffix/version tag); `--expect` entries
+  are bare stems (`plaster`, not `plaster.mat` and not a path) and a
+  malformed entry is FAIL. The `m_Name` inside the `.mat` is not
+  consulted. Exactly one `.mat` per stem may exist in the audited
+  set — a duplicated stem is FAIL. Renaming a material file is a
+  manifest change: update the canonical list in the same commit, or
+  the gate fails on the missing stem.
+- Seeded fault I-component-compound (`geomN.y += 0.0;`): checker must
+  exit non-zero and caught-by must equal exactly the one expected
+  check `geomN assigned exactly once` (exact match asserted, not
+  merely included). The spaced form `geomN . y =` remains a known
+  limitation, not claimed closed.

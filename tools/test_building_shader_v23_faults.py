@@ -65,6 +65,11 @@ FAULTS = {
         "dot(xz / xzLen, normalize(_NorthDirXZ.xy)));"
         "\n            northFactor = northFactor;",
         "northFactor assigned exactly once"),
+    # 4th element True: caught-by must equal exactly this one check.
+    "I-component-compound geomN.y += overwrite": (
+        "float ny = geomN.y;",
+        "float ny = geomN.y;\n            geomN.y += 0.0;",
+        "geomN assigned exactly once", True),
 }
 
 
@@ -98,7 +103,9 @@ def main():
     print(f"{'PASS' if pristine.returncode == 0 else 'FAIL'} "
           f"pristine (temp copy) checker exit={pristine.returncode} (want 0)")
     ok &= pristine.returncode == 0
-    for name, (old, new, expected) in FAULTS.items():
+    for name, fault in FAULTS.items():
+        old, new, expected = fault[:3]
+        exact = len(fault) > 3 and fault[3]
         if shader.count(old) != 1:
             print(f"FAIL {name}: anchor not unique ({shader.count(old)})")
             ok = False
@@ -109,12 +116,38 @@ def main():
         fails = [ln[5:] for ln in r.stdout.splitlines()
                  if ln.startswith("FAIL ")]
         caught = r.returncode != 0 and expected in fails
+        if exact:
+            caught = r.returncode != 0 and fails == [expected]
         print(f"{'PASS' if caught else 'FAIL'} fault {name}: "
               f"checker exit={r.returncode} (want non-zero); "
               f"caught-by expected '{expected}': "
-              f"{'yes' if expected in fails else 'NO'}; "
+              f"{'yes' if expected in fails else 'NO'}"
+              f"{' (exact match required)' if exact else ''}; "
               f"all fails: {'; '.join(fails) or 'none'}")
         ok &= caught
+    # Audit gate proofs (id3130): no-argument run inside the fixture
+    # directory defaults to the canonical five-stem gate and must
+    # FAIL (fixtures are not the canonical materials); the fixture
+    # exemption requires explicit --non-gate, is marked NOT-A-GATE
+    # and must not print PASS.
+    audit = root / "tools/audit_building_materials_v23.py"
+    fixtures = root / "tools/fixtures/building-shader-v23"
+    r = subprocess.run([sys.executable, str(audit)], cwd=fixtures,
+                       capture_output=True, text=True)
+    proof = (r.returncode != 0 and "FAIL expected material missing"
+             in r.stdout and "PASS" not in r.stdout)
+    print(f"{'PASS' if proof else 'FAIL'} audit no-args in fixture "
+          f"dir: exit={r.returncode} (want non-zero, canonical gate)")
+    ok &= proof
+    r = subprocess.run([sys.executable, str(audit), str(fixtures / "good.mat"),
+                        "--root", str(fixtures), "--non-gate",
+                        "--expect", "good"],
+                       capture_output=True, text=True)
+    proof = (r.returncode == 0 and "NOT-A-GATE" in r.stdout
+             and "PASS" not in r.stdout)
+    print(f"{'PASS' if proof else 'FAIL'} audit fixture --non-gate: "
+          f"exit={r.returncode} (want 0, NOT-A-GATE marked, no PASS)")
+    ok &= proof
     print("seeded-fault tests:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 

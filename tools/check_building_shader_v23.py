@@ -133,6 +133,15 @@ def main():
                  "expected material list", "missing one is FAIL",
                  "mesh COLOR not checked: inconclusive",
                  "geomN . y =", "known limitation",
+                 "Canonical gate by default",
+                 "Omitting flags therefore",
+                 "cannot PASS", "FAIL gate:", "--non-gate",
+                 "NOT-A-GATE", "never\nprints PASS",
+                 "Manifest naming lock", "file-name stem",
+                 "case-sensitive, no prefix", "duplicated stem is FAIL",
+                 "STEM-ACTUAL", "STEM-EXPECTED",
+                 "I-component-compound", "exact match asserted",
+                 "not claimed closed",
                  "Compile NOT verified"):
         check(f"docs contains: {frag[:48]}", frag in d)
     check("docs does not claim 25/25 PASS as evidence",

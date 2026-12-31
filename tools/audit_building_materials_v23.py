@@ -13,22 +13,36 @@ Audits Unity .mat files that carry building-shader properties
   _MacroStrength each in [0, 1]. A missing value for any required
   property is FAIL (no silent shader-default reliance).
 
-Capture gate is fixed to --require plus --expect with the expected
-material list (plaster,brick,roofTile,wood,concrete); every expected
-material is reconciled by name and a missing one is FAIL. Fixtures
+Capture gate is enforced in code (id3130), not by docs convention:
+with no arguments the audit defaults to the canonical gate --
+--require plus --expect plaster,brick,roofTile,wood,concrete -- so
+omitting flags can never produce a PASS: the five canonical stems
+must all be present and clean, anything else is FAIL. In gate mode
+--expect, if given, must equal the canonical five-stem list exactly
+(order aside); an empty, malformed, duplicated or non-canonical
+list is FAIL (exit 2) before any material is audited. The only
+exemption is an explicit --non-gate flag (e.g. for fixtures): its
+output is marked NOT-A-GATE on every result line and never prints
+PASS, so it cannot be mistaken for gate evidence. Expected
+materials are reconciled by .mat file-name stem (manifest naming
+lock, see docs): bare stems, case-sensitive, no path and no .mat
+suffix; the audit lists every actual stem and every expected stem
+one by one, and a missing or duplicated stem is FAIL. Fixtures
 under tools/fixtures/ are excluded from a bare root scan (they are
-test inputs, incl. a deliberately bad one); pass them explicitly to
-audit them. Mesh COLOR is not checked from .mat: inconclusive.
+test inputs, incl. a deliberately bad one); audit them only via
+--non-gate. Mesh COLOR is not checked from .mat: inconclusive.
 
 Mesh COLOR authoring cannot be verified from .mat alone and is NOT
 checked here. Run from repo root:
 
-    python3 tools/audit_building_materials_v23.py [paths...] [--root .]
-        [--require]
+    python3 tools/audit_building_materials_v23.py
+        # canonical gate: --require + five canonical stems (default)
+    python3 tools/audit_building_materials_v23.py         tools/fixtures/building-shader-v23/good.mat         --root tools/fixtures/building-shader-v23 --non-gate --expect good
+        # fixture exemption only; output marked NOT-A-GATE, no PASS
 
-With no paths, scans --root recursively for *.mat. If no building
-.mat is found, prints an explicit notice and exits 0 (use --require
-to make that a failure). Exits non-zero on any FAIL.
+With no paths, scans --root recursively for *.mat. Under the gate
+finding no building .mat, or any canonical stem missing, is FAIL.
+Exits non-zero on any FAIL.
 """
 import argparse
 import pathlib
@@ -131,18 +145,57 @@ def audit(path, root):
     return fails
 
 
+CANONICAL_EXPECT = ["plaster", "brick", "roofTile", "wood", "concrete"]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--root", default=".")
-    ap.add_argument("--require", action="store_true",
+    ap.add_argument("--require", action="store_true", default=True,
                     help="fail if no building .mat is found "
-                         "(capture gate: always pass this)")
-    ap.add_argument("--expect", default="",
-                    help="comma-separated expected material names; "
-                         "each must be present among audited .mat "
-                         "file stems, a missing one is FAIL")
+                         "(canonical gate default; kept for explicit "
+                         "gate invocations)")
+    ap.add_argument("--expect", default=",".join(CANONICAL_EXPECT),
+                    help="comma-separated expected material file-name "
+                         "stems (bare stem, case-sensitive, no path, "
+                         "no .mat suffix). Gate mode: must equal the "
+                         "canonical five stems exactly. Default is "
+                         "the canonical list, so omitting --expect "
+                         "cannot PASS without all five present.")
+    ap.add_argument("--non-gate", action="store_true",
+                    help="explicit non-gate exemption (fixtures/dev): "
+                         "waives canonical gate enforcement; output "
+                         "is marked NOT-A-GATE and never prints PASS. "
+                         "Never cite as capture-gate evidence.")
     args = ap.parse_args()
+    gate = not args.non_gate
+    tag = "" if gate else "NOT-A-GATE "
+    expected = [e.strip() for e in args.expect.split(",") if e.strip()]
+    if gate:
+        gate_fails = []
+        if not expected:
+            gate_fails.append("--expect empty (canonical gate list is "
+                              "plaster,brick,roofTile,wood,concrete; "
+                              "use --non-gate for fixture exemption)")
+        for e in expected:
+            if (e != pathlib.PurePath(e).name or e.endswith(".mat")
+                    or any(c.isspace() for c in e)):
+                gate_fails.append(
+                    f"--expect entry {e!r} is not a bare file-name "
+                    f"stem (manifest naming lock: stem only, "
+                    f"case-sensitive, no path, no .mat suffix)")
+        if len(set(expected)) != len(expected):
+            gate_fails.append("--expect contains duplicate stems")
+        if expected and sorted(expected) != sorted(CANONICAL_EXPECT):
+            gate_fails.append(
+                f"--expect {expected} is not the canonical gate list "
+                f"{CANONICAL_EXPECT} (fixture/custom lists require "
+                f"explicit --non-gate)")
+        if gate_fails:
+            for f in gate_fails:
+                print(f"FAIL gate: {f}")
+            return 2
     root = pathlib.Path(args.root).resolve()
     candidates = []
     for p in args.paths:
@@ -155,34 +208,54 @@ def main():
     mats = [p for p in candidates if p.is_file() and any(
         m in p.read_text(encoding="utf-8", errors="ignore")
         for m in MARKERS)]
-    expected = [e.strip() for e in args.expect.split(",") if e.strip()]
+    # Stem reconciliation, listed one by one (manifest naming lock).
+    for mat in mats:
+        print(f"{tag}STEM-ACTUAL {mat.stem}: {mat}")
     if not mats:
-        print(f"NOTICE: no building .mat found "
+        print(f"{tag}NOTICE: no building .mat found "
               f"({len(candidates)} .mat scanned under {root}); "
               f"material audit not run on any material.")
-        if expected:
-            for e in expected:
-                print(f"FAIL expected material missing: {e}")
-            return 1
-        return 1 if args.require else 0
     failed = 0
     for mat in mats:
         fails = audit(mat, root)
         if fails:
             failed += 1
             for f in fails:
-                print(f"FAIL {mat}: {f}")
+                print(f"{tag}FAIL {mat}: {f}")
+        elif gate:
+            # No PASS until the whole gate succeeds (summary below),
+            # so a failing gate run never prints a confusing PASS.
+            print(f"OK {mat}")
         else:
-            print(f"PASS {mat}")
+            print(f"{tag}OK {mat} (not gate evidence)")
     present = {p.stem for p in mats}
-    for e in expected:
-        if e not in present:
+    for stem in sorted(present):
+        dup = [str(p) for p in mats if p.stem == stem]
+        if len(dup) > 1:
             failed += 1
-            print(f"FAIL expected material missing: {e} "
-                  f"(present: {sorted(present)})")
-    print(f"\n{len(mats) - failed if failed <= len(mats) else 0}"
-          f"/{len(mats)} building materials passed "
-          f"audit (mesh COLOR not checked from .mat: inconclusive)")
+            print(f"{tag}FAIL duplicate material file-name stem: {stem} "
+                  f"({', '.join(dup)}); manifest naming lock allows "
+                  f"exactly one .mat per stem in the audited set")
+    for e in expected:
+        if e in present:
+            print(f"{tag}STEM-EXPECTED {e}: present")
+        else:
+            failed += 1
+            print(f"{tag}FAIL expected material missing: {e} "
+                  f"(stem {e} absent; actual stems: {sorted(present)})")
+    ok_count = len(mats) - min(failed, len(mats))
+    if gate and not failed:
+        print(f"\nPASS gate: {ok_count}/{len(mats)} building materials "
+              f"passed audit (mesh COLOR not checked from .mat: "
+              f"inconclusive)")
+    elif gate:
+        print(f"\nFAIL gate summary: {ok_count}/{len(mats)} building "
+              f"materials ok, {failed} failure(s) (mesh COLOR not "
+              f"checked from .mat: inconclusive)")
+    else:
+        print(f"\nNOT-A-GATE: {ok_count}/{len(mats)} building materials "
+              f"ok in non-gate scan (not gate evidence; mesh COLOR "
+              f"not checked from .mat: inconclusive)")
     return 1 if failed else 0
 
 
