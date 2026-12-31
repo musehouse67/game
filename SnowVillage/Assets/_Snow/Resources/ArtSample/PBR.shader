@@ -58,7 +58,6 @@ Shader "SnowVillage/PBR"
             float3 worldPos;
             float3 viewDir;
             fixed4 color; // COLOR: rgb = tint, a = height01 (h = a * 6m)
-            float3 worldNormal;
             // Interpolated geometric world normal (vertex normal, NOT
             // normal-mapped). Classification / northFactor / triplanar
             // weights use this only (id3100); the normal-mapped normal
@@ -157,8 +156,8 @@ Shader "SnowVillage/PBR"
 
             // Triplanar shared noise: 3 samples, uv = worldPos planes / 2m,
             // weights pow(abs(geomN), 4) normalized. R channel only.
-            float3 triW = pow(abs(geomN), 4.0);
-            triW /= max(triW.x + triW.y + triW.z, 1e-5);
+            float3 triWRaw = pow(abs(geomN), 4.0);
+            float3 triW = triWRaw / max(triWRaw.x + triWRaw.y + triWRaw.z, 1e-5);
             float n = tex2D(_NoiseTex, IN.worldPos.yz / 2.0).r * triW.x
                     + tex2D(_NoiseTex, IN.worldPos.xz / 2.0).r * triW.y
                     + tex2D(_NoiseTex, IN.worldPos.xy / 2.0).r * triW.z;

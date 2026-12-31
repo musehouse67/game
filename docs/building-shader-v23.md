@@ -88,7 +88,28 @@ python3 tools/check_building_shader_v23.py --root .   # explicit root
 
 It statically checks the shader formulas/branches/uniforms, the
 geometric-normal varying, and the audit/doc statements above, prints
-each check, and exits non-zero on any failure.
+each check, and exits non-zero on any failure. Negative checks (id3114):
+no dead `worldNormal` declaration in `Input`; `o.Normal` is write-only
+(never read); `geomN`, `ny`, `triW` and `northFactor` are each assigned
+exactly once.
+
+Seeded-fault tests (faults injected into temp copies only, originals
+untouched; each must make the checker exit non-zero):
+
+```text
+python3 tools/test_building_shader_v23_faults.py
+# A: remove normalize(geomWorldNormal)
+# B: ny taken from normal-mapped o.Normal.y
+# C: ny overwritten with o.Normal.y after declaration
+```
+
+Material audit (`.mat` files; any mismatch is FAIL; prints an explicit
+notice and exits 0 when no building `.mat` is found, `--require` makes
+that a failure):
+
+```text
+python3 tools/audit_building_materials_v23.py [paths...] [--root .]
+```
 
 - `_UseMask=1` with `_MaskTex` unassigned = FAIL (material-side check;
   shader default slot is `"white"`, assignment must be verified per material).

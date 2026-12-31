@@ -52,6 +52,16 @@ def main():
     check("northFactor xz from geomN", "float2 xz = geomN.xz;" in s)
     check("normal-mapped o.Normal still set for lighting",
           "o.Normal = normalize(" in s)
+    # --- negative checks (id3114) ---
+    code_nc = re.sub(r"//.*", "", s)
+    check("no dead Input worldNormal declaration",
+          not re.search(r"float3\s+worldNormal\s*;", code_nc))
+    check("o.Normal write-only (never read)",
+          len(re.findall(r"o\.Normal\s*=(?!=)", code_nc)) == 1
+          and len(re.findall(r"o\.Normal\b(?!\s*=(?!=))", code_nc)) == 0)
+    for var in ("geomN", "ny", "triW", "northFactor"):
+        assigns = re.findall(rf"\b{var}\b\s*(?:\+\+|--|[-+*/]?=(?!=))", code_nc)
+        check(f"{var} assigned exactly once", len(assigns) == 1)
 
     # --- mask branch / legacy branch ---
     check("_UseMask default 0", '_UseMask ("Use Mask (0 or 1)", Float) = 0' in s)
@@ -110,6 +120,8 @@ def main():
                  "visual-unchanged only, not performance-unchanged",
                  "self-check list", "not\nevidence",
                  "tools/check_building_shader_v23.py",
+                 "tools/test_building_shader_v23_faults.py",
+                 "tools/audit_building_materials_v23.py",
                  "Compile NOT verified"):
         check(f"docs contains: {frag[:48]}", frag in d)
     check("docs does not claim 25/25 PASS as evidence",
