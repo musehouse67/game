@@ -147,6 +147,12 @@ def audit(path, root):
 
 CANONICAL_EXPECT = ["plaster", "brick", "roofTile", "wood", "concrete"]
 
+# MODE line: echoed as the very first stdout line of every run, exact
+# content (checker asserts both strings verbatim; faults test asserts
+# the first line of gate and non-gate runs equals them exactly).
+GATE_MODE_LINE = "MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1"
+NON_GATE_MODE_LINE = "MODE non-gate NOT-A-GATE canonical-gate=off"
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -170,6 +176,7 @@ def main():
                          "Never cite as capture-gate evidence.")
     args = ap.parse_args()
     gate = not args.non_gate
+    print(GATE_MODE_LINE if gate else NON_GATE_MODE_LINE)
     tag = "" if gate else "NOT-A-GATE "
     expected = [e.strip() for e in args.expect.split(",") if e.strip()]
     if gate:

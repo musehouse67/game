@@ -15,6 +15,7 @@ import sys
 
 SHADER = "SnowVillage/Assets/_Snow/Resources/ArtSample/PBR.shader"
 DOCS = "docs/building-shader-v23.md"
+AUDIT = "tools/audit_building_materials_v23.py"
 
 checks = []
 
@@ -29,12 +30,16 @@ def main():
     args = ap.parse_args()
     root = pathlib.Path(args.root)
     shader_path, docs_path = root / SHADER, root / DOCS
+    audit_path = root / AUDIT
     check("shader file exists", shader_path.is_file())
     check("docs file exists", docs_path.is_file())
-    if not (shader_path.is_file() and docs_path.is_file()):
+    check("audit file exists", audit_path.is_file())
+    if not (shader_path.is_file() and docs_path.is_file()
+            and audit_path.is_file()):
         return report()
     s = shader_path.read_text(encoding="utf-8")
     d = docs_path.read_text(encoding="utf-8")
+    a = audit_path.read_text(encoding="utf-8")
     flat = re.sub(r"\s+", " ", s)
 
     # --- geometric normal (id3100) ---
@@ -114,6 +119,19 @@ def main():
                    "0.35", "0.80", "0.50", "1.00"):
         check(f"preset value {preset} in shader comments", preset in s)
 
+    # --- audit MODE first line, exact content ---
+    gate_mode = ("MODE gate canonical-expect="
+                 "plaster,brick,roofTile,wood,concrete require=1")
+    non_gate_mode = "MODE non-gate NOT-A-GATE canonical-gate=off"
+    check("audit gate MODE line exact",
+          f'GATE_MODE_LINE = "{gate_mode}"' in a)
+    check("audit non-gate MODE line exact",
+          f'NON_GATE_MODE_LINE = "{non_gate_mode}"' in a)
+    check("audit echoes MODE as first line",
+          "print(GATE_MODE_LINE if gate else NON_GATE_MODE_LINE)" in a)
+    check("docs gate MODE line exact", gate_mode in d)
+    check("docs non-gate MODE line exact", non_gate_mode in d)
+
     # --- docs: audit lock + self-check naming (id3100) ---
     for frag in ("_VertexColor = 0", "_SmoothScale = 1",
                  "saturate((1 - rough_macro) * _SmoothScale)",
@@ -142,6 +160,10 @@ def main():
                  "STEM-ACTUAL", "STEM-EXPECTED",
                  "I-component-compound", "exact match asserted",
                  "not claimed closed",
+                 "bad fixture 9 FAIL check-name set",
+                 "hardcoded exact-set equality",
+                 "expected material missing",
+                 "MODE line is the first line",
                  "Compile NOT verified"):
         check(f"docs contains: {frag[:48]}", frag in d)
     check("docs does not claim 25/25 PASS as evidence",

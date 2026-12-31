@@ -204,3 +204,30 @@ python3 tools/audit_building_materials_v23.py \
   check `geomN assigned exactly once` (exact match asserted, not
   merely included). The spaced form `geomN . y =` remains a known
   limitation, not claimed closed.
+
+## MODE first line + bad-fixture FAIL set (delta)
+
+- The audit MODE line is the first line of every audit run, exact
+  content, no other text before it:
+
+```text
+MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1
+MODE non-gate NOT-A-GATE canonical-gate=off
+```
+
+  Gate runs print the first, `--non-gate` runs the second. The
+  checker asserts both exact strings in the audit source and in this
+  doc; the seeded-fault test asserts the first stdout line of gate
+  and non-gate audit runs equals them exactly.
+- The bad fixture 9 FAIL check-name set: auditing
+  `tools/fixtures/building-shader-v23/bad.mat` must produce exactly
+  9 FAIL lines whose check names are exactly `_VertexColor`,
+  `_SmoothScale`, `_UseMask`, `_WetBandHeight`, `_NorthDirXZ`,
+  `_WetStrength`, `_MossStrength`, `_MacroStrength`, `_NoiseTex`.
+  The set is hardcoded in `tools/test_building_shader_v23_faults.py`
+  and asserted by hardcoded exact-set equality — any added, removed
+  or renamed FAIL breaks the test.
+- Expect missing one: `--expect good,plaster` against the good
+  fixture must FAIL caught-by check name `expected material missing`
+  for stem `plaster`, exactly once (asserted in the seeded-fault
+  test), exit non-zero, no PASS.

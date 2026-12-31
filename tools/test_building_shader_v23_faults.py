@@ -9,6 +9,7 @@ copy and must pass. Run from repo root:
     python3 tools/test_building_shader_v23_faults.py [--root .]
 """
 import argparse
+import re
 import pathlib
 import shutil
 import subprocess
@@ -90,7 +91,8 @@ def main():
     def temp_tree(shader_text):
         td = tempfile.TemporaryDirectory()
         troot = pathlib.Path(td.name)
-        for rel in (SHADER, DOCS, CHECKER):
+        for rel in (SHADER, DOCS, CHECKER,
+                    "tools/audit_building_materials_v23.py"):
             dst = troot / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / rel, dst)
@@ -132,21 +134,78 @@ def main():
     # and must not print PASS.
     audit = root / "tools/audit_building_materials_v23.py"
     fixtures = root / "tools/fixtures/building-shader-v23"
+    gate_mode = ("MODE gate canonical-expect="
+                 "plaster,brick,roofTile,wood,concrete require=1")
+    non_gate_mode = "MODE non-gate NOT-A-GATE canonical-gate=off"
+
+    def first_line(out):
+        lines = out.splitlines()
+        return lines[0] if lines else ""
+
     r = subprocess.run([sys.executable, str(audit)], cwd=fixtures,
                        capture_output=True, text=True)
     proof = (r.returncode != 0 and "FAIL expected material missing"
-             in r.stdout and "PASS" not in r.stdout)
+             in r.stdout and "PASS" not in r.stdout
+             and first_line(r.stdout) == gate_mode)
     print(f"{'PASS' if proof else 'FAIL'} audit no-args in fixture "
-          f"dir: exit={r.returncode} (want non-zero, canonical gate)")
+          f"dir: exit={r.returncode} (want non-zero, canonical gate); "
+          f"MODE first line exact: {first_line(r.stdout) == gate_mode}")
     ok &= proof
     r = subprocess.run([sys.executable, str(audit), str(fixtures / "good.mat"),
                         "--root", str(fixtures), "--non-gate",
                         "--expect", "good"],
                        capture_output=True, text=True)
     proof = (r.returncode == 0 and "NOT-A-GATE" in r.stdout
-             and "PASS" not in r.stdout)
+             and "PASS" not in r.stdout
+             and first_line(r.stdout) == non_gate_mode)
     print(f"{'PASS' if proof else 'FAIL'} audit fixture --non-gate: "
-          f"exit={r.returncode} (want 0, NOT-A-GATE marked, no PASS)")
+          f"exit={r.returncode} (want 0, NOT-A-GATE marked, no PASS); "
+          f"MODE first line exact: {first_line(r.stdout) == non_gate_mode}")
+    ok &= proof
+    # Bad fixture: the 9 FAIL check names are hardcoded and asserted
+    # as an exact set (any added/removed/renamed FAIL breaks this).
+    expected_bad_fails = {
+        "_VertexColor", "_SmoothScale", "_UseMask", "_WetBandHeight",
+        "_NorthDirXZ", "_WetStrength", "_MossStrength",
+        "_MacroStrength", "_NoiseTex",
+    }
+    r = subprocess.run([sys.executable, str(audit),
+                        str(fixtures / "bad.mat"),
+                        "--root", str(fixtures), "--non-gate",
+                        "--expect", "bad"],
+                       capture_output=True, text=True)
+    bad_names = set()
+    bad_lines = 0
+    for ln in r.stdout.splitlines():
+        m = re.match(r"NOT-A-GATE FAIL .*?: (_\w+)(?:=| )", ln)
+        if m:
+            bad_names.add(m.group(1))
+            bad_lines += 1
+    proof = (r.returncode != 0 and bad_lines == 9
+             and bad_names == expected_bad_fails
+             and "PASS" not in r.stdout
+             and first_line(r.stdout) == non_gate_mode)
+    print(f"{'PASS' if proof else 'FAIL'} audit bad fixture 9 FAIL "
+          f"check-name set exact: exit={r.returncode} "
+          f"fail-lines={bad_lines} names={sorted(bad_names)} "
+          f"(want exactly {sorted(expected_bad_fails)})")
+    ok &= proof
+    # Expect missing one: caught-by check name asserted exactly.
+    r = subprocess.run([sys.executable, str(audit),
+                        str(fixtures / "good.mat"),
+                        "--root", str(fixtures), "--non-gate",
+                        "--expect", "good,plaster"],
+                       capture_output=True, text=True)
+    missing = re.findall(
+        r"NOT-A-GATE FAIL (expected material missing): (\w+)",
+        r.stdout)
+    proof = (r.returncode != 0
+             and missing == [("expected material missing", "plaster")]
+             and "PASS" not in r.stdout
+             and first_line(r.stdout) == non_gate_mode)
+    print(f"{'PASS' if proof else 'FAIL'} audit expect missing one: "
+          f"exit={r.returncode} caught-by={missing} "
+          f"(want exactly [('expected material missing', 'plaster')])")
     ok &= proof
     print("seeded-fault tests:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
