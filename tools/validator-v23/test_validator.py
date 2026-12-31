@@ -184,8 +184,24 @@ class ValidatorFixtures(unittest.TestCase):
     # V5 post-hoc N/A
     def test_strength_zero_not_predeclared(self):
         def m(ev, texel, tie, bins):
-            ev["na_claims"][0]["predeclared"] = False
+            ev["north_south"][0]["moss_strength"] = 0
+            ev["na_claims"] = [{"kind": "strength_zero", "predeclared": False,
+                                "material": "plaster", "parameter": "moss"}]
         self.assert_rule(self.run_bundle(m), "V5")
+
+    def test_strength_zero_undeclared_no_claim(self):
+        def m(ev, texel, tie, bins):
+            ev["monotonic"][0]["wet_strength"] = 0
+        self.assert_rule(self.run_bundle(m), "V5")
+
+    def test_strength_zero_predeclared_na_passes(self):
+        def m(ev, texel, tie, bins):
+            ev["north_south"][0]["moss_strength"] = 0
+            ev["north_south"][0]["moss_norm_ratio"] = None
+            ev["na_claims"] = [{"kind": "strength_zero", "predeclared": True,
+                                "material": "plaster", "parameter": "moss"}]
+        r = self.run_bundle(m)
+        self.assertEqual(r["verdict"], "pass", r)
 
     # V6 determinism / jacobian audit
     def test_tie_break_rank_wrong(self):
@@ -249,6 +265,40 @@ class ValidatorFixtures(unittest.TestCase):
             texel[0]["anisotropy"] = ""
             texel[0]["anisotropy_reason"] = "anisotropy_overflow"
         self.assert_rule(self.run_bundle(m), "V2")
+
+    # id3071/id3072 additions
+    def test_manifest_hash_mismatch(self):
+        self.assert_rule(self.run_bundle(corrupt_manifest=True), "V11")
+
+    def test_middle_excluded_ratio_missing(self):
+        def m(ev, texel, tie, bins):
+            del ev["north_south"][0]["middle_excluded_ratio"]
+        self.assert_rule(self.run_bundle(m), "V7")
+
+    def test_north_bin_exclusion_over_10pct(self):
+        def m(ev, texel, tie, bins):
+            ev["north_south"][0]["bin_excluded_area_ratios"][0] = 0.2
+        self.assert_rule(self.run_bundle(m), "V7")
+
+    def test_monotonic_raw_samples_missing(self):
+        def m(ev, texel, tie, bins):
+            ev["monotonic"][0]["raw_samples_attached"] = False
+        self.assert_rule(self.run_bundle(m), "V8")
+
+    def test_monotonic_bin_exclusion_over_10pct(self):
+        def m(ev, texel, tie, bins):
+            ev["monotonic"][0]["bins"][0]["excluded_area_ratio"] = 0.2
+        self.assert_rule(self.run_bundle(m), "V8")
+
+    def test_h_transform_mismatch_no_rebake(self):
+        def m(ev, texel, tie, bins):
+            ev["h_audit"][0]["current_transform_matches_bake"] = False
+        self.assert_rule(self.run_bundle(m), "V9")
+
+    def test_h_eff_mismatch(self):
+        def m(ev, texel, tie, bins):
+            ev["h_audit"][0]["h_eff"] = 0.9
+        self.assert_rule(self.run_bundle(m), "V9")
 
     def test_zero_minor_empty_anisotropy_legal(self):
         # secondary face: minor=0 + legal reason must not raise V2/V4
