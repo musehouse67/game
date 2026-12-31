@@ -211,14 +211,27 @@ python3 tools/audit_building_materials_v23.py \
   content, no other text before it:
 
 ```text
-MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1
-MODE non-gate NOT-A-GATE canonical-gate=off
+MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=default
+MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=explicit
+MODE gate-mismatch canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=explicit
+MODE non-gate NOT-A-GATE canonical-gate=off source=explicit
+MODE non-gate NOT-A-GATE canonical-gate=off source=default
 ```
 
-  Gate runs print the first, `--non-gate` runs the second. The
-  checker asserts both exact strings in the audit source and in this
-  doc; the seeded-fault test asserts the first stdout line of gate
-  and non-gate audit runs equals them exactly.
+  `source=default` means `--expect` was omitted and the canonical
+  list came from the program default; `source=explicit` means
+  `--expect` was given on the command line. An explicit gate
+  `--expect` that does not equal the canonical five-stem list
+  (empty, malformed, duplicated or non-canonical) prints the
+  `gate-mismatch` MODE line as the first line, then `FAIL gate:`
+  lines, and exits exactly 2, with no PASS. An explicit reordered canonical
+  list (same five stems, any order) prints the gate line
+  with `source=explicit` and passes when all five materials are
+  present and clean (asserted in the seeded-fault test on a
+  synthetic five-material set). The checker asserts all five exact
+  strings in the audit source and in this doc; the seeded-fault
+  test asserts the first stdout line of default, explicit,
+  mismatch and non-gate audit runs equals them exactly.
 - The bad fixture 9 FAIL check-name set: auditing
   `tools/fixtures/building-shader-v23/bad.mat` must produce exactly
   9 FAIL lines whose check names are exactly `_VertexColor`,
@@ -226,7 +239,12 @@ MODE non-gate NOT-A-GATE canonical-gate=off
   `_WetStrength`, `_MossStrength`, `_MacroStrength`, `_NoiseTex`.
   The set is hardcoded in `tools/test_building_shader_v23_faults.py`
   and asserted by hardcoded exact-set equality — any added, removed
-  or renamed FAIL breaks the test.
+  or renamed FAIL breaks the test. Double assertion: the identity
+  multiset of the 9 check names must equal the hardcoded multiset
+  exactly (duplicates count, Counter equality), and the FAIL total lines exactly 9
+  counting every line carrying FAIL, including any
+  line that does not match the check-name regex, so a malformed
+  extra FAIL line cannot hide from the multiset assertion.
 - Expect missing one: `--expect good,plaster` against the good
   fixture must FAIL caught-by check name `expected material missing`
   for stem `plaster`, exactly once (asserted in the seeded-fault

@@ -9,6 +9,7 @@ copy and must pass. Run from repo root:
     python3 tools/test_building_shader_v23_faults.py [--root .]
 """
 import argparse
+import collections
 import re
 import pathlib
 import shutil
@@ -135,8 +136,16 @@ def main():
     audit = root / "tools/audit_building_materials_v23.py"
     fixtures = root / "tools/fixtures/building-shader-v23"
     gate_mode = ("MODE gate canonical-expect="
-                 "plaster,brick,roofTile,wood,concrete require=1")
-    non_gate_mode = "MODE non-gate NOT-A-GATE canonical-gate=off"
+                 "plaster,brick,roofTile,wood,concrete require=1 "
+                 "source=default")
+    gate_mode_explicit = ("MODE gate canonical-expect="
+                          "plaster,brick,roofTile,wood,concrete "
+                          "require=1 source=explicit")
+    gate_mismatch_mode = ("MODE gate-mismatch canonical-expect="
+                          "plaster,brick,roofTile,wood,concrete "
+                          "require=1 source=explicit")
+    non_gate_mode = ("MODE non-gate NOT-A-GATE canonical-gate=off "
+                     "source=explicit")
 
     def first_line(out):
         lines = out.splitlines()
@@ -174,20 +183,29 @@ def main():
                         "--root", str(fixtures), "--non-gate",
                         "--expect", "bad"],
                        capture_output=True, text=True)
-    bad_names = set()
-    bad_lines = 0
+    # Double assertion: (a) identity multiset of the 9 check names
+    # equals the hardcoded multiset exactly (duplicates count);
+    # (b) FAIL total lines exactly 9, counting every line carrying
+    # FAIL -- including any that do not match the check-name regex,
+    # so a malformed extra FAIL line cannot hide from (a).
+    bad_names = []
+    fail_total_lines = 0
     for ln in r.stdout.splitlines():
+        if "FAIL" in ln:
+            fail_total_lines += 1
         m = re.match(r"NOT-A-GATE FAIL .*?: (_\w+)(?:=| )", ln)
         if m:
-            bad_names.add(m.group(1))
-            bad_lines += 1
-    proof = (r.returncode != 0 and bad_lines == 9
-             and bad_names == expected_bad_fails
+            bad_names.append(m.group(1))
+    multiset_ok = (collections.Counter(bad_names)
+                   == collections.Counter(expected_bad_fails))
+    proof = (r.returncode != 0 and fail_total_lines == 9
+             and multiset_ok
              and "PASS" not in r.stdout
              and first_line(r.stdout) == non_gate_mode)
     print(f"{'PASS' if proof else 'FAIL'} audit bad fixture 9 FAIL "
-          f"check-name set exact: exit={r.returncode} "
-          f"fail-lines={bad_lines} names={sorted(bad_names)} "
+          f"multiset exact + FAIL total lines exactly 9: "
+          f"exit={r.returncode} fail-total-lines={fail_total_lines} "
+          f"multiset-ok={multiset_ok} names={sorted(bad_names)} "
           f"(want exactly {sorted(expected_bad_fails)})")
     ok &= proof
     # Expect missing one: caught-by check name asserted exactly.
@@ -206,6 +224,47 @@ def main():
     print(f"{'PASS' if proof else 'FAIL'} audit expect missing one: "
           f"exit={r.returncode} caught-by={missing} "
           f"(want exactly [('expected material missing', 'plaster')])")
+    ok &= proof
+    # Explicit --expect not equal to canonical: gate mismatch,
+    # exit exactly 2, mismatch MODE first line exact, no PASS.
+    r = subprocess.run([sys.executable, str(audit),
+                        str(fixtures / "good.mat"),
+                        "--root", str(fixtures),
+                        "--expect", "plaster"],
+                       capture_output=True, text=True)
+    proof = (r.returncode == 2
+             and first_line(r.stdout) == gate_mismatch_mode
+             and "PASS" not in r.stdout)
+    print(f"{'PASS' if proof else 'FAIL'} audit explicit expect "
+          f"mismatch: exit={r.returncode} (want exactly 2); "
+          f"MODE first line exact: "
+          f"{first_line(r.stdout) == gate_mismatch_mode}; "
+          f"no PASS: {'PASS' not in r.stdout}")
+    ok &= proof
+    # Explicit reordered canonical --expect: source=explicit on the
+    # MODE line and the gate passes on a synthetic five-material set
+    # (good fixture copied under the five canonical stems).
+    with tempfile.TemporaryDirectory() as td:
+        troot = pathlib.Path(td)
+        for stem in ("plaster", "brick", "roofTile", "wood",
+                     "concrete"):
+            shutil.copyfile(fixtures / "good.mat",
+                            troot / f"{stem}.mat")
+        for meta in ("mask.png.meta", "noise.png.meta"):
+            shutil.copyfile(fixtures / meta, troot / meta)
+        r = subprocess.run(
+            [sys.executable, str(audit), "--root", str(troot),
+             "--require",
+             "--expect", "concrete,wood,roofTile,brick,plaster"],
+            capture_output=True, text=True)
+    proof = (r.returncode == 0
+             and first_line(r.stdout) == gate_mode_explicit
+             and "PASS gate: 5/5" in r.stdout)
+    print(f"{'PASS' if proof else 'FAIL'} audit explicit reordered "
+          f"canonical expect: exit={r.returncode} (want 0); "
+          f"MODE first line exact (source=explicit): "
+          f"{first_line(r.stdout) == gate_mode_explicit}; "
+          f"PASS gate 5/5: {'PASS gate: 5/5' in r.stdout}")
     ok &= proof
     print("seeded-fault tests:", "PASS" if ok else "FAIL")
     return 0 if ok else 1

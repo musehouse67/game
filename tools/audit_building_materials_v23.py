@@ -148,10 +148,17 @@ def audit(path, root):
 CANONICAL_EXPECT = ["plaster", "brick", "roofTile", "wood", "concrete"]
 
 # MODE line: echoed as the very first stdout line of every run, exact
-# content (checker asserts both strings verbatim; faults test asserts
-# the first line of gate and non-gate runs equals them exactly).
-GATE_MODE_LINE = "MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1"
-NON_GATE_MODE_LINE = "MODE non-gate NOT-A-GATE canonical-gate=off"
+# content (checker asserts every string verbatim; faults test asserts
+# the first line of default/explicit/mismatch/non-gate runs equals
+# them exactly). source= records whether --expect came from the
+# canonical default or was given explicitly; an explicit gate
+# --expect that does not equal the canonical list gets the mismatch
+# marker on the first line (and FAIL gate / exit 2 below).
+GATE_MODE_LINE = "MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=default"
+GATE_MODE_LINE_EXPLICIT = "MODE gate canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=explicit"
+GATE_MISMATCH_MODE_LINE = "MODE gate-mismatch canonical-expect=plaster,brick,roofTile,wood,concrete require=1 source=explicit"
+NON_GATE_MODE_LINE = "MODE non-gate NOT-A-GATE canonical-gate=off source=explicit"
+NON_GATE_MODE_LINE_DEFAULT = "MODE non-gate NOT-A-GATE canonical-gate=off source=default"
 
 
 def main():
@@ -162,7 +169,7 @@ def main():
                     help="fail if no building .mat is found "
                          "(canonical gate default; kept for explicit "
                          "gate invocations)")
-    ap.add_argument("--expect", default=",".join(CANONICAL_EXPECT),
+    ap.add_argument("--expect", default=None,
                     help="comma-separated expected material file-name "
                          "stems (bare stem, case-sensitive, no path, "
                          "no .mat suffix). Gate mode: must equal the "
@@ -176,9 +183,10 @@ def main():
                          "Never cite as capture-gate evidence.")
     args = ap.parse_args()
     gate = not args.non_gate
-    print(GATE_MODE_LINE if gate else NON_GATE_MODE_LINE)
+    source = "explicit" if args.expect is not None else "default"
+    expect_arg = args.expect if args.expect is not None else ",".join(CANONICAL_EXPECT)
+    expected = [e.strip() for e in expect_arg.split(",") if e.strip()]
     tag = "" if gate else "NOT-A-GATE "
-    expected = [e.strip() for e in args.expect.split(",") if e.strip()]
     if gate:
         gate_fails = []
         if not expected:
@@ -199,10 +207,16 @@ def main():
                 f"--expect {expected} is not the canonical gate list "
                 f"{CANONICAL_EXPECT} (fixture/custom lists require "
                 f"explicit --non-gate)")
+        print(GATE_MISMATCH_MODE_LINE if gate_fails else
+              (GATE_MODE_LINE_EXPLICIT if source == "explicit"
+               else GATE_MODE_LINE))
         if gate_fails:
             for f in gate_fails:
                 print(f"FAIL gate: {f}")
             return 2
+    else:
+        print(NON_GATE_MODE_LINE if source == "explicit"
+              else NON_GATE_MODE_LINE_DEFAULT)
     root = pathlib.Path(args.root).resolve()
     candidates = []
     for p in args.paths:

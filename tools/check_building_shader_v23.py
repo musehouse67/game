@@ -119,18 +119,34 @@ def main():
                    "0.35", "0.80", "0.50", "1.00"):
         check(f"preset value {preset} in shader comments", preset in s)
 
-    # --- audit MODE first line, exact content ---
+    # --- audit MODE first line, exact content (incl. source=) ---
     gate_mode = ("MODE gate canonical-expect="
-                 "plaster,brick,roofTile,wood,concrete require=1")
-    non_gate_mode = "MODE non-gate NOT-A-GATE canonical-gate=off"
-    check("audit gate MODE line exact",
-          f'GATE_MODE_LINE = "{gate_mode}"' in a)
-    check("audit non-gate MODE line exact",
-          f'NON_GATE_MODE_LINE = "{non_gate_mode}"' in a)
+                 "plaster,brick,roofTile,wood,concrete require=1 "
+                 "source=default")
+    gate_mode_explicit = ("MODE gate canonical-expect="
+                          "plaster,brick,roofTile,wood,concrete "
+                          "require=1 source=explicit")
+    gate_mismatch_mode = ("MODE gate-mismatch canonical-expect="
+                          "plaster,brick,roofTile,wood,concrete "
+                          "require=1 source=explicit")
+    non_gate_mode = ("MODE non-gate NOT-A-GATE canonical-gate=off "
+                     "source=explicit")
+    non_gate_mode_default = ("MODE non-gate NOT-A-GATE "
+                             "canonical-gate=off source=default")
+    for const, line in (("GATE_MODE_LINE", gate_mode),
+                        ("GATE_MODE_LINE_EXPLICIT", gate_mode_explicit),
+                        ("GATE_MISMATCH_MODE_LINE", gate_mismatch_mode),
+                        ("NON_GATE_MODE_LINE", non_gate_mode),
+                        ("NON_GATE_MODE_LINE_DEFAULT",
+                         non_gate_mode_default)):
+        check(f"audit {const} exact", f'{const} = "{line}"' in a)
+        check(f"docs {const} exact", line in d)
     check("audit echoes MODE as first line",
-          "print(GATE_MODE_LINE if gate else NON_GATE_MODE_LINE)" in a)
-    check("docs gate MODE line exact", gate_mode in d)
-    check("docs non-gate MODE line exact", non_gate_mode in d)
+          "print(GATE_MISMATCH_MODE_LINE if gate_fails else" in a
+          and "print(NON_GATE_MODE_LINE if source ==" in a)
+    check("audit source tracks explicit --expect",
+          'source = "explicit" if args.expect is not None else "default"'
+          in a)
 
     # --- docs: audit lock + self-check naming (id3100) ---
     for frag in ("_VertexColor = 0", "_SmoothScale = 1",
@@ -164,6 +180,10 @@ def main():
                  "hardcoded exact-set equality",
                  "expected material missing",
                  "MODE line is the first line",
+                 "source=default", "source=explicit",
+                 "gate-mismatch", "multiset",
+                 "FAIL total lines exactly 9",
+                 "explicit reordered canonical",
                  "Compile NOT verified"):
         check(f"docs contains: {frag[:48]}", frag in d)
     check("docs does not claim 25/25 PASS as evidence",
