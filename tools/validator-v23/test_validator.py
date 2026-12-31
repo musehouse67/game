@@ -49,19 +49,25 @@ def good_bundle():
     }
     texel = [
         {"building": "house1", "face_id": "f1", "triangle_index": 0,
-         "class": "primary", "secondary_reason": "", "world_area": 9.0,
+         "class": "primary", "material_id": "plaster",
+         "target_density_px_m": 512, "secondary_reason": "",
+         "world_area": 9.0,
          "uv_area_raw": 0.5, "uv_area_tiled": 0.5, "tiling_x": 1, "tiling_y": 1,
          "density_major_px_per_m": 512, "density_minor_px_per_m": 512,
          "anisotropy": 1.0, "anisotropy_reason": "",
-         "adjacent_density_ratio": 1.0, "adjacent_same_class": "true",
-         "adjacent_boundary_predeclared": ""},
+         "adjacent_face_id": "f2", "adjacent_triangle_index": 0,
+         "adjacent_density_ratio": 2.0, "adjacent_same_class": "false",
+         "adjacent_boundary_predeclared": "true", "adjacent_reason": ""},
         {"building": "house1", "face_id": "f2", "triangle_index": 0,
-         "class": "secondary", "secondary_reason": "soffit", "world_area": 1.0,
+         "class": "secondary", "material_id": "plaster",
+         "target_density_px_m": 256, "secondary_reason": "soffit",
+         "world_area": 1.0,
          "uv_area_raw": 0.1, "uv_area_tiled": 0.1, "tiling_x": 1, "tiling_y": 1,
-         "density_major_px_per_m": 512, "density_minor_px_per_m": 512,
+         "density_major_px_per_m": 256, "density_minor_px_per_m": 256,
          "anisotropy": 1.0, "anisotropy_reason": "",
-         "adjacent_density_ratio": "", "adjacent_same_class": "",
-         "adjacent_boundary_predeclared": ""},
+         "adjacent_face_id": "f1", "adjacent_triangle_index": 0,
+         "adjacent_density_ratio": 2.0, "adjacent_same_class": "false",
+         "adjacent_boundary_predeclared": "true", "adjacent_reason": ""},
     ]
     tie = [
         {"rank": 1, "face_id": "f2", "area": 1.0, "tie_group_id": 1,
@@ -86,9 +92,13 @@ def write_bundle(dirpath, ev, texel, tie, bins, extra_texel_col=None,
                  corrupt_manifest=False):
     with open(os.path.join(dirpath, "evidence.json"), "w") as f:
         json.dump(ev, f)
+    _ev0, _tex0, _tie0, _bin0 = good_bundle()
+    default_cols = {"texel.csv": list(_tex0[0].keys()),
+                    "tie_break.csv": list(_tie0[0].keys()),
+                    "bins.csv": list(_bin0[0].keys())}
     for name, rows in (("texel.csv", texel), ("tie_break.csv", tie),
                        ("bins.csv", bins)):
-        cols = list(rows[0].keys())
+        cols = list(rows[0].keys()) if rows else default_cols[name]
         if name == "texel.csv" and extra_texel_col:
             cols.append(extra_texel_col)
             rows = [dict(r, **{extra_texel_col: 1}) for r in rows]
@@ -306,8 +316,127 @@ class ValidatorFixtures(unittest.TestCase):
             texel[1]["density_minor_px_per_m"] = 0
             texel[1]["anisotropy"] = ""
             texel[1]["anisotropy_reason"] = "zero_density_minor"
+            for row in texel:
+                row["adjacent_density_ratio"] = ""
+                row["adjacent_reason"] = "degenerate_density_minor"
         r = self.run_bundle(m)
         self.assertEqual(r["verdict"], "pass", r)
+
+
+    # id3090 red Onkey probes 1-4
+    def test_empty_texel_csv_inconclusive(self):
+        def m(ev, texel, tie, bins):
+            texel.clear()
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_empty_tie_break_csv_inconclusive(self):
+        def m(ev, texel, tie, bins):
+            tie.clear()
+        self.assert_rule(self.run_bundle(m), "V6")
+
+    def test_empty_bins_csv_inconclusive(self):
+        def m(ev, texel, tie, bins):
+            bins.clear()
+        self.assert_rule(self.run_bundle(m), "V3")
+
+    def test_adjacent_empty_without_reason(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["adjacent_face_id"] = ""
+            texel[0]["adjacent_triangle_index"] = ""
+            texel[0]["adjacent_density_ratio"] = ""
+            texel[0]["adjacent_same_class"] = ""
+            texel[0]["adjacent_boundary_predeclared"] = ""
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_adjacent_same_class_garbage(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["adjacent_same_class"] = "maybe"
+            texel[0]["adjacent_density_ratio"] = 9
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_adjacent_ratio_below_one(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["adjacent_density_ratio"] = 0.5
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_adjacent_ratio_not_recomputed_value(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["adjacent_density_ratio"] = 1.0  # true value 2.0
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_adjacent_target_missing(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["adjacent_face_id"] = "nope"
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_adjacent_same_class_lies(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["adjacent_same_class"] = "true"  # primary vs secondary
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_density_band_primary_low(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["density_major_px_per_m"] = 10
+            texel[0]["density_minor_px_per_m"] = 10
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_density_band_secondary_high(self):
+        def m(ev, texel, tie, bins):
+            texel[1]["density_major_px_per_m"] = 5000
+            texel[1]["density_minor_px_per_m"] = 5000
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_material_id_empty(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["material_id"] = ""
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_target_density_wrong(self):
+        def m(ev, texel, tie, bins):
+            texel[0]["target_density_px_m"] = 256
+        self.assert_rule(self.run_bundle(m), "V10")
+
+    def test_tie_group_id_wrong(self):
+        def m(ev, texel, tie, bins):
+            tie[0]["tie_group_id"] = 99
+        self.assert_rule(self.run_bundle(m), "V6")
+
+    def test_cutoff_garbage(self):
+        def m(ev, texel, tie, bins):
+            tie[0]["cutoff_inside_tie_group"] = "maybe"
+        self.assert_rule(self.run_bundle(m), "V6")
+
+    def test_cutoff_true_without_split(self):
+        def m(ev, texel, tie, bins):
+            tie[0]["cutoff_inside_tie_group"] = "true"
+        self.assert_rule(self.run_bundle(m), "V6")
+
+    def test_promoted_garbage(self):
+        def m(ev, texel, tie, bins):
+            tie[0]["promoted"] = "yes"
+        self.assert_rule(self.run_bundle(m), "V6")
+
+    def test_monotonic_wet_norm_mean_missing_all(self):
+        def m(ev, texel, tie, bins):
+            for b in ev["monotonic"][0]["bins"]:
+                del b["wet_norm_mean"]
+        self.assert_rule(self.run_bundle(m), "V8")
+
+    def test_north_bin_ratio_negative(self):
+        def m(ev, texel, tie, bins):
+            ev["north_south"][0]["bin_excluded_area_ratios"][0] = -0.5
+        self.assert_rule(self.run_bundle(m), "V7")
+
+    def test_h_segment_missing(self):
+        def m(ev, texel, tie, bins):
+            del ev["h_audit"][0]["terrain_intersection_max_segment_m"]
+        self.assert_rule(self.run_bundle(m), "V9")
+
+    def test_decal_bytes_bool(self):
+        def m(ev, texel, tie, bins):
+            ev["decal"]["items"][0]["bytes_incl_mip"] = True
+        self.assert_rule(self.run_bundle(m), "V3")
+
 
 
 if __name__ == "__main__":
