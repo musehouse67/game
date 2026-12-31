@@ -75,10 +75,38 @@ FAULTS = {
 }
 
 
-def run_checker(root):
-    return subprocess.run(
+# Per-run checker stderr expectations, hardcoded verbatim for all
+# 12 run_checker runs (pristine + 11 faults A-I): default "" --
+# the checker writes only to stdout; any run that ever emits
+# stderr must have its full stderr text written out here per case.
+EXPECTED_CHECKER_STDERR = {
+    "pristine": "",
+    "A remove normalize(geomWorldNormal)": "",
+    "B ny from normal-mapped o.Normal.y": "",
+    "C ny overwritten with o.Normal.y": "",
+    "D ny same-source overwrite": "",
+    "E-component geomN.y overwrite": "",
+    "E-swizzle triW.xyz overwrite": "",
+    "E-compound ny += overwrite": "",
+    "F geomN isolated overwrite": "",
+    "G triW isolated overwrite": "",
+    "H northFactor isolated overwrite": "",
+    "I-component-compound geomN.y += overwrite": "",
+}
+CHECKER_RUNS = []
+
+
+def run_checker(root, name):
+    CHECKER_RUNS.append(name)
+    r = subprocess.run(
         [sys.executable, str(root / CHECKER), "--root", str(root)],
         capture_output=True, text=True)
+    expected = EXPECTED_CHECKER_STDERR.get(name)
+    stderr_ok = expected is not None and r.stderr == expected
+    if not stderr_ok:
+        print(f"FAIL checker stderr expectation: run={name!r} "
+              f"stderr={r.stderr!r} (want {expected!r})")
+    return r, stderr_ok
 
 
 def main():
@@ -103,10 +131,13 @@ def main():
 
     td, troot = temp_tree(shader)
     with td:
-        pristine = run_checker(troot)
-    print(f"{'PASS' if pristine.returncode == 0 else 'FAIL'} "
-          f"pristine (temp copy) checker exit={pristine.returncode} (want 0)")
-    ok &= pristine.returncode == 0
+        pristine, pristine_stderr_ok = run_checker(troot, "pristine")
+    pristine_ok = pristine.returncode == 0 and pristine_stderr_ok
+    print(f"{'PASS' if pristine_ok else 'FAIL'} "
+          f"pristine (temp copy) checker exit={pristine.returncode} (want 0); "
+          f"stderr verbatim {EXPECTED_CHECKER_STDERR['pristine']!r}: "
+          f"{pristine_stderr_ok}")
+    ok &= pristine_ok
     for name, fault in FAULTS.items():
         old, new, expected = fault[:3]
         exact = len(fault) > 3 and fault[3]
@@ -116,19 +147,35 @@ def main():
             continue
         td, troot = temp_tree(shader.replace(old, new))
         with td:
-            r = run_checker(troot)
+            r, stderr_ok = run_checker(troot, name)
         fails = [ln[5:] for ln in r.stdout.splitlines()
                  if ln.startswith("FAIL ")]
         caught = r.returncode != 0 and expected in fails
         if exact:
             caught = r.returncode != 0 and fails == [expected]
+        caught = caught and stderr_ok
         print(f"{'PASS' if caught else 'FAIL'} fault {name}: "
               f"checker exit={r.returncode} (want non-zero); "
               f"caught-by expected '{expected}': "
               f"{'yes' if expected in fails else 'NO'}"
               f"{' (exact match required)' if exact else ''}; "
+              f"stderr verbatim {EXPECTED_CHECKER_STDERR[name]!r}: "
+              f"{stderr_ok}; "
               f"all fails: {'; '.join(fails) or 'none'}")
         ok &= caught
+    # Total reconciliation: exactly 12 run_checker runs (pristine +
+    # 11 faults), in order, each with a hardcoded stderr entry.
+    expected_runs = ["pristine"] + list(FAULTS)
+    total_ok = (len(CHECKER_RUNS) == 12
+                and CHECKER_RUNS == expected_runs
+                and len(EXPECTED_CHECKER_STDERR) == 12
+                and set(EXPECTED_CHECKER_STDERR) == set(expected_runs))
+    print(f"{'PASS' if total_ok else 'FAIL'} checker runs total "
+          f"reconciliation: {len(CHECKER_RUNS)} runs (want exactly "
+          f"12 = pristine + 11 faults); run order exact: "
+          f"{CHECKER_RUNS == expected_runs}; stderr table entries: "
+          f"{len(EXPECTED_CHECKER_STDERR)}")
+    ok &= total_ok
     # Audit gate proofs (id3130): no-argument run inside the fixture
     # directory defaults to the canonical five-stem gate and must
     # FAIL (fixtures are not the canonical materials); the fixture
