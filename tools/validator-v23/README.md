@@ -1,7 +1,7 @@
 # validator v2.3 (Piggy)
 
 Evidence-vs-definition validator for spec v2.3 canonical
-(id3035-3036 + id3039-3040 + id3043 + id3046 + id3053; id3054 timing
+(id3014 point2 + id3031(b) + id3035-3036 + id3039-3040 + id3043 + id3046 + id3053; id3054 timing
 ruling, id3051(c) void). Skeleton: id3058 items 1-6, id3061 items 7-10
 + field/reason pairing + version binding, id3062 item 11 negative
 fixtures. Assigned id3063(c). A pass means only "evidence consistent
