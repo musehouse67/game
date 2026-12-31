@@ -1,0 +1,25 @@
+group A
+v6-04-kerf-00.png mean=0.3053 p5=0.1328 p50=0.2941 p95=0.5491 clipHi=0.031% crushLo=0.001% gate3=ok
+v6-05-kerf-25.png mean=0.3097 p5=0.1333 p50=0.2983 p95=0.5695 clipHi=0.031% crushLo=0.000% gate3=ok
+v6-06-kerf-50.png mean=0.3142 p5=0.1336 p50=0.3031 p95=0.5955 clipHi=0.033% crushLo=0.000% gate3=ok
+v6-07-kerf-75.png mean=0.3070 p5=0.1331 p50=0.2972 p95=0.5552 clipHi=0.034% crushLo=0.000% gate3=ok
+v6-08-saw-contact-close.png mean=0.2997 p5=0.1306 p50=0.2952 p95=0.4900 clipHi=0.030% crushLo=0.000% gate3=ok
+v5c-11-saw-bite-0.png mean=0.3059 p5=0.1446 p50=0.3003 p95=0.5025 clipHi=0.030% crushLo=0.000% gate3=ok
+v5c-12-saw-kerf-mid.png mean=0.2973 p5=0.1432 p50=0.2916 p95=0.4867 clipHi=0.030% crushLo=0.000% gate3=ok
+v5c-13-after-node-wither.png mean=0.3372 p5=0.1378 p50=0.3115 p95=0.6474 clipHi=0.032% crushLo=0.000% gate3=ok
+aggregate_median_mean=0.3064 |agg-0.32|=0.0136 gate3_all=PASS
+cell hover-s0-negative-control: [MyceliumV5c] CELL hover-s0-negative-control verdict=pass delta=1 expected>=1 flagReset=True segment=1 epoch=1 seq=1
+cell hover-baseline-assert: [MyceliumV5c] CELL hover-baseline-assert verdict=pass hoverTotalBaseline=1 expected>=1 note=baseline<1-delta0-inconclusive id2521
+cell metric-viewlag-fast: [MyceliumV5c] CELL metric-viewlag-fast verdict=pass yawRateDegPerSec=360 durationSec=0.25 relDevPeakDeg=0.000 gate<=0.5 settleFrames=1 gate<=2 pipelineIntegrity=true samples=25
+cell metric-viewlag-teleport: [MyceliumV5c] CELL metric-viewlag-teleport verdict=pass yawJumpDeg=90 relDevDeg=0.000 gate<=0.5 toolRot=(0.2473, 0.3938, 0.0406, -0.8844) camRot=(0.0000, 0.9455, 0.0000, 0.3256)
+cell hover-tool0-node-centre: [MyceliumV5c] CELL hover-tool0-node-centre verdict=pass hoverFrames=30 wouldHaveDrawn=30 hoverDelta=0 expectedDelta=0 nodeId=0 aim=(-5.83, 1.28, -9.89) lastTarget=node0 flag=false segment=1 epoch=1 seq=1
+cell hover-tool0-node-edge: [MyceliumV5c] CELL hover-tool0-node-edge verdict=pass hoverFrames=30 wouldHaveDrawn=30 hoverDelta=0 expectedDelta=0 nodeId=0 silhouettePlus=0.06 aim=(-6.20, 1.28, -10.18) lastTarget=node0 flag=false segment=1 epoch=1 seq=1
+cell hover-tool0-deep-patch: [MyceliumV5c] CELL hover-tool0-deep-patch verdict=pass hoverFrames=30 wouldHaveDrawn=30 hoverDelta=0 expectedDelta=0 patchId=2 thickLayer=2 aim=(2.01, 0.06, -11.35) lastTarget=patch2 flag=false segment=1 epoch=1 seq=1
+cell hover-tool0-empty: [MyceliumV5c] CELL hover-tool0-empty verdict=pass hoverFrames=30 wouldHaveDrawn=0 hoverDelta=0 expectedDelta=0 emptyGround=true aim=(-0.80, 0.10, -16.00) lastTarget=none flag=false segment=1 epoch=1 seq=1
+cell hover-tool1-node-centre: [MyceliumV5c] CELL hover-tool1-node-centre verdict=pass hoverFrames=30 wouldHaveDrawn=30 hoverDelta=0 expectedDelta=0 nodeId=0 aim=(-5.83, 1.28, -9.89) lastTarget=node0 flag=false segment=1 epoch=1 seq=1
+cell hover-tool1-node-edge: [MyceliumV5c] CELL hover-tool1-node-edge verdict=pass hoverFrames=30 wouldHaveDrawn=30 hoverDelta=0 expectedDelta=0 nodeId=0 silhouettePlus=0.06 aim=(-6.20, 1.28, -10.18) lastTarget=node0 flag=false segment=1 epoch=1 seq=1
+cell hover-tool1-deep-patch: [MyceliumV5c] CELL hover-tool1-deep-patch verdict=pass hoverFrames=30 wouldHaveDrawn=30 hoverDelta=0 expectedDelta=0 patchId=2 thickLayer=2 aim=(2.01, 0.06, -11.35) lastTarget=patch2 flag=false segment=1 epoch=1 seq=1
+cell hover-tool1-empty: [MyceliumV5c] CELL hover-tool1-empty verdict=pass hoverFrames=30 wouldHaveDrawn=0 hoverDelta=0 expectedDelta=0 emptyGround=true aim=(-0.80, 0.10, -16.00) lastTarget=none flag=false segment=1 epoch=1 seq=1
+cell_summary: CELL-SUMMARY pass=81 fail=0 inconclusive=3 total=84 cells=hover-s0-negative-control=pass hover-baseline-assert=pass metric-viewlag-idle180=pass metric-calibration=pass metric-jitter-dwell=pass fault-rot-pipeline=pass fault-normal-pipeline=pass fault-cpos-pipeline=pass metric-contact-fast-turn=pass m
+cells12_pass=12/12 missing_texture=0 capture_aligned=True
+png_count=33
