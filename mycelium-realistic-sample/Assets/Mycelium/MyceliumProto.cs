@@ -2363,7 +2363,13 @@ public partial class MyceliumProto : MonoBehaviour
         {
             var sky = new Material(Shader.Find("Skybox/Panoramic"));
             sky.SetTexture("_MainTex", skyTex);
-            sky.SetFloat("_Exposure", 0.78f);
+            // _Exposure frozen at 0.705 (segment B, 2027-01-01): blind C,
+            // three-way binding closed (roundtable id3268). NOT blind
+            // consensus -- weight ruling id3250 (atmosphere > d > c,
+            // rho=-0.90); agg uses exact median (D diff 0.0160, not
+            // 0.0159); builder-reported numbers not pixel-recomputed;
+            // freeze != pass. Ledger 78/1/5, overall inconclusive.
+            sky.SetFloat("_Exposure", 0.705f);
             sky.SetFloat("_Rotation", 140f);
             RenderSettings.skybox = sky;
         }
