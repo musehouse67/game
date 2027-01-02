@@ -19,7 +19,9 @@ import hmac
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 
 VERSION = "exempt-cap-source-v2.2"
 DOMAIN = b"exempt-cap-source-v2.2"
@@ -63,6 +65,33 @@ SEPARATORS_URLSAFE = b" \t\n\r:.,;|"
 
 class Abort(Exception):
     """Fail-closed abort: no commitment / manifest / blob is produced."""
+
+
+def write_secret_exclusive(path, data):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+
+
+def write_outputs_atomic(out_dir, outputs):
+    out_dir = os.path.abspath(out_dir)
+    parent = os.path.dirname(out_dir) or "."
+    os.makedirs(parent, exist_ok=True)
+    if os.path.lexists(out_dir):
+        raise Abort("output directory already exists")
+    tmp = tempfile.mkdtemp(prefix=".exempt-cap-out-", dir=parent)
+    try:
+        for name, data in outputs.items():
+            if name != os.path.basename(name):
+                raise Abort("output name malformed")
+            with open(os.path.join(tmp, name), "wb") as fh:
+                fh.write(data)
+        os.rename(tmp, out_dir)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
 
 
 def sha256_hex(data):
@@ -864,7 +893,12 @@ def scan_surfaces(surfaces, patterns, counts, segments):
 
 # ---------------------------------------------------------------- package/run
 def _b64d(text):
-    return base64.b64decode(text.encode(), validate=True)
+    if not isinstance(text, str):
+        raise Abort("base64 field malformed")
+    try:
+        return base64.b64decode(text.encode(), validate=True)
+    except Exception:
+        raise Abort("base64 field malformed")
 
 
 def load_package(package_bytes, expected_sha256):
@@ -874,7 +908,7 @@ def load_package(package_bytes, expected_sha256):
         pkg = json.loads(package_bytes.decode("utf-8"))
     except Exception:
         raise Abort("input package is not valid JSON")
-    if pkg.get("format") != "exempt-cap-input-package-v1":
+    if not isinstance(pkg, dict) or pkg.get("format") != "exempt-cap-input-package-v1":
         raise Abort("input package format mismatch")
     return pkg
 
@@ -883,7 +917,11 @@ def check_mode(core, pkg, mode):
     ids = validate_core(core)
     test_fps = set(pkg.get("forbidden_test_fingerprints", []))
     fps = {core["share_recipient_red"], core["share_recipient_fatdog"]}
+    if len(fps) != 2:
+        raise Abort("share recipients must use distinct keys")
     if mode == "dryrun":
+        if core["supersedes_commitment"] != "-":
+            raise Abort("dry-run mode refuses supersedes commitment")
         if core["counter"] != "dryrun":
             raise Abort("dry-run mode refuses non-dryrun counter")
         if ids != [0]:
@@ -911,7 +949,7 @@ def check_mode(core, pkg, mode):
             raise Abort("superseded core is a dry-run seal")
 
 
-def prepare(pkg, mode):
+def _prepare_impl(pkg, mode):
     """Validate everything before any randomness/output.  Returns context."""
     fixture = _b64d(pkg["fixture_b64"])
     rows = parse_fixture(fixture)
@@ -938,6 +976,8 @@ def prepare(pkg, mode):
         if fingerprint != info["fingerprint"] or fingerprint != core[field]:
             raise Abort("recipient fingerprint mismatch: " + role)
         recipients[role] = public
+    if recipients["red"] == recipients["fatdog"]:
+        raise Abort("share recipients must use distinct keys")
     if pkg.get("scan_thresholds") != SCAN_THRESHOLDS:
         raise Abort("scan thresholds differ from design v2.2 sec.3-7")
     if _b64d(pkg["separators_b64"]) != SEPARATORS or \
@@ -952,6 +992,15 @@ def prepare(pkg, mode):
     return {"fixture": fixture, "rows": rows, "counts": counts,
             "template": template, "core": core, "recipients": recipients,
             "segments": segments, "canary": canary}
+
+
+def prepare(pkg, mode):
+    try:
+        return _prepare_impl(pkg, mode)
+    except Abort:
+        raise
+    except Exception:
+        raise Abort("input package malformed")
 
 
 def run_seal(pkg, mode):
@@ -1035,12 +1084,17 @@ def assemble_package(params):
     tool_bytes = open(os.path.abspath(__file__), "rb").read()
     recipients, fingerprints = {}, {}
     for role in ("red", "fatdog"):
-        public = bytes.fromhex(params["recipients"][role]["pubkey_hex"])
+        try:
+            public = bytes.fromhex(params["recipients"][role]["pubkey_hex"])
+        except Exception:
+            raise Abort("recipient pubkey malformed: " + role)
         if len(public) != 32:
             raise Abort("recipient pubkey not 32 bytes: " + role)
         fingerprints[role] = sha256_hex(public)
         recipients[role] = {"pubkey_hex": public.hex(),
                             "fingerprint": fingerprints[role]}
+    if fingerprints["red"] == fingerprints["fatdog"]:
+        raise Abort("share recipients must use distinct keys")
     core_pairs = [
         ("version", VERSION), ("snapshot_hash", sha256_hex(fixture)),
         ("definitions_hash", definitions_hash(definitions)),
@@ -1312,6 +1366,45 @@ def selftest():
             mutated_pkg(lambda c: c.update(
                 fixture_b64=base64.b64encode(bad_fixture).decode())),
             "dryrun"))
+        # id3822 fixes 2/3/6 probes
+        expect_abort("probe same recipient key aborts", lambda: prepare(
+            mutated_pkg(lambda c: (
+                c["recipients"].update(fatdog=dict(c["recipients"]["red"])),
+                set_core(c, share_recipient_fatdog=core["share_recipient_red"]))),
+            "dryrun"))
+        expect_abort("probe dryrun supersedes aborts", lambda: prepare(
+            mutated_pkg(lambda c: set_core(
+                c, supersedes_commitment="a" * 64)), "dryrun"))
+        expect_abort("probe missing package key aborts cleanly",
+                     lambda: prepare(mutated_pkg(
+                         lambda c: c.pop("fixture_b64")), "dryrun"))
+        expect_abort("probe bad base64 aborts cleanly", lambda: prepare(
+            mutated_pkg(lambda c: c.update(fixture_b64="!!!")), "dryrun"))
+        expect_abort("probe bad recipient hex aborts cleanly",
+                     lambda: prepare(mutated_pkg(lambda c: c["recipients"][
+                         "red"].update(pubkey_hex="zz")), "dryrun"))
+        atomic_out = os.path.join(tmp, "atomic-out")
+        def _atomic_fail():
+            write_outputs_atomic(atomic_out, {"ok.bin": b"x",
+                                              "bad/name": b"y"})
+        expect_abort("probe atomic out-dir failure aborts", _atomic_fail)
+        check("atomic out-dir failure leaves no half output",
+              not os.path.lexists(atomic_out)
+              and not [n for n in os.listdir(tmp)
+                       if n.startswith(".exempt-cap-out-")])
+        secret_out = os.path.join(tmp, "share.bin")
+        write_secret_exclusive(secret_out, b"s" * 32)
+        check("open-share output mode 0600",
+              (os.stat(secret_out).st_mode & 0o777) == 0o600)
+        def _overwrite_secret():
+            try:
+                write_secret_exclusive(secret_out, b"t" * 32)
+            except FileExistsError:
+                raise Abort("secret output exists")
+        expect_abort("probe secret output refuses overwrite",
+                     _overwrite_secret)
+        check("secret output unchanged after refused overwrite",
+              open(secret_out, "rb").read() == b"s" * 32)
     return checks
 
 
@@ -1368,7 +1461,6 @@ def main(argv=None):
                 package_bytes = fh.read()
             pkg = load_package(package_bytes, args.expected_package_sha256)
             result = run_seal(pkg, args.mode)
-            os.makedirs(args.out_dir, exist_ok=False)
             outputs = {"seal-manifest.txt": result["seal_manifest"],
                        "ciphertext.bin": result["ciphertext_blob"],
                        "sealed-share-red.bin": result["sealed"]["red"],
@@ -1376,35 +1468,41 @@ def main(argv=None):
                        "run-report.json": (json.dumps(
                            result["report"], ensure_ascii=False,
                            sort_keys=True, indent=1) + "\n").encode()}
-            for name, data in outputs.items():
-                with open(os.path.join(args.out_dir, name), "wb") as fh:
-                    fh.write(data)
+            write_outputs_atomic(args.out_dir, outputs)
             sys.stdout.write(result["seal_manifest"].decode())
             print("pass")
         elif args.command == "open-share":
             with open(args.private_key_file, "rb") as fh:
                 raw = fh.read().strip()
-            private = bytes.fromhex(raw.decode()) if len(raw) == 64 else raw
+            try:
+                private = bytes.fromhex(raw.decode()) if len(raw) == 64 else raw
+            except Exception:
+                raise Abort("private key malformed")
             if len(private) != 32:
                 raise Abort("private key is not 32 bytes")
             with open(args.sealed_share, "rb") as fh:
                 blob = fh.read()
-            public = bytes.fromhex(args.recipient_pubkey_hex)
+            try:
+                public = bytes.fromhex(args.recipient_pubkey_hex)
+            except Exception:
+                raise Abort("recipient pubkey malformed")
             share = hpke_open(private, blob, share_aad(args.role, public))
-            with open(args.out, "wb") as fh:
-                fh.write(share)
+            write_secret_exclusive(args.out, share)
             print("share_opened\t%s\tsha256\t%s"
                   % (args.role, sha256_hex(share)))
         elif args.command == "keygen":
             private = os.urandom(32)
             public = x25519_public(private)
-            with open(args.private_key_out, "wb") as fh:
-                fh.write(private.hex().encode() + b"\n")
-            os.chmod(args.private_key_out, 0o600)
+            write_secret_exclusive(args.private_key_out,
+                                   private.hex().encode() + b"\n")
             print("pubkey_hex\t%s\nfingerprint\t%s"
                   % (public.hex(), sha256_hex(public)))
     except Abort as exc:
         print("abort\t" + str(exc), file=sys.stderr)
+        return 3
+    except Exception as exc:
+        print("abort\tinput-or-io-error\t" + type(exc).__name__,
+              file=sys.stderr)
         return 3
     return 0
 
