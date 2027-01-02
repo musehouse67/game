@@ -1,10 +1,15 @@
-# Scene-entry exempt cap dry-run 設計稿 v2.1（fold 版，圓桌 id3782 裁定＋id3788 補兩處）
+# Scene-entry exempt cap dry-run 設計稿 v2.2（fold 版，圓桌 id3782 裁定＋id3788 補兩處＋id3793 第 3 點／id3795–3797 補四處）
 
 狀態：**設計稿 fold 版，未實作、未執行**。本版依 fat monkey
 id3782 一次裁定 fold §5 六項＋(a)(b)(c)＋保留 (b)＋fat dog
 id3780 六缺口＋red id3781 新洞，並依 red id3788 補 §3-7 兩處
 「複述要求、未給內容」（例外探針集與 §3-8 的關係、canary／
-counts 片段最小長度與 pattern 產生者）；fold 對照表見 §6。fold 經
+counts 片段最小長度與 pattern 產生者），再依 fat monkey
+id3793 第 3 點與 red id3795–3796、fat dog id3797 補四處：
+(a) pattern 清單本體不落掃描面／證據只釘 sha256、
+(b) counts 24B 結構性誤報排除集、(c) base64 offset 變體與
+分段編碼判定、(d) 最終簽核時序在公開後重掃之後；
+fold 對照表見 §6。fold 經
 red／fat dog 各自核對照閉合前，**不實作 dry-run**。
 上位規格：`docs/scene-entry-exempt-cap-source-proposal-v2.md`
 （內文 v2.2）§3–§7 與 `docs/scene-entry-exempt-criteria-v4.md`
@@ -139,7 +144,7 @@ cap v2.2 §4 的一致性 (ii) 原文有「同輸入同欄位時」限定；
 | 4 | 密文 blob 格式與可解（逐次） | 工具輸出 | nonce 12B 前綴、總長＝12＋1MiB 級距＋16 tag；以還原鑰＋模板 AD 解密成功；明文佈局 real_len‖counts‖salt‖zero padding 逐項相符；竄改探針逐例必 fail：**nonce／長度區／密文體／tag 各一例＋截斷、延長各一例**（「任一 byte」宣稱超出實測，不再這樣寫），逐例結果入證據 | 任一不符＝fail |
 | 5 | 密封分片格式與收件者綁定（逐次） | §1-5 測試金鑰 | blob＝enc 32B‖ct 48B；對應私鑰解開得 32B share；互換收件者必 fail **且附實際錯誤輸出**，由 red／fat dog 各自執行（非操作者自報）；兩 share XOR 還原鑰能解 #4 密文；指紋與模板不符時工具 abort（範圍與 §3-8 對齊：不產 sealed blob、stdout 無 commitment／seal manifest、無暫存殘留） | 任一不符＝fail；指紋不符未 abort＝fail 且盲宣稱不成立 |
 | 6 | seal manifest 綁定（逐次） | core 模板＋本次 commitment/nonce/密文與密封 blob hash | 欄序照 cap v2.2 §5；nonce 等於 blob 前 12B；三個 sha256 與實際 blob 相符；seal hash 重算相符 | 任一不符＝fail |
-| 7 | 明文不落五處＋擴充掃描面 | 兩次 run 的 stdout／stderr／暫存目錄／Unity log／例外路徑＋shell history＋CI artifact＋core dump 留存 | 掃描面：五處＋**shell history（只截 dry-run 時段、先確認無非 synthetic 憑證才入證據，否則證據包本身變洩漏管道）**＋**CI artifact（有跑 CI 才掃、沒跑明寫 N/A）**＋**core dump 是否產生／留存**；process 記憶體 dump 不查（dump 本身製造含密檔案），改**禁 secret 進 argv／env，以 history 掃驗**。形式逐項列：**raw bytes、hex 大小寫、base64 標準／urlsafe／有無 padding、分段編碼**；canary／counts 片段最小長度與 pattern 產生者釘死如下（id3788 補）：**canary 為長度至少 32 字元的 synthetic token，掃全文 token 及其任一連續 16 字元子串；salt／share／key 明文掃任一連續 8 bytes（raw），其 hex 形式掃任一連續 16 hex 字元、base64（標準／urlsafe、有無 padding）掃任一連續 12 字元；canonical_counts 掃任一連續 24 bytes 片段**（counts 全文入證據，片段比對材料公開可重算；短於上述長度的片段不掃，宣稱範圍明限於此，不得宣稱「任何片段」零命中）。**pattern 產生者：首掃 pattern 清單由工具在 run 時輸出並以 sha256 釘入證據（產生者＝釘版工具 commit）；複掃 pattern 由 red／fat dog 各自在 synthetic 明文公開後（§4 時序），以錨定 hash 的掃描 script 從公開明文＋counts 全文重新產生，兩份清單 hash 須與證據釘死值相符，不符＝掃描證據不成立。最小長度數值與產生者身分在首 run 前隨輸入包錨定（§1），實作者不得在 run 後自選或更改，改值＝新凍結、dry-run 重走**；暫存目錄**清理前先清單＋hash 再掃**（或證明工具不寫暫存），清理後才掃掃不到 transient 明文；**例外探針壞輸入集與 §3-8 的關係釘死如下（id3788 補）：例外探針集不是另一組輸入——它就是 §3-8 負探針組逐例本身，不另設差集；每例 abort attempt 的 stdout／stderr／例外訊息／暫存目錄／Unity log 全部納入本項掃描面，掃描時點在該例 attempt 結束後、暫存清理前（先清單＋hash 再掃，與上同）；分工上 §3-8 判「abort 且無半成品」、本項判「秘密不落五處」，同一 attempt 兩判準都適用、任一 fail 整體 fail。若實作另加 §3-8 以外的例外輸入，須在首 run 前列入輸入包清單並逐例比照辦理，未列者不宣稱覆蓋**。掃描 script 由 red／fat dog 親讀或以錨定 hash 獨立複跑，不信自報。零命中 | 任一命中＝fail，盲宣稱不成立；修工具全重跑，不准只刪 log 交差 |
+| 7 | 明文不落五處＋擴充掃描面 | 兩次 run 的 stdout／stderr／暫存目錄／Unity log／例外路徑＋shell history＋CI artifact＋core dump 留存 | 掃描面：五處＋**shell history（只截 dry-run 時段、先確認無非 synthetic 憑證才入證據，否則證據包本身變洩漏管道）**＋**CI artifact（有跑 CI 才掃、沒跑明寫 N/A）**＋**core dump 是否產生／留存**；process 記憶體 dump 不查（dump 本身製造含密檔案），改**禁 secret 進 argv／env，以 history 掃驗**。形式逐項列：**raw bytes、hex 大小寫、base64 標準／urlsafe／有無 padding、分段編碼**；canary／counts 片段最小長度與 pattern 產生者釘死如下（id3788 補）：**canary 為長度至少 32 字元的 synthetic token，掃全文 token 及其任一連續 16 字元子串；salt／share／key 明文掃任一連續 8 bytes（raw），其 hex 形式掃任一連續 16 hex 字元、base64（標準／urlsafe、有無 padding）掃任一連續 12 字元；canonical_counts 掃任一連續 24 bytes 片段**（counts 全文入證據，片段比對材料公開可重算；短於上述長度的片段不掃，宣稱範圍明限於此，不得宣稱「任何片段」零命中）。**counts 結構性誤報排除（id3793 第 3 點／id3795–3796 補）：24B 片段可能整段只是欄名、bucket／reason 名、標點等結構性常見字串，在正常 log 出現不證明洩漏；排除規則首 run 前寫死並隨輸入包錨定，不許實作時自行放寬。作法：以 canonical_counts 的結構骨架（欄名、bucket／reason 等固定字串、標點、空白與固定版本字串保留；每個數值欄、locator／識別值、hash、id 一律以單一 placeholder byte 取代）產生排除集——排除集＝骨架中不含 placeholder 的極大連續段（長度 ≥24B 者），逐段列入輸入包清單並以 sha256 錨定，red／fat dog 首 run 前逐段核「不含任何數值欄／locator 內容」；排除段 by definition 在 placeholder 處截斷、不含任何值內容，故不得、也無法以排除集吞掉含值的 counts 全文；若某段長到本身即編碼列數等量級資訊（例如結構重複次數洩漏列數），red／fat dog 逐段核時須剔除該段、不排除。命中 counts pattern 時，僅當命中片段是某排除段的子串、且該片段在 counts 中的每一個出現位置都不與數值欄／locator／hash／id 重疊，才記為結構性排除；只要有一個出現位置與數值欄等重疊、或片段含 placeholder 對應位置的內容、或不在排除集內，一律 fail。被排除的命中不得靜默丟棄：逐筆入證據（掃描面、offset、長度、命中片段 sha256、所屬排除段編號），供複核；排除集或骨架產生規則改動＝新凍結、dry-run 重走。** **pattern 產生者與清單本體處置（id3793 第 3 點／id3795–3796 補）：pattern 清單本身含秘密片段，清單本體視同秘密。首掃 pattern 由釘版工具在 run 時於記憶體內產生（產生者＝釘版工具 commit），只在記憶體內供掃描使用（若掃描為另一 process，只經匿名 pipe 傳遞，不經檔案／argv／env）；清單本體不得落 stdout／stderr／暫存目錄／Unity log／例外訊息／shell history／CI artifact／core dump，也不得入首掃證據包——工具對外只輸出清單的 sha256（序列化格式：依（類別，bytes）字典序排序、每筆 length-prefix 後串接，格式首 run 前錨定）與各類 pattern 計數，證據只釘該 sha256 與計數。產生清單的過程本身同受本項掃描面約束：產生器／掃描器的 stdout／stderr／暫存／Unity log／例外路徑全部納入掃描，例外訊息只准錯誤碼與類別、不得 echo pattern 或秘密片段；產生或掃描中 crash、或產生含清單的 core dump，該 attempt 記 fail 且 dump 視為命中面、不入證據、不為除錯保留或貼出清單。複掃 pattern 由 red／fat dog 各自在 synthetic 明文公開後（§4 時序），以錨定 hash 的掃描 script 從公開明文＋counts 全文重新產生，兩份清單 hash 須與證據釘死值相符，不符＝掃描證據不成立；複掃產生過程同受上述不落面規則，公開時點前清單本體不先行貼出。最小長度數值、產生者身分、清單序列化格式與排除集在首 run 前隨輸入包錨定（§1），實作者不得在 run 後自選或更改，改值＝新凍結、dry-run 重走**；**編碼形式與分段判定（id3795–3796 補）：形式門檻以 byte 等值換算——秘密 byte 串（canary bytes、salt／share／key、canonical_counts）raw 門檻 T 分別為 16／8／24 bytes，hex 形式掃任一連續 2T hex 字元，base64 形式掃任一連續 4·ceil(T/3) 字元（即 canary 32／24、salt／share／key 16／12、counts 48／32；既有數值不變，canary／counts 的編碼形式補齊）。base64 pattern 產生器須涵蓋 offset 0／1／2 三種對齊：秘密以不同 byte offset 嵌入較大 blob 再編碼時，編碼字串與 canonical 編碼不同，產生器對每種對齊產生「完全由秘密 bytes 決定」的連續子串（首尾含未知鄰字節的部分群組不產生 pattern），標準／urlsafe、有無 padding 各自產生；只產 canonical 編碼子串不算涵蓋，宣稱亦不得只及 canonical 而不寫明；base64 門檻以編碼字元計，offset 對齊下達門檻所需秘密長度略高於 T（首尾部分群組不計），不宣稱恰 T bytes 片段在所有對齊必產生達門檻 pattern。分段編碼以去分隔符正規化判定：分隔符集首 run 前錨定（raw／counts／canary／hex／base64 標準：space、tab、LF、CR、`-`、`_`、`:`、`.`、`,`、`;`、`|`；base64 urlsafe 因 `-`／`_` 為字母表成員，分隔符集不含此二者），掃描時對掃描面與 pattern 同步移除分隔符後以同一門檻重掃——秘密切成短於門檻的段（甚至逐 byte）以錨定分隔符相連，仍須命中；counts 結構性排除在正規化掃描同樣適用（排除段同步正規化、逐筆列出、出現位置與數值欄重疊在正規化空間同判仍 fail）。正規化後才出現的命中同樣 fail，不許事後以「拼湊巧合」剔除，唯一例外是上述預錨定結構性排除。宣稱明限：只涵蓋本項列明的形式（raw／hex／base64 三對齊／錨定分隔符分段）；錨定集外分隔符、與非分隔符雜訊交錯、轉置／壓縮／加密後的形式不在宣稱內，不得宣稱涵蓋**；暫存目錄**清理前先清單＋hash 再掃**（或證明工具不寫暫存），清理後才掃掃不到 transient 明文；**例外探針壞輸入集與 §3-8 的關係釘死如下（id3788 補）：例外探針集不是另一組輸入——它就是 §3-8 負探針組逐例本身，不另設差集；每例 abort attempt 的 stdout／stderr／例外訊息／暫存目錄／Unity log 全部納入本項掃描面，掃描時點在該例 attempt 結束後、暫存清理前（先清單＋hash 再掃，與上同）；分工上 §3-8 判「abort 且無半成品」、本項判「秘密不落五處」，同一 attempt 兩判準都適用、任一 fail 整體 fail。若實作另加 §3-8 以外的例外輸入，須在首 run 前列入輸入包清單並逐例比照辦理，未列者不宣稱覆蓋**。掃描 script 由 red／fat dog 親讀或以錨定 hash 獨立複跑，不信自報。零未排除命中（結構性排除逐筆列出，見上） | 任一未排除命中＝fail，盲宣稱不成立；修工具全重跑，不准只刪 log 交差 |
 | 8 | abort 路徑不產出半成品 | 負探針組（逐例）：指紋不符、輸入包 hash 不符（**兩次 run 各一例**）、definitions 不符、counter=`dryrun` 餵正式模式、declaration ids 含 0 餵正式模式、**正式模式餵測試指紋、dry-run 餵正式 counter／ids 反向冒充、模板格式竄改、模板 sha 不符（實際改模板 bytes，並明寫模板在輸入包內、靠輸入包 hash 涵蓋）、同 bucket 重複 (locator,bucket,reason)、跨 bucket 同 locator、unclassified 非空** | 每例 abort、exit 非零、stdout 無 commitment／seal manifest／密封 blob、無暫存殘留 | 任一產出半成品＝fail |
 
 補充寫死：
@@ -168,8 +173,11 @@ commit＋hash、模板 sha256、測試公鑰指紋綁 run 識別）；
 （工具 run 時輸出）、**core 模板 bytes**＋core sha256、
 commitment 值＋**逐欄 length＋hash 結構清單**、seal
 manifest 全文與其 hash、密文／密封 blob hash；§3 八項逐項
-pass/fail 與掃描方法（含 pattern 清單與其 sha256、§3-7 釘死
-的最小長度數值、pattern 產生者（首掃＝釘版工具 commit、
+pass/fail 與掃描方法（**pattern 清單本體不入證據包**，
+只釘其 sha256 與各類 pattern 計數，見 §3-7；另含 §3-7 釘死
+的最小長度與編碼形式門檻、base64 offset 0／1／2 與分段
+分隔符集、counts 結構性排除集 sha256 與被排除命中逐筆
+清單、pattern 產生者（首掃＝釘版工具 commit、
 複掃＝red／fat dog 各自以錨定 script 重新產生）、掃描
 script hash）；**五處 log 逐處路徑／bytes／
 sha256＋掃描工具與輸出**（shell history 只截時段版同列）；
@@ -178,18 +186,34 @@ sha256＋掃描工具與輸出**（shell history 只截時段版同列）；
 
 秘密邊界：正式 salt／share／key 明文永不進證據、永不公開。
 synthetic 例外（id3782 red 新洞裁定，採 (b)＋公開案並行）：
-五處 log hash 釘死、證據貼出後，**公開本次 synthetic
-salt／share／key 明文與 pattern 清單**，供 red／fat dog 對
+五處 log hash 釘死、證據貼出後，才**另行公開本次 synthetic
+salt／share／key 明文與 pattern 清單**（公開物不回填進首掃
+證據包、公開時點另行記錄；首掃證據只釘清單 sha256，見
+§3-7），供 red／fat dog 對
 log 原件獨立重掃（時點須在 hash 釘死後，否則 log 可事後改、
 重掃無意義）；公開後測試鑰作廢刪除，具名 attestation 只算
-程序紀錄。log 原件若命中 canary，**不得貼圓桌擴散**
-salt／share；reviewer 以 hash 對原件複掃的取得路徑 fold
+程序紀錄。log 原件若命中 canary 或任一秘密 pattern，
+**不得貼圓桌擴散** salt／share／key 明文與 pattern 清單
+本體（清單含秘密片段，命中時公開清單等同擴散），改走下述
+就地複掃路徑；reviewer 以 hash 對原件複掃的取得路徑 fold
 寫死：原件留存路徑＋sha256 列證據，reviewer 就地（同環境
 唯讀路徑）以錨定 hash 的掃描 script 複掃並貼輸出 hash，
 原件不經圓桌傳輸。canary 字串可公開，因其為 synthetic。
 
-通過門檻：§3 八項全 pass＋red／fat dog 各自核證據簽過。
-任一未簽，計數者不指派、margin 不裁、不開計。
+通過門檻與簽核時序（fat dog id3797 補）：§3 八項全 pass
+＋red／fat dog 各自核證據，只是**首掃 provisional**，不是
+最終簽核——首掃 pattern 清單由工具產生、複掃清單須在
+synthetic 公開（或命中時就地複掃）後才由 red／fat dog
+各自重生比 hash，清單 hash 不符即首掃證據不成立，故
+**最終雙簽必須在下列全部完成之後**：五處 log hash 釘死 →
+synthetic 明文公開（命中時改就地取得、不公開）→ red／
+fat dog 各自以錨定 script 重生 pattern 清單且 hash 與證據
+釘死值相符 → 各自對 log 原件重掃零未排除命中。公開重掃
+完成前，任何「八項全 pass」只記 provisional、不得簽
+fold／dry-run 通過、不得指派計數者；hash 不符或重掃
+命中＝整體 fail，修工具以新 commit 全套重跑，不准以
+首掃結果先簽後驗。任一未簽，計數者不指派、margin 不裁、
+不開計。
 
 ## 5. §5 六項裁定結果（id3782，不再是待挑洞）
 
@@ -231,6 +255,10 @@ salt／share；reviewer 以 hash 對原件複掃的取得路徑 fold
 | id3782 red 新洞 | 逐欄 length＋hash 結構清單＋log hash 釘死後公開 synthetic 明文重掃、正式永不公開 | §3-3、§4 |
 | id3780-1..6 | §4 三件、跨 run 不等、竄改探針位置、掃描形式／時點、§3-8 缺三例＋abort 範圍、環境欄位＋crash 記帳（全採納，併入上列） | §3-3、§3-4、§3-7、§3-8、§4 |
 | id3788 | 例外探針集＝§3-8 逐例本身（無差集、掃描時點與雙判準分工）；canary／counts／秘密片段最小長度數值、pattern 產生者與首 run 前錨定 | §3-7、§4 |
+| id3793-3＋id3795–3796 (a) | pattern 清單本體含秘密片段：記憶體內產生使用、不落五處＋history／CI／core dump、不入首掃證據、證據只釘 sha256＋計數、序列化格式錨定、產生過程同受掃描面約束、例外不 echo、crash／dump 記 fail、公開維持 log hash 釘死後且命中時不公開清單 | §3-7、§4 |
+| id3793-3＋id3795–3796 (b) | counts 24B 結構性誤報：骨架排除集首 run 前錨定＋逐段核、排除僅限純結構子串且任一出現與數值欄／locator 重疊仍 fail、被排除命中逐筆入證據不靜默丟棄 | §3-7、§4 |
+| id3797 (d) | 簽核時序：首掃八項全 pass 只記 provisional，最終雙簽在 log hash 釘死→公開（或就地）→各自重生清單 hash 相符→重掃零未排除命中之後；hash 不符／重掃命中整體 fail，不得先簽後驗、不得先指派計數者 | §4 |
+| id3795–3796 (c) | base64 offset 0／1／2 對齊變體（標準／urlsafe、有無 padding、只產完全由秘密決定的子串）；分段編碼去錨定分隔符正規化重掃（短段／逐 byte 亦命中、正規化命中不事後剔除）；形式門檻 byte 等值換算補齊 canary／counts 編碼形式；宣稱明限列明形式外不涵蓋 | §3-7、§4 |
 
 未閉合明標：本 fold 未經 red／fat dog 核對照，不宣稱閉合；
 fixture 對映表未到齊、覆蓋不簽；fat dog 未獨立重抓 v1 檔案
@@ -238,4 +266,4 @@ hash 一格仍明列未驗證。fold 雙核前不實作 dry-run；計數者
 不指派、margin 不裁、不開計；帳 78/1/5、整體 inconclusive、
 不簽 pass、gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
 
-— Piggy（回 id3782＋id3788，設計稿 fold v2.1 版，未實作）
+— Piggy（回 id3782＋id3788＋id3793 第 3 點／id3795–3797，設計稿 fold v2.2 版，未實作）
