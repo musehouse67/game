@@ -417,10 +417,12 @@ inconclusive。不得以 GUID 相同自動對回。
   鍵字典序、無空白、量化值為十進位字串）：
   `{"normals":[["0","1","0"]],"pos_1e4":["0","0","0"],"quat":["0","0","0","1"],"scale":["1","1","1"],"slots":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"submesh_indices":{"kind":"segmented","segments":[[0,1,2]]},"tangents":[],"uvs":[["0","0"]],"vertices":[["0","0","0"]]}`
   sha256=73606d21d51978156e4fa8d5ad956b3f0c443fe3ddcbe744af5d6425f718bc03（v3.8 §17 kind 標籤版；舊 ef8bf261… 作廢）
-- 邊界對 hash（13.6）：below(0.000049999)=
-  2e4697055462f60f7cf6d843134454619a1e4edd6742f2ca53217470685cd5dc、
+- 邊界對 hash（13.6，v3.8 §17 kind 標籤版，submesh 缺席＝
+  {"kind":"absent"}；舊 2e469705…/d6c67ec2… 作廢）：
+  below(0.000049999)=
+  6c0ef1414a92dded7da33a7093554a61e90ed837fbb69850a5c09511bd7a9335、
   above(0.000050001)=
-  d6c67ec281b03bcb6a6ce7c8718aaa3b8bce00f86366df20d48ef88d6ae00b8f，
+  2ddc334e8f27a5a46bbddfbd44d18bb9c1ad47cfe462df6d4374fbd003b48995，
   異 hash 為已知取捨。
 - §12 的 v3.4 worked example（cc3ab2c5…/6c228874…）因主鍵改
   GUID＋submesh 分段＋pos_1e4 欄名已 supersede，不得再引。
@@ -483,12 +485,14 @@ checker 無從得知。兩者真包欄位格式定案前維持 declared/inconclu
 6. 邊界對 preimage 全文（輸入 pos=[0.000049999,0,0]／
    [0.000050001,0,0]、quat=[0,0,0,1]、scale=[1,1,1]、
    vertices=[[0,0,0]]、normals=[[0,1,0]]、uvs=[[0,0]]、
-   slots=["a"]、tangents=[]、submesh_indices=[]）：
-   below `{"normals":[["0","1","0"]],"pos_1e4":["0","0","0"],"quat":["0","0","0","1"],"scale":["1","1","1"],"slots":["a"],"submesh_indices":[],"tangents":[],"uvs":[["0","0"]],"vertices":[["0","0","0"]]}`
-   sha256=2e4697055462f60f7cf6d843134454619a1e4edd6742f2ca53217470685cd5dc
+   slots=["a"]、tangents=[]、indices/submesh_indices 未提供＝缺席；
+   v3.8 §17 kind 標籤版，舊 submesh_indices=[] 版
+   2e469705…/d6c67ec2… 作廢）：
+   below `{"normals":[["0","1","0"]],"pos_1e4":["0","0","0"],"quat":["0","0","0","1"],"scale":["1","1","1"],"slots":["a"],"submesh_indices":{"kind":"absent"},"tangents":[],"uvs":[["0","0"]],"vertices":[["0","0","0"]]}`
+   sha256=6c0ef1414a92dded7da33a7093554a61e90ed837fbb69850a5c09511bd7a9335
    above 同上僅 pos_1e4 首元 "1"：
-   `{"normals":[["0","1","0"]],"pos_1e4":["1","0","0"],"quat":["0","0","0","1"],"scale":["1","1","1"],"slots":["a"],"submesh_indices":[],"tangents":[],"uvs":[["0","0"]],"vertices":[["0","0","0"]]}`
-   sha256=d6c67ec281b03bcb6a6ce7c8718aaa3b8bce00f86366df20d48ef88d6ae00b8f
+   `{"normals":[["0","1","0"]],"pos_1e4":["1","0","0"],"quat":["0","0","0","1"],"scale":["1","1","1"],"slots":["a"],"submesh_indices":{"kind":"absent"},"tangents":[],"uvs":[["0","0"]],"vertices":[["0","0","0"]]}`
+   sha256=2ddc334e8f27a5a46bbddfbd44d18bb9c1ad47cfe462df6d4374fbd003b48995
 計數：v3.6 fixture 104（v3.5 99＋新增五例＝104：denominator-anchor-missing、migration-material-guid、migration-new-locator、
 identity-n54-plus-rowfail、guid-format-census；分母兩例改打
 列不打 meta、不另計新增），unique caught_by 仍 83、shared extra 21；分支帳照
@@ -642,7 +646,9 @@ inconclusive、不簽 pass、gate 未釋放、不得開拍／開跑。
 
 1. 格1 migration/stable（id3570 格1）：new_census 重複 locator 判
    MIGRATION_KEYSET inconclusive、不得 dict 覆寫吞掉先到列（舊
-   assignment 重複同判）；material_guid/material_property_hash 缺席、
+   assignment 重複同判，畸形 locator 列同判 inconclusive 不崩潰）；
+   material_guid 缺席/空、material_property_hash 缺席（exempt 列
+   property 可為空字串，僅缺席/None 算缺欄）、
    expected_geometry_hash 與 geometry_hash 雙缺席皆 inconclusive，
    None==None 不放行；MIGRATION_PATH 存在時新 locator 的
    MIGRATION_KEYSET 不整批抑制，issue 清單須完整。stable census
@@ -685,7 +691,13 @@ inconclusive、不簽 pass、gate 未釋放、不得開拍／開跑。
    meta.snapshot_id 缺失＝SNAPSHOT_ID inconclusive（身分層），
    不得 KeyError。ASSIGN_SWAP 的 expected pair 擁有者是集合
    （兩 locator 合法共用同一 pair 不誤判，專門 assert 驗），且
-   非 replace 列攜帶他人 pair 同查。負例：
+   非 replace 列攜帶他人 pair 同查。明文不查範圍：exempt 列
+   new_material_guid 為空時無 assignment 目標 pair，其
+   material_property_hash 是保留材質的描述、非指派目標，單獨
+   property 互換不判 ASSIGN_SWAP（理由：assignment 對 exempt 列
+   不凍結 expected property，checker 無凍結對照可判；攜帶他人
+   完整 pair＝guid+property 則照查，見 assign-swap-nonreplace-row）。
+   負例：
    assign-provenance-census-both-missing、
    assign-provenance-frozen-at-zero、
    rollback-arbitrary-suffix-no-assignment、meta-snapshot-id-missing、
