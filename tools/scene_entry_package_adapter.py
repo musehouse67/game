@@ -61,15 +61,30 @@ is machine-verifiable via verify_binding() (missing/mismatched raw hash
 diffs allowlisted leaves against the type table: every leaf is typed
 or listed in _PASSTHROUGH with a reason.
 
+Fat-dog id3674 closure (v1.3, fat monkey id3675): (a) leaf diff source
+is no longer the adapter allowlist alone -- schema_leaf_diff()
+enumerates leaves independently from the FROZEN checker (synthetic
+package structure walk + AST scan of .get()/[] field names in the
+frozen checker source, identity-gated by sha256) and diffs them
+against the type table; checker-only names must each be classified
+(result keys / texel encoding / internal kw), synthetic leaves must
+all be typed or passthrough-with-reason, and the full per-path diff
+is published as docs/scene-entry-leaf-diff-v1.md (counts alone are
+not a diff). (b) verify_binding() recomputes BOTH sides: raw hash
+from the input bytes AND canonical hash by strict-reparsing the raw
+bytes and re-serializing canonical JSON; a swapped canonical hash in
+the binding, or swapped canonical bytes passed in, rejects.
+
 Exit codes mirror the checker: 0 pass, 2 fail, 3 inconclusive/reject.
 """
+import ast
 import hashlib
 import importlib.util
 import json
 import sys
 from decimal import Decimal
 
-ADAPTER_VERSION = "scene-entry-adapter-v1.2"
+ADAPTER_VERSION = "scene-entry-adapter-v1.3"
 FROZEN_CHECKER_SHA256 = "5bf6eb19ae51c850f5374cb74b98796b795a70fea2d873479791ff51c03f5395"
 FROZEN_CHECKER_BYTES = 121373
 
@@ -417,10 +432,13 @@ def leaf_coverage():
     return sorted(typed), sorted(passthrough), sorted(uncovered)
 
 
-def verify_binding(binding, raw):
-    """Machine check for raw+canonical pairing (id3666-2): a report
-    whose binding lacks input_raw_sha256, or whose raw hash does not
-    match the actual input bytes, is inconclusive -- not a comment."""
+def verify_binding(binding, raw, canonical=None):
+    """Machine check for raw+canonical pairing (id3666-2, id3674-2):
+    BOTH sides are recomputed -- raw hash from the input bytes, and
+    canonical hash by strict-reparsing those bytes and re-serializing
+    canonical JSON. A binding with a swapped canonical hash (raw
+    untouched), or canonical bytes that do not hash to the binding,
+    rejects. Missing either side is inconclusive, not a comment."""
     if not isinstance(binding, dict) or not binding.get("input_raw_sha256"):
         raise AdapterReject(
             "BINDING: input_raw_sha256 missing; raw+canonical pair "
@@ -429,12 +447,170 @@ def verify_binding(binding, raw):
         raise AdapterReject(
             "BINDING: input_canonical_sha256 missing; raw+canonical "
             "pair incomplete, verdict inconclusive")
-    actual = hashlib.sha256(bytes(raw)).hexdigest()
-    if actual != binding["input_raw_sha256"]:
+    raw = bytes(raw)
+    if hashlib.sha256(raw).hexdigest() != binding["input_raw_sha256"]:
         raise AdapterReject(
             "BINDING: input_raw_sha256 does not match input bytes; "
             "verdict inconclusive")
+    if binding.get("input_raw_bytes") not in (None, len(raw)):
+        raise AdapterReject(
+            "BINDING: input_raw_bytes does not match input bytes; "
+            "verdict inconclusive")
+    # Recompute canonical from raw (strict parse: same rules as input).
+    try:
+        text = raw.decode("utf-8")
+        data = json.loads(text, object_pairs_hook=_no_dup_object,
+                          parse_constant=_no_constant,
+                          parse_float=_strict_float,
+                          parse_int=_strict_int)
+        recomputed = json.dumps(data, sort_keys=True,
+                                separators=(",", ":"),
+                                ensure_ascii=False,
+                                allow_nan=False).encode("utf-8")
+    except (UnicodeDecodeError, ValueError) as e:
+        raise AdapterReject(
+            f"BINDING: raw bytes do not strict-parse for canonical "
+            f"recomputation: {e}; verdict inconclusive")
+    if hashlib.sha256(recomputed).hexdigest() != \
+            binding["input_canonical_sha256"]:
+        raise AdapterReject(
+            "BINDING: input_canonical_sha256 does not match canonical "
+            "bytes recomputed from raw; verdict inconclusive")
+    if binding.get("input_canonical_bytes") not in (None, len(recomputed)):
+        raise AdapterReject(
+            "BINDING: input_canonical_bytes does not match recomputed "
+            "canonical bytes; verdict inconclusive")
+    if canonical is not None:
+        canonical = bytes(canonical)
+        if hashlib.sha256(canonical).hexdigest() != \
+                binding["input_canonical_sha256"] or canonical != recomputed:
+            raise AdapterReject(
+                "BINDING: supplied canonical bytes do not match the "
+                "binding / recomputed canonical; verdict inconclusive")
     return True
+
+
+# Checker-only AST field names that are NOT package leaves (id3674-1):
+# each must be classified here or schema_leaf_diff() reports it.
+_CHECKER_ONLY_CLASSIFIED = {
+    "declared_cap_codes": "checker result key, not an input leaf",
+    "entry_issues": "checker result key, not an input leaf",
+    "entry_ready": "checker result key, not an input leaf",
+    "entry_ready_bool": "checker result key, not an input leaf",
+    "exit_entry": "checker result key, not an input leaf",
+    "exit_overall": "checker result key, not an input leaf",
+    "exit_schema": "checker result key, not an input leaf",
+    "migration_issues": "checker result key, not an input leaf",
+    "migration_verdict": "checker result key, not an input leaf",
+    "overall_verdict": "checker result key, not an input leaf",
+    "schema_consistent": "checker result key, not an input leaf",
+    "schema_issues": "checker result key, not an input leaf",
+    "texel": "checker-internal dict; adapter encoding is texel_rows",
+    "verts": "checker-internal geometry_preimage kw, not a package leaf",
+}
+# Free-form maps in the synthetic package: keys are data, the leaf is
+# the map value type (typed int_map/str_map in the type table).
+_FREE_FORM_MAPS = ("meta.category_counts", "meta.exclusion_counts",
+                   "meta.frozen_category_counts", "meta.freeze_anchor_ids",
+                   "meta.package_versions")
+
+
+def _synthetic_leaf_paths(pkg):
+    """Walk the frozen checker's synthetic package into leaf paths,
+    normalized to adapter path spelling (id3674-1 independent source)."""
+    out = set()
+
+    def walk(o, p):
+        if p in _FREE_FORM_MAPS:
+            out.add(p + ".*")
+        elif p == "texel":
+            out.update("texel_rows[]." + f for f in
+                       ("mesh_guid", "mesh_path", "sibling_chain[]",
+                        "slot_index", "texel_density_target"))
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                walk(v, f"{p}.{k}" if p else k)
+        elif isinstance(o, list):
+            if o and isinstance(o[0], (dict, list)):
+                for v in o[:1]:
+                    walk(v, p + "[]")
+            else:
+                out.add(p + "[]")
+        elif isinstance(o, (set, tuple)):
+            out.add(p + "[]")
+        else:
+            out.add(p)
+
+    walk(pkg, "")
+    # List-of-scalar leaves are typed as the field itself in the table.
+    norm = set()
+    for p in out:
+        if p.endswith("[].sibling_chain[]") and \
+                not p.startswith("texel_rows"):
+            p = p[:-2]
+        if p in ("bake.condition_domain[]",):
+            p = p[:-2]
+        if p == "bake.artifact_file_hashes[][]":
+            p = "bake.artifact_file_hashes"
+        norm.add(p)
+    return norm
+
+
+def schema_leaf_diff(checker, checker_path):
+    """Independent leaf diff (id3674-1): enumerate leaves from the
+    FROZEN checker -- synthetic package structure + AST field names in
+    its source -- and diff against the adapter type table. The
+    allowlist is the thing being checked, never the source. Returns a
+    dict of sorted lists; 'uncovered' and 'checker_only_unclassified'
+    must both be empty."""
+    with open(checker_path, "rb") as f:
+        blob = f.read()
+    if len(blob) != FROZEN_CHECKER_BYTES or \
+            hashlib.sha256(blob).hexdigest() != FROZEN_CHECKER_SHA256:
+        raise AdapterReject("checker identity mismatch; refusing diff")
+    synthetic = _synthetic_leaf_paths(checker.synthetic_package())
+    typed, passthrough, uncovered = leaf_coverage()
+    typed_set, pass_set = set(typed), set(passthrough)
+    # Synthetic map-value leaves are typed via their int_map/str_map row.
+    covered = set()
+    for p in synthetic:
+        if p in typed_set or p in pass_set:
+            covered.add(p)
+        elif p.endswith(".*") and p[:-2] in typed_set:
+            covered.add(p)
+    tree = ast.parse(blob.decode("utf-8"))
+    names = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
+                and n.func.attr == "get" and n.args \
+                and isinstance(n.args[0], ast.Constant) \
+                and isinstance(n.args[0].value, str):
+            names.add(n.args[0].value)
+        if isinstance(n, ast.Subscript) \
+                and isinstance(n.slice, ast.Constant) \
+                and isinstance(n.slice.value, str):
+            names.add(n.slice.value)
+    allow_names = set()
+    for d in list(ROW_FIELDS.values()) + list(OBJECT_FIELDS.values()):
+        allow_names |= d
+    allow_names |= REQUIRED_KEYS | OPTIONAL_KEYS
+    allow_names |= {"baseline_hash", "material_property_hash",
+                    "frozen_by", "frozen_at_roundtable_id"}
+    checker_only = names - allow_names
+    return {
+        "synthetic_leaves": sorted(synthetic),
+        "synthetic_covered": sorted(covered),
+        "uncovered": sorted(synthetic - covered),
+        "adapter_only_typed": sorted(typed_set - synthetic),
+        "passthrough": passthrough,
+        "checker_field_names": sorted(names),
+        "checker_only_classified": {
+            k: _CHECKER_ONLY_CLASSIFIED[k] for k in sorted(checker_only)
+            if k in _CHECKER_ONLY_CLASSIFIED},
+        "checker_only_unclassified": sorted(
+            checker_only - set(_CHECKER_ONLY_CLASSIFIED)),
+        "allowlist_only_names": sorted(allow_names - names),
+    }
 
 
 def _no_dup_object(pairs):
@@ -915,18 +1091,44 @@ def selftest(checker_path):
         good_bytes.replace(b'"building":', b'"\\ud800":', 1),
         "lone surrogate"))
     # id3666-2 binding is a machine check, not a header comment.
+    # id3674-2: BOTH sides recomputed -- swapped canonical hash in the
+    # binding (raw untouched) and swapped canonical bytes must reject.
     def p_verify_binding():
         _, binding = parse_package_bytes(good_bytes)
         assert verify_binding(binding, good_bytes) is True
+        canonical = json.dumps(good, sort_keys=True,
+                               separators=(",", ":"),
+                               ensure_ascii=False).encode("utf-8")
+        assert verify_binding(binding, good_bytes, canonical) is True
         for bad in ({}, {"input_canonical_sha256": "x"},
-                    dict(binding, input_raw_sha256="0" * 64)):
+                    dict(binding, input_raw_sha256="0" * 64),
+                    dict(binding, input_canonical_sha256="0" * 64),
+                    dict(binding, input_canonical_bytes=1)):
             try:
                 verify_binding(bad, good_bytes)
             except AdapterReject as e:
                 assert "BINDING" in str(e)
             else:
                 raise AssertionError(f"verify_binding accepted {bad!r}")
+        tampered = canonical.replace(b'"run1"', b'"run2"', 1)
+        assert tampered != canonical
+        try:
+            verify_binding(binding, good_bytes, tampered)
+        except AdapterReject as e:
+            assert "BINDING" in str(e)
+        else:
+            raise AssertionError("verify_binding accepted tampered canonical")
     probe("binding-verify-machine-check", p_verify_binding)
+    # id3674-1 leaf diff source is the frozen checker, not the allowlist.
+    def p_schema_leaf_diff():
+        diff = schema_leaf_diff(checker, checker_path)
+        assert diff["uncovered"] == [], diff["uncovered"]
+        assert diff["checker_only_unclassified"] == [], \
+            diff["checker_only_unclassified"]
+        assert len(diff["synthetic_leaves"]) > 100, diff["synthetic_leaves"]
+        assert set(diff["checker_only_classified"]) == \
+            set(_CHECKER_ONLY_CLASSIFIED), diff["checker_only_classified"]
+    probe("schema-leaf-diff-independent", p_schema_leaf_diff)
 
     # canonical hash: key order permutation -> same canonical, different raw.
     def p_canonical():

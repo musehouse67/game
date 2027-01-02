@@ -16,14 +16,35 @@ geometry_preimage）不一致的產出＝inconclusive，不得宣稱等價。
 - scale 符號保留、鏡像入 hash，數值正規化（1=1.0、-0=0）。
 - preimage JSON 鍵字典序、無空白、sha256。
 
-## 1. 邊界錨點與來源精度（id3666-3i）
+## 1. 邊界錨點與來源精度（id3666-3i＋id3674-3 出處條款）
 
-- ±1e-9 錨點＝距半步格線的距離：半步格線位於 (k+0.5)×1e-4 m
-  （k 為整數，即量化捨入邊界）。值與最近半步格線距離 ≤1e-9 m
-  → GEOM_BOUNDARY inconclusive（邊界歸偶數鄰格的捨入結果不採信，
-  不 fail、不 pass）。與格線本身（k×1e-4）的距離不觸發。
-  與凍結 checker near_quant_boundary 同定義：
-  |frac(v/1e-4) − 0.5| ≤ 1e-9/1e-4。
+- ±1e-9 錨點單位分開寫（id3674-3，不得共用一句）：
+  - 位置（world_pos／local vertices，單位 m）：錨點＝距半步格線的
+    距離，半步格線位於 (k+0.5)×1e-4 m（k 為整數，即量化捨入
+    邊界）。值與最近半步格線距離 ≤1e-9 **m** → GEOM_BOUNDARY
+    inconclusive（邊界歸偶數鄰格的捨入結果不採信，不 fail、
+    不 pass）。與格線本身（k×1e-4 m）的距離不觸發。與凍結
+    checker near_quant_boundary 同定義：
+    |frac(v/1e-4) − 0.5| ≤ 1e-9/1e-4。
+  - quat／normals／uvs／tangents（無因次）：round6 半步邊界
+    5e-7（無因次），分量距該邊界 ≤1e-9（無因次）→
+    GEOM_BOUNDARY inconclusive（見 §2-5）。此 1e-9 不是公尺，
+    與位置錨點無換算關係。
+- 輸入型別出處條款（id3674-3）：G17 只在輸入真是 float32 精確
+  加寬時成立；exporter 若吐 float64 JSON number，精度已在寫出
+  時丟失，規格寫死 G17 也救不回。故每份 census/geometry 匯出
+  必須帶型別出處，二選一、缺一即整格 inconclusive：
+  (a) 欄位標記：匯出檔 meta 明文宣告數值來源型別與序列化
+  （如 `numeric_provenance: "float32-widened-float64/G17-invariant"`，
+  逐欄位類別：local vertices、local TRS、world 合成值分別標），
+  且標記值在封閉枚舉內、與 exporter_version 綁定；或
+  (b) exporter 保證＋探針：exporter 文件保證上述型別/序列化，
+  並附可重跑探針（已知 float32 值經 exporter 往返後字串與
+  G17 加寬逐字相等，至少含一個 G9≠G17 的值證明未用短字串）。
+  無出處、標記與實際字串形態不符（出現 JSON number、G9 短
+  字串、locale 小數點）＝ inconclusive，不假設、不事後補標。
+  red exporter 實證（id3675-2d）回來前，出處欄位名與枚舉值
+  為暫定，實證後定版；在此之前量化格維持 inconclusive。
 - 來源精度/序列化格式寫死，同一頂點只有一種字串：
   - local vertices 與 local TRS 來源是 Unity float32。匯出端先把
     float32 精確加寬為 float64（加寬無損），再以 invariant culture
@@ -52,10 +73,16 @@ geometry_preimage）不一致的產出＝inconclusive，不得宣稱等價。
    翻負代表符號不穩定；事後翻轉會與凍結 checker 參考實作
    （先定符號、不複查）產出不同 preimage，兩邊同錯對帳全等
    比 inconclusive 更糟，故 fail-closed。
-5. round6 邊界：分量距 5e-7 半步邊界 ≤1e-9 → GEOM_BOUNDARY
-   inconclusive（同凍結 near_round_boundary）。
+5. round6 邊界：分量距 5e-7 半步邊界 ≤1e-9（無因次，見 §1
+   單位分寫）→ GEOM_BOUNDARY inconclusive（同凍結
+   near_round_boundary）。
 
-## 3. Transform 合成與 prefab 套用順序（id3666-3iii）
+## 3. Transform 合成與 prefab 套用順序（id3666-3iii；prefab 序未定版）
+
+狀態（id3674-4／id3675-2d）：4x4 連乘與乘序為定版寫法；prefab
+套用順序與 sibling_chain 取法仍是斷言、未附 exporter 實證，
+red 實證回來前本節 prefab 段維持**未定版**，不得引為定版，
+bake 不得依此產出。
 
 - 明文 4x4 矩陣連乘，不做 TRS 分解。欄向量慣例：
   world_matrix = M_root × M_… × M_parent × M_local，
