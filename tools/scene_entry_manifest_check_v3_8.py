@@ -822,13 +822,15 @@ def _validate_impl(pkg):
     # census_complete or baked, every census row must carry material_guid;
     # absence is inconclusive (missing evidence), never a silent pass.
     # Present-but-empty/non-string stays GUID_FORMAT fail in the scan below.
-    # Non-bool claim values (1, "true", ...) are a broken claim shape, not
-    # an unclaimed pre-bake census: fail closed inconclusive instead of
-    # silently downgrading to present-only via the `is True` guard
-    # (fat dog id3630-3).
-    for _claim, _val in (("meta.census_complete", meta.get("census_complete")),
-                         ("bake.baked", bake.get("baked"))):
-        if _val is not None and not isinstance(_val, bool):
+    # Non-bool claim values (1, "true", null, ...) are a broken claim
+    # shape, not an unclaimed pre-bake census: fail closed inconclusive
+    # instead of silently downgrading to present-only via the `is True`
+    # guard (fat dog id3630-3, id3636-3). Unclaimed means the field is
+    # absent; a present null is a bad shape, not a second unclaimed form.
+    for _claim, _box, _key in (("meta.census_complete", meta, "census_complete"),
+                               ("bake.baked", bake, "baked")):
+        _val = _box.get(_key)
+        if _key in _box and not isinstance(_val, bool):
             s("CENSUS_MATERIAL", "inconclusive",
               f"{_claim} non-bool claim value {_val!r}: completeness claim shape invalid, not downgraded to present-only")
     if meta.get("census_complete") is True or bake.get("baked") is True:
@@ -1670,6 +1672,14 @@ def selftest():
     mut("bake-baked-nonbool-claim", "inconclusive", "CENSUS_MATERIAL",
         lambda p: p["bake"].update(baked="true"),
         ["bake.baked='true'(non-bool)"])
+    # fat dog id3636-3 / fat monkey id3637-2: present null is a bad
+    # claim shape, not unclaimed (unclaimed = field absent).
+    mut("census-complete-null-claim", "inconclusive", "CENSUS_MATERIAL",
+        lambda p: p["meta"].update(census_complete=None),
+        ["meta.census_complete=None(null)"])
+    mut("bake-baked-null-claim", "inconclusive", "CENSUS_MATERIAL",
+        lambda p: p["bake"].update(baked=None),
+        ["bake.baked=None(null)"])
     _all_touched_pairs, _all_sites = set(), set()
     for name, verdict, code, tier, fn, diff in cases:
         p = copy.deepcopy(base)

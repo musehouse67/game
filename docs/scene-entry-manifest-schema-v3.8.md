@@ -782,11 +782,19 @@ guid-format-exclusion 記通過，rollback-suffix／assign-swap 記
    cofire=[]）。宣稱值型別（fat dog id3630-3）：census_complete／
    baked 存在且非布林（1、"true" 等）是宣稱形狀壞掉，不得因
    `is True` 嚴格判定靜默降級回 present-only，判 CENSUS_MATERIAL
-   inconclusive（fail-closed；缺席／None 視為未宣稱）。負例
+   inconclusive（fail-closed）。未宣稱＝欄位缺席，null 為壞形狀
+   （fat dog id3636-3、fat monkey id3637-2）：census_complete／
+   baked 存在且值為 None 同判 CENSUS_MATERIAL inconclusive，
+   不得因序列化出 null 靜默降級 present-only；缺席已是「未宣稱」
+   的合法寫法，不給第二種。負例
    census-complete-nonbool-claim（census_complete=1）、
    bake-baked-nonbool-claim（baked="true"），皆 inconclusive/
    CENSUS_MATERIAL/3、cofire=[]（base census 列皆有
-   material_guid，僅型別守衛發射）。synthetic 正例 census 列補 material_guid=
+   material_guid，僅型別守衛發射）；null 兩例
+   census-complete-null-claim（census_complete=None，cofire=[]）、
+   bake-baked-null-claim（baked=None，另合法共發 N55 未 baked，
+   同為 inconclusive），皆 inconclusive/CENSUS_MATERIAL/3。
+   synthetic 正例 census 列補 material_guid=
    old_material_guid，使 baked 正例自洽。
    SYNTHETIC 定義：pkg.synthetic 或 meta.package_kind=synthetic
    時 entry 層恰追加一次的 inconclusive cap（強制 entry_ready
@@ -806,8 +814,8 @@ guid-format-exclusion 記通過，rollback-suffix／assign-swap 記
    entry_issues、納入 exact-set，僅因 fail>inconclusive 優先序
    使 overall=fail，未被遮蔽或刪除；計數不得當六個獨立故障。
    日後 early guard 使集合縮小須經裁決更新預期集，不得直接改綠。
-計數：fixture 165（163＋id3630-3 非布林宣稱兩例），unique
-caught_by 98、shared extra 67；per-fixture pair 帳（A 單位）
+計數：fixture 167（165＋id3637-2 null 宣稱兩例），unique
+caught_by 98、shared extra 69；per-fixture pair 帳（A 單位）
 static 152／touched 125／untouched 27（CENSUS_MATERIAL 發射站
 兩處：缺席門檻＋非布林型別守衛，皆已觸及），以 selftest
 輸出為準。unique 仍是算術帳、非覆蓋
