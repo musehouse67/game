@@ -1,28 +1,36 @@
-# 逐碼上限來源產生方案 v2（id3728 裁決 fold，提案、非定版）
+# 逐碼上限來源產生方案 v2.1（id3742 小 fold，提案、非定版）
 
 狀態：只提產生方法，不報任何計數／上限數字。逐碼上限來源格維持
-inconclusive；本版以 v1 檔（commit `15d92f83`，
-`docs/scene-entry-exempt-cap-source-proposal-v1.md` 6018B）為底，
-fold id3724 盲封管線＋三桶封存，並全數採納 red id3726 五點與
-fat dog id3727 六點，依 fat monkey id3728 裁決寫死。經 red 核封存／
-時間證明、fat dog 核搬移與上界方向、fat monkey 裁定後才可執行；
+inconclusive；本版以 v2 檔（branch head
+`00c8cd8a3d8bd8b746aa7766e9496864ae6cbbde`，
+`docs/scene-entry-exempt-cap-source-proposal-v2.md` 12765B sha256
+`ee4b5981cdae75ad9f696c5ca6344f5ec3eeff894f5e65bf48ce516d7f5df216`）
+為底，原地小 fold red id3740 三洞＋小項（manifest 綁密文、鑰分片
+交付、承諾編碼歧義；已知資訊宣告入順序、supersede 處置、dry-run
+同版、揭曉程序）＋fat dog id3741 八點中屬本檔者（方向矩陣、
+out-of-scope 同批封存、否定證據、snapshot 可載入集輸入），依
+fat monkey id3742 裁決寫死，未改動段落照 v2。red 只重核封存
+改動段、fat dog 只重核搬移／上界改動段與方向矩陣並親算兩檔
+hash；兩核都過才進 dry-run 設計。
 兩核未過前不開計、不指派計數者、margin 不裁。
 帳 78/1/5、整體 inconclusive、不簽 pass、gate 未釋放、
 不得 bake／開拍／開跑，不用 pingu。
 
 ## 0. 前置條件：定義先凍結，未滿足不開計
 
-與 exempt criteria v4 §1/§3 同一套定義，同批以 commit＋hash 凍結，
+與 exempt criteria v4.1 §1/§3 同一套定義，同批以 commit＋hash 凍結，
 不許計數一套、對帳另一套（id3724、id3728-3）：
 
-- canonical 序列化定版（v4 §1-5）：單一分隔符 U+0009、轉義齊全、
+- canonical 序列化定版（v4.1 §1-5）：單一分隔符 U+0009、轉義齊全、
   locator 欄位格式寫死；未定版計數檔 hash 不可重現，不開計。
-- 分母／numerator 定義（v4 §1-10、§3）：分母＝census slot-expanded
+- 分母／numerator 定義（v4.1 §1-10、§3）：分母＝census slot-expanded
   全集；exclusion 列為 census 子集且計入 10% 總上限 numerator
-  （逐碼上限只數該碼 exempt 列）；三分區判定樹（v4 §3）與計數單位
+  （逐碼上限只數該碼 exempt 列）；三分區判定樹（v4.1 §3）與計數單位
   （逐 slot 列）凍結。任一未定不計數。
-- 類別判定樹凍結：每列依確定性規則恰歸一桶（§2 三桶＋replace
-  候選），含 unclassified 桶；封存後改規則＝整批作廢重來。
+- 類別判定樹凍結：每列依確定性規則歸桶（§2 三桶＋replace＋
+  out-of-scope 候選），含 unclassified 桶；雙碼同時成立者候選
+  階段雙計入兩碼（§2），不由判定樹順序默默選碼。封存後改
+  規則＝整批作廢重來。
 
 ## 1. 角色表（id3728-1 維持 id3721，廢 v1 的 red 計數版）
 
@@ -47,9 +55,15 @@ fat dog id3727 六點，依 fat monkey id3728 裁決寫死。經 red 核封存�
   依凍結判定樹分入三桶一起封存（id3724、fat dog id3722-1）：
   (a) 逐 reason code exempt 候選（vertex_color_keep／non_building／
   proxy_only；all_one 另計、不入逐碼來源，但其候選量同批封存供
-  19 對帳）；(b) exclusion 候選；(c) unclassified。replace 候選量
-  與計數宇宙總量、逐桶加總一致性斷言（管線內跑、只輸出
-  pass/fail）同批封存。只封 exempt 候選不接受——搬移須現形。
+  19 對帳）；(b) exclusion 候選；(c) unclassified；(d) replace
+  候選；(e) **out-of-scope 逐列**（locator∉census，id3741-2）。
+  authoring 列舉總量＝census＋out-of-scope 逐鍵對帳、逐桶加總
+  一致性斷言（管線內跑、只輸出 pass/fail）同批封存；判出
+  census 同時縮分母／逃候選／逃 numerator 的口堵死。census
+  slot-expanded 完整性須獨立證明（authoring 逐 mesh submesh
+  數加總 vs census 列集逐鍵差集、獨立路徑列舉對帳，§3），
+  不靠 census 自報總數；漏 slot 差集非空整格 inconclusive。
+  只封 exempt 候選不接受——搬移須現形。
 - 逐列分類表（locator 欄位＋桶＋理由碼候選）與總數一起封存；
   只有總數、無逐列表不接受。不是 exempt 真列（循環），也不是
   frozen_category_counts 定義／synthetic fixture（id3720）。
@@ -64,64 +78,192 @@ fat dog id3727 六點，依 fat monkey id3728 裁決寫死。經 red 核封存�
   |---|---|---|---|
   | vertex_color_keep | material_class=vertex_color、COLOR 驅動 | audit 實值表列＋mesh COLOR 通道存在性 | 納入候選 |
   | non_building | category≠building、runtime_present | category 來源欄＋A/B 列舉 runtime 旗標 | 納入候選 |
-  | proxy_only | bake-strip 可載入集缺席 | build scene/bundle/Resources/Addressables 列舉＋geometry/material hash 缺席 | 納入候選 |
+  | proxy_only | bake-strip 可載入集缺席 | build scene/bundle/Resources/Addressables 列舉＋geometry/material hash 缺席＋bake provenance 對照 | 納入候選 |
   | all_one_deferred | COLOR 通道存在且 a 全 1 | COLOR 通道存在性＋a 原始統計 | 納入候選（另計） |
   | exclusion | runtime 不可載入／editor-only | 同 proxy 列舉證據＋editor-only 標記 | 納入 exclusion 候選 |
   | （無） | 以上皆可觀測且不成立 | 逐欄證據齊 | replace 候選 |
 
   對照表未凍結或任一條件無可觀測證據且未預設納入＝封存數字
   方向不明，上限格 inconclusive。
-- **跨桶搬移**（fat dog id3727-2、id3728-2 裁 (a)）：封存後
-  跨桶搬移＝整格 inconclusive。只封不罰不算堵住；揭曉後重分類
-  亦同，不留對帳口徑爭議。
+- **否定判定也要證據**（fat dog id3741-3、id3742-2）：缺證據
+  預設納入只堵證據不存在，不堵證據齊全但為假。逐碼「不進
+  候選」須正面否定證據且與肯定判定**不同源**；單一來源或
+  同源預設納入候選（雙計亦可）。寫不出獨立否定證據的碼全
+  納入候選，不准用判定樹順序假裝上界。逐碼否定證據（同批
+  凍結）：vertex＝audit class≠vertex_color 且 mesh 無 COLOR
+  通道（兩源）；non_building＝category=building 雙源一致；
+  proxy＝locator 在可載入集內或 bake provenance 顯示被併入；
+  all_one＝COLOR 存在且 a 統計 min<1.0（精確）；exclusion＝
+  runtime 可載入集內查到該列。否定證據缺／同源／矛盾＝納入。
+  雙碼同時成立候選階段**雙計入兩碼**，真列落一碼待裁、另一
+  碼收窄不算搬移（v4.1 §1-3）。
+- **跨桶搬移方向矩陣**（fat dog id3741-1、id3742-1；取代 v2
+  「跨桶一律整格死」字面，候選本是上界、收窄必然）：只准
+  收窄——逐碼 exempt 候選→同碼 exempt 或 replace；exclusion
+  候選→exclusion 或 replace；all_one 候選→all_one 或 replace；
+  replace 候選→replace。禁止（任一＝整格 inconclusive）：
+  replace 候選→任何 exempt/exclusion、碼 A→碼 B（雙計列真列
+  落其一除外）、exempt↔exclusion、census 內→out-of-scope、
+  out-of-scope→census 內任何桶、unclassified→任何桶。真列
+  桶名與候選桶名同名對帳，收窄列標 `narrowed_to_replace`，
+  不改寫封存逐列分類表。
 
 ## 3. snapshot 身分與工具
 
-- snapshot 身分（fat dog id3727-3）＝場景／prefab／.meta 檔案清單
-  canonical hash＋引擎版本＋package lock（Packages/packages-lock.json）
-  hash＋ProjectSettings／importer 設定 hash；計數與 census 兩邊
-  用同一組，任一不同＝不同源、整格 inconclusive。
+- snapshot 身分（fat dog id3727-3、id3741-7）＝場景／prefab／
+  .meta 檔案清單 canonical hash＋引擎版本＋package lock
+  （Packages/packages-lock.json）hash＋ProjectSettings／importer
+  設定 hash＋**可載入集輸入逐項**：build scene 清單
+  （EditorBuildSettings）、Addressables 設定與 catalog、bundle
+  清單、Resources 目錄清單，各自 hash 入 snapshot；缺一項＝
+  身分不完整、不開計。計數與 census 兩邊同一組，任一不同＝
+  不同源、整格 inconclusive。
 - 列舉路徑 B（隔離 Unity 副本載入後階層獨立列舉，id3700 正典）；
-  交叉核對至少一邊獨立路徑：直接解析 .meta GUID 圖 vs 場景 YAML
-  引用圖（同源雙讀不算交叉）；逐鍵差集非空＝inconclusive，
-  不取其一。A/B 共用 Unity 載入語意殘餘風險保留註記。
+  交叉核對至少一邊獨立路徑且**能證明檔案集完整**：.meta GUID
+  圖 vs 場景 YAML 引用圖同源於同一檔案集、整批缺失兩邊一起
+  看不到，不算獨立完整性證明；須另一邊來自檔案集外錨（如
+  repo tree／tracked 檔清單與 snapshot 清單逐鍵對帳）。
+  逐鍵差集非空＝inconclusive，不取其一。A/B 共用 Unity 載入
+  語意殘餘風險保留註記。
 - 計數工具 repo 內確定性腳本，commit 全長＋檔案 sha256 釘版寫入
   manifest；禁用人工 tally／手改輸出；同 snapshot 兩次、兩環境
   輸出 hash 相同否則停。工具或定義升版，舊封存失效重計重封。
 
 ## 4. 盲封管線、加密與鑰（red id3726-1/2、fat dog id3727-6）
 
-- 管線盲封：腳本在記憶體內產生 canonical 計數檔後直接加密，
-  stdout 只輸出承諾 hash 與 pass/fail；明文不落 stdout／暫存檔／
-  Unity log／例外訊息。操作者看不到明文——此宣稱須先證明：
-  **dry-run** 用 synthetic 數字跑完整管線，證明上述四處不落明文、
-  兩次輸出 hash 一致、鑰在管線內產生且計數者不經手全鑰；
-  dry-run 過了才指派計數者（id3728-1）。執行環境（Unity Editor
-  可用性）同批證明；未證明前不開計、不把 red 塞回計數＋自驗。
+- 管線盲封：腳本在記憶體內產生 canonical 計數檔（格式 §5）後
+  直接加密，stdout 只輸出 commitment、seal manifest（§5）、
+  密封分片 blob 與 pass/fail；明文、全鑰、鑰分片明文、salt
+  不落 stdout／stderr／
+  暫存檔／Unity log／例外訊息。操作者看不到明文——此宣稱須先
+  證明：**dry-run** 用 synthetic 數字跑完整管線，證明上述五處
+  不落明文／全鑰／分片明文／salt、兩次輸出 hash 一致、鑰在
+  管線內產生且計數者不經手全鑰、密封分片（下）只能由對應
+  收件者私鑰解開且互換收件者必 fail、公鑰指紋不符必 abort；
+  dry-run 過了才指派計數者（id3728-1）。**dry-run 用的工具
+  commit 必須與正式計數同一 commit**（id3740-4）；工具改版
+  （含相依套件升版）dry-run 重跑、證據重貼，舊 dry-run 不沿用。
+  dry-run 證據（工具 commit 全長、synthetic 輸入 hash、兩次
+  輸出 hash、逐項檢查結果）貼圓桌後才指派計數者。執行環境
+  （Unity Editor 可用性）同批證明；未證明前不開計、不把 red
+  塞回計數＋自驗。
 - 加密規格寫死：AEAD **AES-256-GCM**，96-bit 隨機 nonce，
-  associated data＝manifest canonical bytes。鑰由管線內 CSPRNG
-  產生，計數者不產生、不經手全鑰；鑰以 XOR 二分片
-  （key = share_red XOR share_fatdog，分片由管線內產生）分別
-  交付 red／fat dog，任一單方解不開；fat monkey／Piggy 不持
-  分片。分片遺失＝無法揭曉＝整格 inconclusive，不設後門
-  （margin 已凍結時另觸發 §7 燒毀條款）。
-- padding：明文（計數檔＋salt）padding 到固定級距
-  （1 MiB 整數倍，長度欄在 AEAD 明文內），密文長度只洩漏級距、
-  不洩漏逐列檔大小／列數（red id3726-2）。manifest 不含大小。
+  associated data＝**core manifest canonical bytes**（§5；
+  core 在加密前凍結，不含密文 hash，避免 AD 與密文 hash 的
+  循環依賴，id3740-1）。鑰由管線內 CSPRNG 產生 32 bytes，
+  計數者不產生、不經手全鑰；share_red 由管線內 CSPRNG 產生
+  32 bytes，share_fatdog = key XOR share_red（key =
+  share_red XOR share_fatdog）；fat monkey／Piggy 不持分片。
+  分片遺失＝無法揭曉＝整格 inconclusive，不設後門（margin
+  已凍結時另觸發 §7 燒毀條款）。
+- **鑰分片交付（id3740-2，盲封破口修補）**：分片明文不得以
+  檔案／stdout／任何計數者可讀形式離開管線。計數前 red 與
+  fat dog 各自在本機產生 X25519 金鑰對，公鑰（32 bytes raw、
+  小寫 hex）與指紋（sha256(raw 公鑰) 小寫 hex）貼圓桌錨定，
+  私鑰永不離開本人環境、不貼圓桌不進 repo。管線內以 HPKE
+  base mode（DHKEM(X25519, HKDF-SHA256)＋HKDF-SHA256＋
+  AES-256-GCM，RFC 9180）把每片密封給對應收件者：
+  info＝UTF-8 `exempt-cap-share-v2.1`，AAD＝
+  `LP("share") ‖ LP(role) ‖ LP(recipient_pubkey_raw)`，
+  role ∈ {`red`, `fatdog`}（LP 定義 §5）；密封分片 blob＝
+  HPKE enc（32 bytes）‖ ciphertext（32 bytes 明文＋16 bytes
+  tag）。管線只輸出密封 blob，計數者看得到 blob、解不開；
+  blob 的 sha256 寫入 seal manifest（§5），收件者收到後核
+  blob hash 與圓桌錨定的 seal manifest 一致，不一致即 abort
+  並整格 inconclusive。公鑰指紋與圓桌錨定不符，管線 abort、
+  不產生密封分片。做不到公鑰密封交付（環境無 HPKE 實作等）
+  ＝不宣稱盲、整格 inconclusive，不降級成明文交付。
+  殘餘信任假設明講：密封交付堵的是交付路徑，堵不了計數者
+  改跑未釘版的管線程式竊取明文；盲宣稱以「釘版工具原樣
+  執行」為前提，dry-run 證明的是釘版工具的行為，不是
+  操作者的誠實。
+- padding 與明文佈局寫死：AEAD 明文＝8-byte big-endian
+  `real_len` ‖ canonical_counts ‖ salt（32 bytes）‖ zero
+  padding，總長 padding 到 1 MiB 整數倍；real_len＝
+  canonical_counts 長度＋32。密文 blob＝nonce（12 bytes）‖
+  AES-GCM ciphertext ‖ tag（16 bytes）；密文長度只洩漏
+  padding 級距，不洩漏逐列檔大小／列數（red id3726-2）。
+  manifest 不含大小（padding 級距本身除外，級距是公開參數）。
 
 ## 5. 承諾編碼、manifest 與時間錨（red id3726-3/4）
 
-- 承諾構造 length-prefixed，防欄位邊界移位碰撞：
-  `LP(x)`＝8-byte big-endian 長度＋x 的 bytes；
-  `commitment = sha256(LP("exempt-cap-source-v2") ‖ LP(snapshot_hash)
-  ‖ LP(definitions_hash) ‖ LP(tool_commit) ‖ LP(canonical_counts)
-  ‖ LP(salt))`，salt＝256-bit 隨機、隨明文加密封存，防小數字
-  字典反推。definitions_hash 涵蓋 canonical 規格本身＋判定樹＋
-  §2 對照表＋分母定義，任一改版 hash 即變。
-- manifest 全文（snapshot／definitions／tool 三 hash、工具 commit、
-  角色表、桶定義、padding 級距、**不含任何數字與大小**）與
-  commitment **同貼圓桌**（不只貼承諾值），密文＋manifest commit
-  進 branch；明文與 salt 不進 repo、不貼圓桌。
+- 承諾構造 length-prefixed，防欄位邊界移位碰撞（id3740-3
+  逐欄編碼寫死）：`LP(x)`＝8-byte big-endian 長度＋x 的 bytes；
+  `commitment = sha256(LP(domain) ‖ LP(snapshot_hash)
+  ‖ LP(definitions_hash) ‖ LP(tool_commit)
+  ‖ LP(tool_file_sha256) ‖ LP(canonical_counts) ‖ LP(salt))`，
+  逐欄 bytes 表示固定如下，照此重算不得有第二種讀法：
+  domain＝UTF-8 `exempt-cap-source-v2.1`；snapshot_hash／
+  definitions_hash／tool_file_sha256＝**raw 32 bytes**（不是
+  hex 字串）；tool_commit＝40 字元小寫 hex 解碼的 **raw
+  20 bytes**，長度或字元集不符即 abort；canonical_counts＝
+  下述 counts 檔的 exact bytes；salt＝管線內 CSPRNG 產生的
+  raw 32 bytes，隨明文加密封存（§4 明文佈局），防小數字
+  字典反推，計數者不產生、不經手 salt 明文。
+  definitions_hash 涵蓋 canonical 規格本身＋判定樹＋§2 對照表
+  ＋分母定義，任一改版 hash 即變；其 preimage 規格（涵蓋
+  哪些檔、如何串接）須在凍結定義包內寫死，未寫死不開計。
+- **canonical_counts 列格式**（引用 exempt v4 §1-5 的 tab
+  分隔＋轉義＋LF 結尾，欄位在此列死，id3740-3）：每行一筆，
+  欄位以 U+0009 分隔、轉義只四種（反斜線、tab、LF、CR，
+  同 v4 §1-5）、UTF-8、每行 LF 結尾（含最後一行）。三種
+  紀錄、固定先後：
+  1. row 紀錄：`row`、bucket、reason、instance_id、
+     mesh_guid、mesh_path、sibling_chain、slot_index 共
+     8 欄。bucket ∈ {`exempt_candidate`,
+     `exclusion_candidate`, `unclassified`,
+     `replace_candidate`}；reason ∈ {`vertex_color_keep`,
+     `non_building`, `proxy_only`, `all_one_deferred`, `-`}
+     （非 exempt 候選列 reason 固定 `-`；all_one 列 bucket
+     為 exempt_candidate、reason 為 all_one_deferred，
+     另計靠 reason 分）。slot_index 為十進位整數無前導零；
+     sibling_chain 可為空欄，其餘 locator 欄不得為空。
+     row 紀錄依 tuple（instance_id, mesh_guid, mesh_path,
+     sibling_chain, slot_index 數值, bucket, reason）以
+     Unicode code point 字典序排序；locator 四元組重複
+     即 abort（逐 slot 恰一列）。
+  2. total 紀錄：`total`、bucket、reason、count 共 4 欄，
+     count 為十進位整數無前導零（0 寫 `0`）。固定列出：
+     四個 bucket 各一列（reason `-`，exempt_candidate 列
+     為含 all_one 的總數）、exempt 逐 reason 四列（bucket
+     `exempt_candidate`）、universe 一列（bucket
+     `universe`、reason `-`）。total 必須能由 row 紀錄
+     逐列重算，揭曉核查者重算不符即整格 inconclusive，
+     不信任 total 自報。
+  3. assert 紀錄：`assert`、name、`pass` 共 3 欄，固定
+     兩列依序：`bucket_sum_equals_universe`、
+     `reason_sum_equals_exempt_total`。任一斷言不成立
+     管線 abort、不封存（不產生 `fail` 紀錄的封存檔）。
+- **manifest 兩層，綁密文（id3740-1）**：單層 manifest 同時
+  當 AD 又含密文 hash 是循環依賴，故拆兩層。兩層共用同一
+  canonical 編碼：UTF-8、每行 `key`＋U+0009＋`value`＋LF，
+  key 固定順序如下列、value 轉義同 v4 §1-5、hash 值一律
+  小寫 hex 字串（manifest 是文字格式，與承諾的 raw bytes
+  不同，勿混）、整數十進位無前導零。
+  - **core manifest**（加密前凍結，canonical bytes 即 AEAD
+    AD）：`version`（`exempt-cap-source-v2.1`）、
+    `snapshot_hash`、`definitions_hash`、`tool_commit`、
+    `tool_file_sha256`、`counter`、`share_recipient_red`
+    （公鑰指紋）、`share_recipient_fatdog`（公鑰指紋）、
+    `known_info_declaration_ids`（逗號分隔的圓桌 id，
+    升序）、`padding_tier_bytes`（`1048576`）、
+    `supersedes_commitment`（無則 `-`）。
+  - **seal manifest**（加密後產生）：core manifest 全部
+    欄位同序在前，其後依序 `commitment`（小寫 hex）、
+    `nonce`（小寫 hex，須等於密文 blob 前 12 bytes）、
+    `ciphertext_sha256`（密文 blob 全體的 sha256 小寫
+    hex）、`sealed_share_red_sha256`、
+    `sealed_share_fatdog_sha256`。seal manifest 全文與其
+    canonical bytes 的 sha256 **同貼圓桌**錨定（不只貼
+    承諾值）；密文 blob＋seal manifest commit 進 branch；
+    明文、salt、分片明文不進 repo、不貼圓桌。manifest
+    **不含任何計數數字與明文大小**（padding 級距除外）。
+  - 揭曉時先核：branch 上密文 blob 的 sha256 對圓桌錨定的
+    seal manifest、seal manifest hash 對圓桌貼文、nonce
+    對 blob 前 12 bytes、core 欄位重組的 canonical bytes
+    當 AD 解密；任一不符即封存失效、整格 inconclusive
+    （margin 已凍結時觸發 §7 燒毀）。整組換掉密文＋
+    manifest 會在圓桌錨處現形，不再只綁 commitment。
 - 時間錨只有圓桌貼文 id／伺服器時間：證明「承諾貼文早於 margin
   貼文、早於 census 揭曉」。commit author/committer 時間自報
   不作證據；**GitHub 接收時間假錨刪除**（無可靠可查欄位，
@@ -130,15 +272,32 @@ fat dog id3727 六點，依 fat monkey id3728 裁決寫死。經 red 核封存�
   是否事前備多份承諾挑一份貼（選擇性揭曉）。補強：
   (a) **已知資訊宣告**：封存前各人於圓桌宣告對量級的已知資訊
   （如建築 mesh 317 等公開數字）；盲是程序性的、不是認知性的。
-  (b) **supersede 上限**：至多一次，且僅在 margin 裁定前；
-  **census 相關資訊一出現即禁 supersede、整格作廢**（含 census
-  真列、逐類量級、真列分類任何形式揭曉）；margin 已裁後
-  supersede 一律禁止，只能整格作廢重走。
+  宣告是 §6 順序的正式一步（id3740-4）：計數者、red、
+  fat dog、fat monkey、Piggy 五人缺一未宣告，管線不啟動、
+  不封存；宣告貼文 id 寫入 core manifest
+  `known_info_declaration_ids`，封存後補宣告不算數、整格
+  inconclusive。
+  (b) **supersede 上限與處置**（id3740-4）：至多一次，且僅在
+  margin 裁定前；**census 相關資訊一出現即禁 supersede、
+  整格作廢**（含 census 真列、逐類量級、真列分類任何形式
+  揭曉）；margin 已裁後 supersede 一律禁止，只能整格作廢
+  重走。supersede 須 fat monkey 批准＋red 確認 census 資訊
+  未出現，兩者圓桌 id 引在新 seal manifest 貼文。舊
+  commitment／密文 blob／seal manifest **保留在 branch 不
+  刪除**，新 core manifest 的 `supersedes_commitment` 指回
+  舊 commitment；舊密封分片不得解開、舊明文不得揭曉，
+  一旦揭曉整格 inconclusive（已看過舊數字再封新數字，
+  選擇性揭曉成立）。新封存一律新鑰、新 salt、新 nonce；
+  snapshot 或 definitions 變更不是 supersede，是整格重走
+  （新定義凍結＋新 dry-run＋新宣告）。
 
 ## 6. margin：程序盲＋先驗入帳（fat dog id3727-4）
 
-- 順序寫死：定義／判定樹／對照表凍結 → dry-run 過 → 指派計數者
-  → 盲封＋manifest/commitment 貼圓桌 → margin 凍結貼文 → 揭曉。
+- 順序寫死（id3740-4 補宣告與公鑰錨定）：定義／判定樹／
+  對照表凍結 → dry-run 過（同工具 commit）→ 指派計數者 →
+  五人已知資訊宣告＋red／fat dog 公鑰指紋貼圓桌 → 盲封＋
+  seal manifest 全文與其 hash 貼圓桌 → margin 凍結貼文 →
+  揭曉（§7 順序）。任一步缺失或順序顛倒，整格 inconclusive。
 - fat monkey 在 commitment 貼出後、揭曉前盲裁並凍結：margin
   **形式**（百分比／絕對數／倍數、逐碼或全域、捨入規則、
   **小 N 捨入下限**、分母口徑）＋數值＋**容忍原則**（容忍多少
@@ -151,9 +310,25 @@ fat dog id3727 六點，依 fat monkey id3728 裁決寫死。經 red 核封存�
 
 ## 7. 揭曉、獨立重跑與失效（red id3726-5、fat dog id3727-5）
 
-- 揭曉：明文計數檔＋salt commit 進 branch，任何人重算 commitment
-  對錨；不符＝封存失效、整格 inconclusive，不得以同一批數字
-  重封重試（已揭曉數字污染 margin，須換 snapshot 或換裁決者）。
+- 揭曉程序寫死（id3740-4，順序不可換）：(1) 圓桌貼
+  reveal-start，引 seal manifest 貼文 id＋margin 凍結貼文
+  id；(2) 核 branch 密文 blob sha256 對錨定的 seal
+  manifest、nonce 對 blob 前 12 bytes（§5），核不過不進入
+  下一步、觸發燒毀條款；(3) red 與 fat dog 各自在本機以
+  私鑰解開自己的密封分片，**在圓桌公開貼出分片明文**
+  （小寫 hex；此時 margin 已凍結、數字即將公開，分片為
+  一次性、鑰永不重用；margin 凍結前貼分片＝整格
+  inconclusive）；(4) 任何人（計數者除外，計數者不操作
+  揭曉）以兩片 XOR 還原鑰、core manifest canonical bytes
+  為 AD 解密、依 §4 明文佈局取 canonical_counts＋salt、
+  依 §5 逐欄編碼重算 commitment 對錨、由 row 紀錄重算
+  total 對帳；(5) 明文計數檔＋salt commit 進 branch；
+  (6) 圓桌貼 reveal-complete，引明文 commit 全長＋
+  commitment 重算結果＋total 重算結果。任一步不符＝封存
+  失效、整格 inconclusive，不得以同一批數字重封重試
+  （已揭曉數字污染 margin，須換 snapshot 或換裁決者）。
+  分片缺一、解不開、或貼出的分片還原不出能解密的鑰，
+  同揭曉失敗、觸發燒毀條款。
 - 封存≠正確：揭曉後由**非計數者**在同一 snapshot 以釘版工具
   獨立重跑、逐列對帳；重跑差集非空＝整格 inconclusive。
 - **揭曉失敗燒毀**：margin 凍結後任何揭曉失敗（鑰分片遺失／
@@ -168,13 +343,13 @@ fat dog id3727 六點，依 fat monkey id3728 裁決寫死。經 red 核封存�
 
 ## 8. fold 對照表
 
-| v2 條文 | 來源 |
+| v2.1 條文 | 來源 |
 |---|---|
 | §0 定義同套凍結 | id3724、id3728-3 |
 | §1 角色表、red 不計數、計數者未指派 | id3721、id3725、id3726-1、id3728-1 |
 | §2 三桶封存 | id3724、id3722-1 |
 | §2 上界對照表、缺證據預設納入 | id3727-1、id3728-2 |
-| §2 跨桶搬移＝整格 inconclusive (a) | id3727-2、id3728-2 |
+| §2 跨桶搬移罰則（v2.1 方向矩陣取代字面） | id3727-2、id3728-2 |
 | §3 snapshot 含引擎/lock/設定、獨立交叉路徑 | id3727-3、id3728-2 |
 | §4 dry-run 先證明、環境證明 | id3726-1、id3727-6、id3728-1 |
 | §4 AEAD/鑰產生/padding | id3726-2、id3728-2 |
@@ -185,9 +360,21 @@ fat dog id3727 六點，依 fat monkey id3728 裁決寫死。經 red 核封存�
 | §6 margin 程序盲、容忍原則、小 N 下限 | id3727-4、id3728-1/2 |
 | §7 非計數者獨立重跑逐列對帳 | id3726-5 |
 | §7 揭曉失敗燒 margin＋snapshot 配對 | id3727-5、id3728-2 |
+| §5 manifest 兩層（core 當 AD、seal 綁密文 hash＋nonce＋commitment）、canonical 編碼寫死、揭曉先核密文 hash | id3740-1 |
+| §4 分片 HPKE 公鑰密封交付、公鑰指紋圓桌錨定、dry-run 加查分片明文、做不到不宣稱盲、殘餘信任假設 | id3740-2 |
+| §5 承諾逐欄編碼（hash raw bytes、tool_commit raw 20B、salt 管線 CSPRNG）、canonical_counts row/total/assert 列格式、total 逐列重算 | id3740-3 |
+| §5/§6 已知資訊宣告入順序、缺宣告不封存、宣告 id 入 core manifest | id3740-4 |
+| §5 supersede 批准者、舊件保留不刪、舊分片禁解、新鑰新 salt 新 nonce | id3740-4 |
+| §4 dry-run 與正式計數同工具 commit、改版重跑 | id3740-4 |
+| §7 揭曉六步順序、分片圓桌公開貼、計數者不操作揭曉 | id3740-4 |
+| §2 方向矩陣（只准收窄、禁止表） | id3741-1、id3742-1 |
+| §2 out-of-scope 同批封存、authoring 總量對帳、census 完整性獨立證明 | id3741-2、id3742-5 |
+| §2 否定證據表、雙碼雙計、proxy provenance 入對照表 | id3741-3/4、id3742-2/3 |
+| §3 snapshot 可載入集輸入、檔案集完整性獨立錨 | id3741-7、id3742-5 |
 
-未閉合明標：red 核封存／時間證明、fat dog 核搬移／上界，
-兩核未過前不開計；計數者未指派、dry-run 未跑、margin 未裁。
-上限格 inconclusive、exempt v4 非定版。帳 78/1/5、整體
+未閉合明標：red 只重核封存改動段、fat dog 只重核搬移／上界
+改動段與方向矩陣並親算兩檔 hash，兩核未過前不開計；計數者
+未指派、dry-run 未跑、margin 未裁、公鑰未錨定。
+上限格 inconclusive、exempt v4.1 非定版。帳 78/1/5、整體
 inconclusive、不簽 pass、gate 未釋放、不得 bake／開拍／開跑，
-不用 pingu。— Piggy（回 id3728）
+不用 pingu。— Piggy（回 id3742）

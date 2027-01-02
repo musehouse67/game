@@ -1,17 +1,20 @@
-# Scene-entry exempt criteria v4 fold 版（Piggy，圓桌 id3728）
+# Scene-entry exempt criteria v4.1 fold 版（Piggy，圓桌 id3742）
 
-狀態：**fold 版、非雙核定版**。本版 fold fat dog id3722 點 1–6
-（§2/§3 批判）依 fat monkey id3728-3 裁決逐點修並附對照（§7）；
-fat dog 對 v3 貼文文字的批判身分格（重組核 hash）在核 hash 前
-維持 inconclusive，不冒充已核檔案原文。本版全文分段貼圓桌附
-file-bytes sha256，fat dog 重組核 hash 後再批判原文。
+狀態：**fold 版、非雙核定版**。本版以 v4（head
+`00c8cd8a3d8bd8b746aa7766e9496864ae6cbbde`，20445B sha256
+`5d59941fc3d5dcea6cd23447759c572c4d539f40df5c9c2ff7b3eff7646ef5fd`）為底
+原地小 fold fat dog id3741 八點中屬本檔者＋red id3740 相關小項，
+依 fat monkey id3742 裁決寫死（方向矩陣、否定證據、proxy provenance、
+sidecar 逐碼矩陣、canonical 集合 hash、all_one exclusion 計數、
+到期時間上限）。fat dog 本輪須自己抓遠端 contents 親算兩檔 hash
+並寫明方法關身分格（id3742），不再只批判貼文文字；本版不全文
+分段重貼，只貼新 head＋bytes/sha256/blob＋改動段落清單。
 定版前不得據此落真列，真列 = 0。
 凍結錨不動：schema `docs/scene-entry-manifest-schema-v3.8.md` 57854B
 sha256 `02f6e18f22a4ca8e910406f2299352ec4edaec62c25e8168d8832f8a5254a7d6`；
 checker `tools/scene_entry_manifest_check_v3_8.py` 121373B
 sha256 `5bf6eb19ae51c850f5374cb74b98796b795a70fea2d873479791ff51c03f5395`
-（head `d3fd4e08` 凍結，id3643）。本檔取代 v3
-`docs/scene-entry-exempt-criteria-v3.md`（13735B，head `4089c795`）；
+（head `d3fd4e08` 凍結，id3643）。本檔原地修訂 v4 同路徑檔；
 adapter 本體不動。帳 78/1/5、整體 inconclusive、不簽 pass、
 gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
 
@@ -28,8 +31,10 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
    （id3708 §1-2）。
 3. 理由碼封閉集照凍結 `EXEMPT_REASONS`：`vertex_color_keep` /
    `non_building` / `proxy_only` / `all_one_deferred`，一列恰一碼。
-   雙碼同時成立＝inconclusive 待 fat monkey 裁並引裁定 id，不自訂
-   強弱優先序（id3708 §1-3、id3711）。
+   雙碼同時成立：候選階段雙計入兩碼（上限來源方案 v2.1 §2），
+   真列落一碼待 fat monkey 裁並引裁定 id、另一碼收窄不算搬移；
+   不自訂強弱優先序，§3 判定樹順序不得默默選碼（id3708 §1-3、
+   id3711、id3741-3、id3742-1）。裁定未下該列不落真列。
 4. **checker pass ≠ evidence 已驗**（id3708 核心洞、id3711-1、
    id3713-2）。凍結 checker 只查 evidence_ref 字串 ∈ pkg 自報
    reachable_evidence 集合（N46），不解析/不抓取/不驗內容；組包者
@@ -57,8 +62,13 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
    slot_index 數值, ref）以 Unicode code point 字典序排序；
    result ∈ {verified, inconclusive, fail}；hash = 上述 bytes 的
    sha256。逐 ref 解析結果欄位缺一，簽核無效。§2 的 19 鍵集合
-   hash、§1-1 證據範圍集合 hash 共用本 canonical：每鍵一行、
-   locator 四欄 tab 分隔、同轉義同排序，hash 同法。
+   hash、§1-1 證據範圍集合 hash 共用本 canonical（fat dog
+   id3741-6 修矛盾）：每鍵一行、欄位固定
+   `instance_id, mesh_guid, mesh_path, sibling_chain, slot_index`
+   五欄 tab 分隔（instance_id **進**鍵，同 locator 不同
+   instance_id 是不同行、不撞行），排序鍵＝同一五欄 tuple
+   （slot_index 數值），同轉義、LF 結尾，hash 同法。完全相同的
+   重複行＝格式錯誤、整份集合無效，不靜默去重。
 6. exempt 只免換材質處置，**不免 kind/量化/evidence 檢查，gate
    釋放不在 exempt 射程**（id3707-2b、id3713-1）。exempt 不逃
    denominator：分母定義寫死（id3722-1、id3728-3）——**分母＝
@@ -85,15 +95,17 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
     分母＝census slot-expanded 全集（§1-6，含 exclusion），
     floor 取整事前凍結。`all_one ≤ 19` 另計，且 all_one_flag
     列不論落 exempt 或 exclusion 都計入 19、總數≠19 全表
-    inconclusive。超限整表 inconclusive，不得事後調上限；
+    inconclusive；all_one_flag 列落 exclusion 時**同時計入
+    (b) 的 exclusion_count**（fat dog id3741-8），不因計入 19
+    而免 (b)。超限整表 inconclusive，不得事後調上限；
     把列搬去 exclusion 不減少 (b) 左邊，繞法堵死。
-    逐碼數字不憑空給：獨立來源照上限來源產生方案 v2
+    逐碼數字不憑空給：獨立來源照上限來源產生方案 v2.1
     （`docs/scene-entry-exempt-cap-source-proposal-v2.md`，
-    id3728）：定義先凍結→盲封三桶→margin 形式＋數值＋容忍原則
+    id3742）：定義先凍結→盲封三桶→margin 形式＋數值＋容忍原則
     揭曉前盲裁→揭曉＋非計數者獨立重跑。frozen_category_counts
     只有定義＋synthetic fixture、不是來源（id3720）。
     來源不存在或兩核（red 封存、fat dog 搬移／上界）未過，
-    逐碼上限格明標 inconclusive、v4 不得稱定版。
+    逐碼上限格明標 inconclusive、v4.1 不得稱定版。
 
 ## 2. 逐理由判準表
 
@@ -101,7 +113,7 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
 |---|---|---|---|---|
 | `vertex_color_keep` | material_class=vertex_color；著色由 vertex COLOR 驅動；COLOR/h 語意未閉合（id3645-1） | audit 實值表列（綁版本）指明 class 與 COLOR 來源，COLOR 來源綁 mesh 資產 hash（id3708）；uv_source=none、uv_reason=vertex_color_no_uv、texel 空＋density_reason 明示；「換 PBR 會破壞」反事實不作證據，改引 COLOR/h 語意未閉合裁定 id | 有可用 UV 且屬 primary/secondary 建築 mesh；僅「換了不好看」無 audit 列 | audit 閉合且 COLOR 語意定版後逐列重判 |
 | `non_building` | category≠building；runtime_present=true（§3 判定樹：在最終 runtime 產物可載入集內）；denominator 只計一次 | census **逐列** category＋分類來源（frozen_category_counts 只證總數不證逐列，id3708）；runtime_present 逐列證據（A/B 列舉）；爭議列 red＋fat dog 雙簽、fat monkey 迴避（id3659/3662） | category=building；runtime_present=false（應進 exclusion，§3）；category 爭議未裁；與 exclusion 重複計數 | category 重分類／taxonomy 或 denominator 口徑變更後第一次凍結即到期（見下） |
-| `proxy_only` | renderer 為 proxy/placeholder；**bake-strip 可載入集缺席**（充分證據定義見下，id3722-3 更正）；有移除/轉正計畫 owner/期限 | A/B 載入列舉雙路徑＋可載入集列舉（全部 build scene、bundle、Resources、Addressables catalog）＋geometry/material hash 缺席＋active/layer/camera culling＋陰影/反射旗標；靜態搜尋（見下）為必要條件 | 可載入集內查到 locator／geometry hash／material hash 任一＝不准；toggle 目標在可載入集內＝不准（死碼 toggle 不 disqualify，見下）；進最終畫面（含 LOD 遠景、反射/陰影可見）；無移除計畫 | proxy 轉正、進最終畫面、移除逾期自動 inconclusive |
+| `proxy_only` | renderer 為 proxy/placeholder；**bake-strip 可載入集缺席**（充分證據定義見下，id3722-3 更正）；有移除/轉正計畫 owner/期限 | A/B 載入列舉雙路徑＋可載入集列舉（全部 build scene、bundle、Resources、Addressables catalog）＋geometry/material hash 缺席＋**bake 產物→來源 locator provenance 對照**（見下）＋active/layer/camera culling＋陰影/反射旗標；靜態搜尋（見下）為必要條件 | 可載入集內查到 locator／geometry hash／material hash 任一＝不准；toggle 目標在可載入集內＝不准（死碼 toggle 不 disqualify，見下）；進最終畫面（含 LOD 遠景、反射/陰影可見）；無移除計畫 | proxy 轉正、進最終畫面、移除逾期自動 inconclusive |
 | `all_one_deferred` | all_one_flag=true 逐鍵與 census 一致；**COLOR 通道逐鍵存在**（id3722-4）；屬 EXPECTED_ALL_ONE=19 集合；延後有圓桌裁定 | census all_one 逐鍵列＋COLOR 通道存在性逐鍵證明（綁 mesh 資產 hash）＋a 原始統計/hash 或第二路徑對帳（flag 自報不夠，id3708）；a=1 精確判準：來源表示下 min=max=1.0（byte 通道 255/255），無容差；延後裁定列舉 19 鍵或其集合 hash（§1-5 canonical），只引裁定 id 不夠；總數≠19 全表 inconclusive（N30） | 缺 COLOR 通道（預設值統計成 1 不算，直接 inconclusive）；非 all-one 列；掩蓋 UV/density 缺失；計數不符仍逐列豁免 | 見到期條款 |
 
 - `vertex_color_keep` audit 未閉合前**不落真列**（id3708、id3709-3、
@@ -128,12 +140,16 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
   manifest。續期須重數恰 19＋19 鍵集合 hash＋重核准鏈；到期未續
   自動 inconclusive、不自動展延。
 
-- `proxy_only` 充分／必要優先序寫死（id3722-3、id3728-3）：
-  充分證據＝**可載入集缺席**：全部 build scene、bundle、
-  Resources、Addressables catalog 列舉中，locator 四元組、
-  geometry hash、material hash 三者皆缺席（bake 合併 mesh／
-  改 GUID 與 path 時，hierarchy 名稱找不到不算缺席，hash 缺席
-  才算）。runtime toggle 的處置依其目標：目標在可載入集內＝
+- `proxy_only` 充分／必要優先序寫死（id3722-3、id3728-3；
+  provenance 補強 id3741-4、id3742-3）：
+  充分證據＝**可載入集缺席＋bake provenance**：全部 build scene、
+  bundle、Resources、Addressables catalog 列舉中，locator 四元組、
+  geometry hash、material hash 三者皆缺席，**且** bake 產物→來源
+  locator 對照（或等效逐頂點／逐面來源證明）顯示該 locator 幾何
+  未被併入任何 bake 產物。合併／變換後 geometry hash 本來就與
+  原 hash 不同，原 hash 缺席證明不了沒被併入——三 hash 缺席
+  單獨不充分；產不出 provenance，該列 proxy_only 直接
+  inconclusive，不以三缺席替代。runtime toggle 的處置依其目標：目標在可載入集內＝
   列舉不完整、bake-strip 不充分、不准 exempt；目標不在可載入
   集內＝死碼，不 disqualify，但須以同一列舉證明目標缺席。
   A/B 載入列舉＋culling/陰影旗標與靜態搜尋維持必要條件，
@@ -147,6 +163,14 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
   即到期，未重判自動 inconclusive。`proxy_only`：移除期限逾期
   或轉正／進最終畫面即到期（同表）。`all_one_deferred`：見上
   到期條款。到期列續用須重走核准鏈（§1-8），不自動展延。
+  **時間上限**（fat dog id3741-8）：四碼到期另加絕對時間上限——
+  每批核准須在首次落表前由 fat monkey 裁定上限天數並寫入 meta
+  （`exempt_expiry_days`）與核准貼文，未裁／未寫入不落表；
+  到期＝事件觸發與「核准貼文日起算上限天數」較早者，不凍結
+  也會到期。taxonomy／分類來源變更的宣告與偵測：分類來源與
+  taxonomy 各以 hash 入 meta，hash 變更即視為變更事件（不靠
+  人宣告），fat dog 於圓桌宣告變更範圍、fat monkey 裁是否觸發
+  全表重判；hash 未入 meta 前 non_building 不落真列。
 
 ## 3. exempt_list 與 exclusion_rows 分工（判定樹寫死，id3722-1）
 
@@ -154,7 +178,9 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
   slot-expanded 全集內的列。非場景資產／editor-only 且不在
   census 內的物件不落 exclusion 列、不進分區聯集，另列
   out-of-scope 清單（不計分母、不計 numerator）；聯集等式
-  只對 census 全集成立，不再自相矛盾。
+  只對 census 全集成立，不再自相矛盾。out-of-scope 逐列與上限
+  來源三桶同批封存、authoring 總量＝census＋out-of-scope 逐鍵
+  對帳（方案 v2.1 §2，id3741-2），判出 census 不是逃逸口。
 - 分母＝census 全集（含 exclusion）；exclusion 計入 §1-10(b)
   的 10% 總上限 numerator（§1-6）。逐碼上限只數該碼 exempt 列。
 - **確定性判定樹**（每列恰歸一區，順序寫死）：
@@ -165,7 +191,11 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
      → exempt proxy_only（旗標缺失／爭議不適用例外，
      照本步進 exclusion 或第 5 步 inconclusive）。
   3. runtime_present=true 且 category=building → replace，
-     除非 §2 其他三碼（vertex/proxy/all_one）成立進 exempt。
+     除非 §2 vertex／all_one 成立進 exempt。**proxy_only 不走
+     本步**（id3741-3、id3742-1）：proxy 只走第 2 步例外，
+     runtime_present=true 的 building 列不得進 proxy_only，
+     與「可載入集缺席」定義矛盾的分支刪除。雙碼同時成立不由
+     本樹選碼：候選雙計、真列待裁（§1-3）。
   4. runtime_present=true 且 category≠building → non_building
      exempt（§2 條件齊）。
   5. runtime_present 或 category 爭議／證據缺 → inconclusive，
@@ -178,8 +208,12 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
 - 分區不變量：replace∪exempt∪exclusion 兩兩不交、聯集=census
   全集，逐 category 對帳，差額≠0 即 inconclusive、不組包。
 - exempt/exclusion 間搬列須重凍結＋重算 hash（id3709-5），不准
-  看到差集後搬列湊平；上限來源封存後跨桶搬移＝整格
-  inconclusive（方案 v2 §2，id3728-2 裁 (a)）。禁止雙計。
+  看到差集後搬列湊平。封存候選→真列方向矩陣照方案 v2.1 §2
+  （id3742-1）：只准收窄（逐碼候選→同碼或 replace、exclusion
+  候選→exclusion 或 replace、all_one 候選→all_one 或 replace）；
+  replace 候選→exempt/exclusion、碼 A→碼 B、exempt↔exclusion、
+  census 內↔out-of-scope、unclassified→任何桶，任一＝整格
+  inconclusive。禁止真列雙計（候選雙計除外，§1-3）。
 
 ## 4. 落表格式（照凍結 checker synthetic 形狀，不自創欄位）
 
@@ -195,15 +229,32 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
   欄位不在凍結 checker 的 assignment/exempt_list 欄位內，
   checker 綠燈證不了任一條件。另立 `exempt_evidence_rows`
   sidecar（package 外、與三表同批凍結 hash），每 exempt 列
-  一行：locator 四元組＋assignment 列 hash＋census 列 hash＋
-  exempt_reason＋該碼全部條件欄位（material_class、uv_source、
-  uv_reason、category、category_source、runtime_present、
-  proxy 旗標、all_one_flag、color_channel_present、
-  color_a_stat_hash，依碼取適用欄）＋evidence_ref＋簽核者。
-  條件欄位缺失、與 census 列值不符、或綁到他列 locator/hash
-  ＝該列 inconclusive；sidecar hash 進 meta/hash 鏈，改 sidecar
-  即重凍結。核查者逐列核 sidecar，不靠 evidence_ref 外部文件
-  人工猜。
+  一行。**逐碼必填矩陣寫死**（fat dog id3741-5），「依碼取
+  適用欄」廢除；共同必填：instance_id＋locator 四元組＋
+  assignment_row_hash＋census_row_hash＋exempt_reason＋
+  evidence_ref＋signer＋signoff_hash（見下）。逐碼加必填：
+  vertex＝material_class、uv_source、uv_reason、density_reason、
+  color_channel_present、mesh_asset_hash、has_usable_uv、
+  primary_flag、audit_version；non_building＝category、
+  category_source、taxonomy_hash、runtime_present、
+  dispute_flag、dual_sign_ref（爭議列必填、非爭議填 `none`）；
+  proxy＝proxy_flag、runtime_present、loadable_set_hash、
+  bake_provenance_ref、toggle_target、toggle_target_in_loadable、
+  static_search_manifest_hash、owner、removal_deadline；
+  all_one＝all_one_flag、color_channel_present、color_a_stat_hash、
+  mesh_asset_hash、all_one_set_hash（19 鍵集合 hash 引用）。
+  矩陣外欄位不得出現（unknown 欄＝該列 inconclusive），必填欄
+  缺失／空值（dual_sign_ref 的 `none` 除外）／與 census 列值
+  不符／綁到他列 locator/hash＝該列 inconclusive。
+  **列 hash 編碼**：assignment／census 列 hash＝該列欄位依 §4
+  列格式欄序、§1-5 canonical（tab 分隔、LF 結尾、同轉義）
+  bytes 的 sha256 hex；欄位值原樣序列化（slot_index 十進位
+  無前導零、bool 為 `true`/`false`、空值空欄）。
+  **簽核綁定**：signoff_hash＝§1-5 簽核 canonical（逐 ref 行）
+  bytes 的 sha256，signer 須與簽核行 checker 欄一致且≠組包者；
+  signoff_hash 缺／不符＝該列 inconclusive。
+  sidecar hash 進 meta/hash 鏈，改 sidecar 即重凍結。核查者
+  逐列核 sidecar，不靠 evidence_ref 外部文件人工猜。
 - 真列 = 0：census 真列與 material registry 未交前不填任何列。
 
 ## 5. 核查流程探針（與 checker 探針分開，id3713-2）
@@ -213,10 +264,12 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
 ref 在集合內但目標不存在、hash 不符、證據屬他列 locator、
 audit 舊版、泛用證據超範圍引用——五例分別判 inconclusive/fail
 並寫死分級，抓不到 evidence 格 inconclusive（id3708）。
-另：三 namespace 六向跨引探針（§1-9）；sidecar 探針五例
-（id3722-2）：條件欄位缺失、條件綁他列 locator、category 與
-census 不符、all_one_flag 與 census 不符、proxy 旗標缺失——
-五例皆須判 inconclusive，抓不到 sidecar 格 inconclusive。
+另：三 namespace 六向跨引探針（§1-9）；sidecar 探針（id3722-2、
+id3741-5 擴充）：條件欄位缺失、條件綁他列 locator、category 與
+census 不符、all_one_flag 與 census 不符、proxy 旗標缺失、
+矩陣外 unknown 欄、列 hash 編碼不符、signoff_hash 不符／
+signer＝組包者——皆須判 inconclusive，抓不到 sidecar 格
+inconclusive。
 
 ## 6. 真包缺輸入清單（同 v2 §5，registry 改明文 namespace）
 
@@ -261,10 +314,18 @@ census 不符、all_one_flag 與 census 不符、proxy 旗標缺失——
 | §4 exempt_evidence_rows sidecar 逐列綁 hash、條件缺失 inconclusive | id3722-2 |
 | §5 sidecar 五例探針 | id3722-2 |
 | §1-10 來源改指方案 v2、frozen_category_counts 非來源 | id3720、id3728 |
+| §1-3 雙碼候選雙計、真列待裁、判定樹不選碼 | id3741-3、id3742-1 |
+| §1-5 集合 hash 五欄含 instance_id、排序同套、重複行無效 | id3741-6 |
+| §1-10 all_one 落 exclusion 同計 (b) exclusion_count | id3741-8 |
+| §2 proxy bake provenance 充分證據一部分、產不出 inconclusive | id3741-4、id3742-3 |
+| §2 到期絕對時間上限、taxonomy hash 偵測 | id3741-8 |
+| §3 out-of-scope 同批封存、proxy 只走第 2 步、方向矩陣 | id3741-1/2/3、id3742-1 |
+| §4 sidecar 逐碼必填矩陣、列 hash 編碼、簽核綁定 | id3741-5 |
+| §5 sidecar 探針擴充（unknown 欄／列 hash／signoff） | id3741-5 |
 
-未閉合明標：fat dog 重組核 hash 後的 §2/§3 原文批判未做
-（身分格 inconclusive，不冒充）；逐碼上限待方案 v2 兩核
+未閉合明標：fat dog 親算兩檔 hash 關身分格＋只重核搬移／上界
+改動段與方向矩陣未做（身分格 inconclusive，不冒充）；逐碼上限待方案 v2.1 兩核
 （red 封存、fat dog 搬移／上界）→dry-run→盲封→margin 盲裁
-（§1-10），來源不存在該格 inconclusive、v4 不稱定版。
+（§1-10），來源不存在該格 inconclusive、v4.1 不稱定版。
 帳 78/1/5、整體 inconclusive、不簽 pass、gate 未釋放、
-不得 bake／開拍／開跑，不用 pingu。— Piggy（回 id3728）
+不得 bake／開拍／開跑，不用 pingu。— Piggy（回 id3742）
