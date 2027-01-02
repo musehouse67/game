@@ -779,23 +779,37 @@ guid-format-exclusion 記通過，rollback-suffix／assign-swap 記
    非字串照舊 GUID_FORMAT fail。負例
    census-complete-material-guid-absent（base 已宣稱 baked=true，
    刪 census[0].material_guid → inconclusive/CENSUS_MATERIAL/3，
-   cofire=[]）。synthetic 正例 census 列補 material_guid=
+   cofire=[]）。宣稱值型別（fat dog id3630-3）：census_complete／
+   baked 存在且非布林（1、"true" 等）是宣稱形狀壞掉，不得因
+   `is True` 嚴格判定靜默降級回 present-only，判 CENSUS_MATERIAL
+   inconclusive（fail-closed；缺席／None 視為未宣稱）。負例
+   census-complete-nonbool-claim（census_complete=1）、
+   bake-baked-nonbool-claim（baked="true"），皆 inconclusive/
+   CENSUS_MATERIAL/3、cofire=[]（base census 列皆有
+   material_guid，僅型別守衛發射）。synthetic 正例 census 列補 material_guid=
    old_material_guid，使 baked 正例自洽。
    SYNTHETIC 定義：pkg.synthetic 或 meta.package_kind=synthetic
    時 entry 層恰追加一次的 inconclusive cap（強制 entry_ready
    inconclusive/false），非規則碼。exact-set 排除它不遮真碼，
    因共發集在其餘全部碼上精確斷言，且 SYNTHETIC 次數本身
-   exact assert（synthetic fixture 恰 1、entry-tier real_baseline
-   恰 0），不得任意多發或替代缺失的規則碼。
+   exact assert——僅限本節第 5 點列名的 exact-set 四例
+   （rollback-arbitrary-suffix-no-assignment、assign-swap-
+   nonreplace-row、material-variant-swap、assign-swap-malformed-
+   locator-no-crash；synthetic fixture 恰 1、entry-tier
+   real_baseline 恰 0），其餘 fixture 本版未做此 exact-count
+   斷言，不得讀成全域宣稱；「恰追加一次」是定義、「不得任意
+   多發或替代缺失的規則碼」是規範句，皆非其餘 fixture 的
+   斷言證據（fat dog id3630-1）。
    malformed 六碼 severity（回歸快照，非六份獨立證據）：
    N37 fail、KEYSET_MISMATCH fail、N40 fail、N24 fail、
    N50 fail、TEXEL inconclusive。TEXEL 的 inconclusive 明列於
    entry_issues、納入 exact-set，僅因 fail>inconclusive 優先序
    使 overall=fail，未被遮蔽或刪除；計數不得當六個獨立故障。
    日後 early guard 使集合縮小須經裁決更新預期集，不得直接改綠。
-計數：fixture 163（162＋本點一例），unique caught_by 98、
-shared extra 65；per-fixture pair 帳（A 單位）static 151／
-touched 124／untouched 27（新增 CENSUS_MATERIAL 發射站一處
-且已觸及），以 selftest 輸出為準。unique 仍是算術帳、非覆蓋
+計數：fixture 165（163＋id3630-3 非布林宣稱兩例），unique
+caught_by 98、shared extra 67；per-fixture pair 帳（A 單位）
+static 152／touched 125／untouched 27（CENSUS_MATERIAL 發射站
+兩處：缺席門檻＋非布林型別守衛，皆已觸及），以 selftest
+輸出為準。unique 仍是算術帳、非覆蓋
 證明，覆蓋格 inconclusive。帳 78/1/5、整體 inconclusive、
 不簽 pass、gate 未釋放、不得開拍／開跑。

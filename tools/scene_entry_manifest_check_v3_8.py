@@ -822,6 +822,15 @@ def _validate_impl(pkg):
     # census_complete or baked, every census row must carry material_guid;
     # absence is inconclusive (missing evidence), never a silent pass.
     # Present-but-empty/non-string stays GUID_FORMAT fail in the scan below.
+    # Non-bool claim values (1, "true", ...) are a broken claim shape, not
+    # an unclaimed pre-bake census: fail closed inconclusive instead of
+    # silently downgrading to present-only via the `is True` guard
+    # (fat dog id3630-3).
+    for _claim, _val in (("meta.census_complete", meta.get("census_complete")),
+                         ("bake.baked", bake.get("baked"))):
+        if _val is not None and not isinstance(_val, bool):
+            s("CENSUS_MATERIAL", "inconclusive",
+              f"{_claim} non-bool claim value {_val!r}: completeness claim shape invalid, not downgraded to present-only")
     if meta.get("census_complete") is True or bake.get("baked") is True:
         for r in cen:
             if isinstance(r, dict) and "material_guid" not in r:
@@ -1652,6 +1661,15 @@ def selftest():
     mut("census-complete-material-guid-absent", "inconclusive", "CENSUS_MATERIAL",
         lambda p: p["census"][0].pop("material_guid"),
         ["census[0].material_guid(absent,bake.baked=True)"])
+    # fat dog id3630-3: non-bool completeness claims must not silently
+    # downgrade to present-only via the `is True` guard. Base census rows
+    # carry material_guid, so only the claim-shape guard can fire here.
+    mut("census-complete-nonbool-claim", "inconclusive", "CENSUS_MATERIAL",
+        lambda p: p["meta"].update(census_complete=1),
+        ["meta.census_complete=1(non-bool)"])
+    mut("bake-baked-nonbool-claim", "inconclusive", "CENSUS_MATERIAL",
+        lambda p: p["bake"].update(baked="true"),
+        ["bake.baked='true'(non-bool)"])
     _all_touched_pairs, _all_sites = set(), set()
     for name, verdict, code, tier, fn, diff in cases:
         p = copy.deepcopy(base)
@@ -1714,9 +1732,12 @@ def selftest():
             # id3620-3) is exactly the entry-tier cap appended once at the
             # synthetic check when pkg.synthetic or package_kind=synthetic:
             # it is not a rule code and cannot mask a rule code because the
-            # exact set is computed over all other codes and SYNTHETIC's own
-            # count is asserted exactly (1 for synthetic fixtures, 0 else),
-            # so it can neither multiply nor substitute for a missing code.
+            # exact set is computed over all other codes and, for these
+            # four exact-set fixtures only, SYNTHETIC's own count is
+            # asserted exactly (1 for synthetic fixtures, 0 else), so it
+            # can neither multiply nor substitute for a missing code.
+            # Other fixtures make no such exact-count assertion
+            # (fat dog id3630-1).
             "rollback-arbitrary-suffix-no-assignment": {"N24", "N40"},
             "assign-swap-nonreplace-row": {"ASSIGN_SWAP", "N5"},
             "material-variant-swap": {"ASSIGN_SWAP", "N45"},
