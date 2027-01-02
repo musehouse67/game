@@ -1,0 +1,20 @@
+row	exempt_candidate	all_one_deferred	inst-allone	eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee	synthetic/allone.mesh	root	0
+row	exempt_candidate	non_building	inst-double	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	synthetic/double.mesh	root/child	1
+row	exempt_candidate	vertex_color_keep	inst-double	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	synthetic/double.mesh	root/child	1
+row	replace_candidate	-	inst-esc-backslash	55555555555555555555555555555555	synthetic/back\\slash.mesh	root	0
+row	replace_candidate	-	inst-esc-cr	44444444444444444444444444444444	synthetic/cr\rin-path.mesh	root	0
+row	replace_candidate	-	inst-esc-lf	33333333333333333333333333333333	synthetic/lf\nin-path.mesh	root	0
+row	replace_candidate	-	inst-esc-tab	22222222222222222222222222222222	synthetic/tab\tin-path.mesh	root	0
+row	exclusion_candidate	-	inst-excl	ffffffffffffffffffffffffffffffff	synthetic/excluded.mesh	root	0
+row	replace_candidate	-	inst-long-sibling	66666666666666666666666666666666	synthetic/long-sibling.mesh	segment-00-padding/segment-01-padding/segment-02-padding/segment-03-padding/segment-04-padding/segment-05-padding/segment-06-padding/segment-07-padding/segment-08-padding/segment-09-padding/segment-10-padding/segment-11-padding/segment-12-padding/segment-13-padding/segment-14-padding/segment-15-padding/segment-16-padding/segment-17-padding/segment-18-padding/segment-19-padding/segment-20-padding/segment-21-padding/segment-22-padding/segment-23-padding/segment-24-padding/segment-25-padding/segment-26-padding/segment-27-padding/segment-28-padding/segment-29-padding/segment-30-padding/segment-31-padding	2
+row	exempt_candidate	non_building	inst-nb	cccccccccccccccccccccccccccccccc	synthetic/nonbuilding.mesh	root	0
+row	replace_candidate	-	inst-nfc	99999999999999999999999999999999	synthetic/café-nfc.mesh	root	0
+row	replace_candidate	-	inst-nfd	a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1	synthetic/café-nfd.mesh	root	0
+row	out_of_scope_candidate	-	inst-oos	11111111111111111111111111111111	synthetic/outofscope.mesh	root	0
+row	replace_candidate	-	inst-path-255	77777777777777777777777777777777	synthetic/ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp	root	0
+row	replace_candidate	-	inst-path-256	88888888888888888888888888888888	synthetic/qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq	root	0
+row	exempt_candidate	proxy_only	inst-proxy	dddddddddddddddddddddddddddddddd	synthetic/proxy.mesh		0
+row	replace_candidate	-	inst-repl	00000000000000000000000000000000	synthetic/replace.mesh	root	0
+row	exempt_candidate	proxy_only	inst-slot7	b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2	synthetic/multi-slot.mesh	root	7
+row	replace_candidate	-	inst-slot7	b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2	synthetic/multi-slot.mesh	root	8
+row	exempt_candidate	vertex_color_keep	synthetic-canary-3813-0123456789abcdef-XYZ	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	synthetic/canary.mesh	root	0
