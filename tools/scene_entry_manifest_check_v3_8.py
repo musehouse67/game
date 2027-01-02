@@ -169,11 +169,20 @@ def migration_check(old_assignment, new_census):
         elif a["expected_geometry_hash"] != c["geometry_hash"]:
             issues.append(("MIGRATION_GEOMETRY", "inconclusive",
                            f"geometry_hash changed across bake at {k}: refreeze"))
-        # material_guid empty = missing (never legitimate); property hash may
-        # legitimately be "" on exempt rows, so only absence/None is missing.
-        if not c.get("material_guid") or c.get("material_property_hash") is None:
+        # material_guid empty = missing (never legitimate). Property hash ""
+        # is legitimate only on exempt rows (retained material, no assignment
+        # target); on replace rows an empty new property hash, or a missing/
+        # empty expected_new_guid / expected_material_property_hash, is
+        # missing expectation = inconclusive, never a skipped comparison
+        # (fat dog id3605-2c, fat monkey id3607-3c: same rule as geometry).
+        _disp = a.get("expected_disposition")
+        if not c.get("material_guid") or c.get("material_property_hash") is None \
+                or _disp not in ("replace", "exempt") \
+                or (_disp == "replace" and (not c.get("material_property_hash")
+                        or not a.get("expected_new_guid")
+                        or not a.get("expected_material_property_hash"))):
             issues.append(("MIGRATION_MATERIAL", "inconclusive",
-                           f"material_guid/material_property_hash missing in new census at {k}"))
+                           f"material_guid/material_property_hash or replace expectation missing in new census/assignment at {k}"))
         else:
             if a.get("expected_new_guid") and c["material_guid"] != a["expected_new_guid"]:
                 issues.append(("MIGRATION_MATERIAL", "inconclusive",
@@ -719,21 +728,26 @@ def _validate_impl(pkg):
           ".meta import settings changed: geometry_hash may change, whole package inconclusive refreeze")
     # submesh dimension (fat dog id3525-2): every submesh needs its own slot
     for r in man:
-        c = cen_by.get(key(r)) if isinstance(r.get("slot_index"), int) else None
+        _k = _safe_key(r)  # malformed locator: verdict elsewhere, never crash here (id3605-2a)
+        c = cen_by.get(_k) if _k is not None and isinstance(r.get("slot_index"), int) else None
         # grid2c: non-int submesh_count (str/bool/float) = inconclusive, never TypeError
         for _src in (r, c or {}):
             _sc = _src.get("submesh_count")
             if _sc is not None and (not isinstance(_sc, int) or isinstance(_sc, bool) or _sc < 0):
-                s("SUBMESH_SLOT", "inconclusive", f"submesh_count non-integer at {key(r)}")
-        sc = (c or {}).get("submesh_count", r.get("submesh_count"))
+                s("SUBMESH_SLOT", "inconclusive", f"submesh_count non-integer at {_k}")
+        # census submesh_count absent/None is missing, not borrowed from the
+        # manifest row (fat dog id3605-2b); manifest absence is checked below.
+        if c is not None and c.get("submesh_count") is None:
+            s("SUBMESH_SLOT", "inconclusive", f"census submesh_count missing at {_k}")
+        sc = c.get("submesh_count") if c is not None else r.get("submesh_count")
         if isinstance(sc, int) and not isinstance(sc, bool) and isinstance(r.get("slot_count"), int) and sc > r["slot_count"]:
-            s("SUBMESH_SLOT", "fail", f"submesh_count {sc} > slot_count {r['slot_count']} at {key(r)}")
+            s("SUBMESH_SLOT", "fail", f"submesh_count {sc} > slot_count {r['slot_count']} at {_k}")
         # mismatch fail only when both sides are valid ints; a non-int on
         # either side already emitted inconclusive above and must not be
         # upgraded to fail by the != comparison (grid2c, sec17-2).
         if c is not None and _is_int(r.get("submesh_count")) and _is_int(c.get("submesh_count")) \
                 and r["submesh_count"] != c["submesh_count"]:
-            s("SUBMESH_SLOT", "fail", f"submesh_count != census at {key(r)}")
+            s("SUBMESH_SLOT", "fail", f"submesh_count != census at {_safe_key(r)}")
     # material variant swap between locators (fat dog id3525-5)
     expected_pairs = {}  # grid4c: pair -> SET of owners (shared pair is legal,
     for k2, a2 in asg_by.items():  # overwriting used to false-flag co-owners)
@@ -745,8 +759,9 @@ def _validate_impl(pkg):
         if r.get("disposition") == "replace" or r.get("new_material_guid"):
             pair = (r.get("new_material_guid"), r.get("material_property_hash"))
             owners = expected_pairs.get(pair)
-            if owners and key(r) not in owners:
-                s("ASSIGN_SWAP", "fail", f"material GUID+property pair belongs to locator(s) {sorted(owners, key=str)}, found at {key(r)}")
+            _rk = _safe_key(r)  # unhashable/malformed locator must not crash (id3605-2a)
+            if owners and _rk is not None and _rk not in owners:
+                s("ASSIGN_SWAP", "fail", f"material GUID+property pair belongs to locator(s) {sorted(owners, key=str)}, found at {_rk}")
     # entry evidence
     ev = pkg.get("evidence") or {}
     drill=ev.get("restore_drill")
@@ -765,8 +780,9 @@ def _validate_impl(pkg):
         e("TEXEL", "texel cross-check not provided")
     else:
         for r in man:
-            if str(texel.get(key(r), "")) != str(r.get("texel_density_target")):
-                e("TEXEL", f"texel mismatch at {key(r)}")
+            _tk = _safe_key(r)
+            if _tk is None or str(texel.get(_tk, "")) != str(r.get("texel_density_target")):
+                e("TEXEL", f"texel mismatch at {_tk}")
 
     # v3.8 sec17 grid1d/2b: stable-hash closed types + geometry vector checks
     try:
@@ -811,7 +827,7 @@ def _validate_impl(pkg):
     # (id3565-2). geometry_preimage() itself stays a pure canonical hash
     # function (its unit vectors use placeholder slot strings, not package GUIDs).
     for rows_, fields in ((man, ("mesh_guid", "old_material_guid", "new_material_guid")),
-                          (cen, ("mesh_guid", "old_material_guid")),
+                          (cen, ("mesh_guid", "old_material_guid", "material_guid")),
                           (asg_rows, ("mesh_guid", "expected_new_guid")),
                           (exl_rows, ("mesh_guid",)),
                           (reg_rows, ("guid",)),
@@ -819,10 +835,17 @@ def _validate_impl(pkg):
                           (pkg.get("exclusion_rows") or [], ("mesh_guid",))):
         for r in rows_:
             for f in fields:
-                if r.get(f) and not GUID_RE.match(r[f]):
-                    s("GUID_FORMAT", "fail", f"{f} non-canonical (32 hex lowercase) at {r.get('mesh_path')}")
+                if f not in r:
+                    continue  # absent optional field (e.g. census material_guid pre-bake)
+                _v = r[f]
+                if _v == "" and f in ("new_material_guid", "expected_new_guid"):
+                    continue  # exempt rows legitimately carry no target GUID
+                # non-string truthy values used to TypeError here (id3605-2a);
+                # present-but-empty required GUIDs are non-canonical, not skipped.
+                if not isinstance(_v, str) or not GUID_RE.match(_v):
+                    s("GUID_FORMAT", "fail", f"{f} non-canonical (32 hex lowercase) at {r.get('mesh_path') if isinstance(r, dict) else r}")
     for g in pkg.get("geometry_slots") or []:
-        if g and not GUID_RE.match(g):
+        if not isinstance(g, str) or not GUID_RE.match(g):
             s("GUID_FORMAT", "fail", "geometry_slots entry non-canonical material GUID (32 hex lowercase)")
     for r in man:
         if r.get("submesh_count") is None:
@@ -1537,6 +1560,44 @@ def selftest():
     mut("migration-material-empty-guid", "inconclusive", "MIGRATION_MATERIAL",
         lambda p: _mig(p, lambda nc: nc[0].update(material_guid="")),
         ["new_census.material_guid(empty)"], tier="migration")
+    # --- id3607 four-hole fixtures (fat dog id3605-2a-d) ---
+    mut("guid-format-nonstring", "fail", "GUID_FORMAT",
+        lambda p: p["registry"].append({"guid": 12345, "material_class": "primary",
+                                         "asset_path": "m/bad-int"}),
+        ["registry+row.guid(int,unused)"])
+    mut("guid-format-geometry-slots-nonstring", "fail", "GUID_FORMAT",
+        lambda p: p.update(geometry_slots=["a" * 32, 12345]),
+        ["geometry_slots[1](int)"])
+    mut("assign-swap-malformed-locator-no-crash", "fail", "N37",
+        lambda p: p["manifest"][0].update(slot_index=[0]),
+        ["manifest[0].slot_index(list,unhashable locator)"])
+    mut("submesh-count-census-missing", "inconclusive", "SUBMESH_SLOT",
+        lambda p: p["census"][0].pop("submesh_count"),
+        ["census[0].submesh_count(absent)"])
+    mut("submesh-count-census-none", "inconclusive", "SUBMESH_SLOT",
+        lambda p: p["census"][0].update(submesh_count=None),
+        ["census[0].submesh_count(None)"])
+    mut("migration-material-empty-property", "inconclusive", "MIGRATION_MATERIAL",
+        lambda p: _mig(p, lambda nc: nc[0].update(material_property_hash="")),
+        ["new_census.material_property_hash(empty,replace row)"], tier="migration")
+    def _mig_expected_guid_missing(p):
+        _mig(p, lambda nc: None)
+        p["migration"]["old_assignment"][0].pop("expected_new_guid")
+    mut("migration-expected-new-guid-missing", "inconclusive", "MIGRATION_MATERIAL",
+        _mig_expected_guid_missing,
+        ["old_assignment.expected_new_guid(absent,replace row)"], tier="migration")
+    def _mig_expected_property_missing(p):
+        _mig(p, lambda nc: None)
+        p["migration"]["old_assignment"][0].pop("expected_material_property_hash")
+    mut("migration-expected-property-missing", "inconclusive", "MIGRATION_MATERIAL",
+        _mig_expected_property_missing,
+        ["old_assignment.expected_material_property_hash(absent,replace row)"], tier="migration")
+    mut("guid-format-census-material", "fail", "GUID_FORMAT",
+        lambda p: p["census"][0].update(material_guid="XYZ"),
+        ["census[0].material_guid(non-canonical)"])
+    mut("guid-format-census-material-empty", "fail", "GUID_FORMAT",
+        lambda p: p["census"][0].update(material_guid=""),
+        ["census[0].material_guid(empty,present)"])
     _all_touched_pairs, _all_sites = set(), set()
     for name, verdict, code, tier, fn, diff in cases:
         p = copy.deepcopy(base)

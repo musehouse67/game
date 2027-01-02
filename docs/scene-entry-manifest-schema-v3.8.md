@@ -724,3 +724,42 @@ caught_by 97、shared extra 43；per-fixture pair 帳（A 單位）以
 selftest 輸出為準。unique 仍是算術帳、非覆蓋證明，覆蓋格
 inconclusive。帳 78/1/5、整體 inconclusive、不簽 pass、gate
 未釋放、不得開拍／開跑。
+
+## 18. v3.8.1 四洞合併修（fat dog id3605-2、fat monkey id3607-3，覆蓋相衝處）
+
+基準 head 554535cdcd73b962783a633eeed33861b75eeb57（145 fixtures、
+pair 149/122/27）。sole-fail 定格照 id3607-2：precedence／
+guid-format-exclusion 記通過，rollback-suffix／assign-swap 記
+已文件化共發例外，不改 checker 語義。
+
+1. (a) crash 路徑：GUID 掃描欄位與 geometry_slots 元素為非字串
+   真值（int/list）不得 TypeError——非字串一律 GUID_FORMAT fail；
+   submesh／assign-swap／texel 段 locator 一律走 _safe_key，
+   畸形／unhashable locator 不得 crash（該列由 N37/keyset 等站
+   判 verdict，不偽造 ASSIGN_SWAP）。更上游的畸形包形狀仍由
+   validate() 包裝映射 MALFORMED_PACKAGE inconclusive（§17-5）。
+   負例：guid-format-nonstring、guid-format-geometry-slots-
+   nonstring、assign-swap-malformed-locator-no-crash。
+2. (b) census submesh_count 缺席／None＝SUBMESH_SLOT
+   inconclusive，不得借 manifest 值遮蔽；manifest 缺席照舊
+   （submesh-count-missing）。負例：submesh-count-census-missing、
+   submesh-count-census-none。
+3. (c) migration material 口徑與 geometry 一致：replace 列
+   new census material_property_hash 空、或 assignment
+   expected_new_guid／expected_material_property_hash 缺席／空、
+   或 expected_disposition 缺席／非法，皆 MIGRATION_MATERIAL
+   inconclusive，不跳過比對。exempt 列 expected 空與 property
+   空為合法保留材質，不判缺欄。負例：migration-material-
+   empty-property、migration-expected-new-guid-missing、
+   migration-expected-property-missing。
+4. (d) GUID 掃描面補 census material_guid（欄位存在才查，
+   缺席＝未提供不壓）；present-but-empty 的必填 GUID 欄位判
+   GUID_FORMAT fail，不靜默跳過，僅 new_material_guid／
+   expected_new_guid 的空字串為 exempt 合法值。負例：
+   guid-format-census-material、guid-format-census-material-empty。
+計數：fixture 155（145＋本節十例），unique caught_by 97、
+shared extra 58；per-fixture pair 帳（A 單位）static 150／
+touched 123／untouched 27（新增 census-missing 發射站一處且
+已被觸及），以 selftest 輸出為準。unique 仍是算術帳、非覆蓋
+證明，覆蓋格 inconclusive。帳 78/1/5、整體 inconclusive、
+不簽 pass、gate 未釋放、不得開拍／開跑。
