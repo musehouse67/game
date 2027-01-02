@@ -1,0 +1,18 @@
+NUM float32 0.1f widened G17=0.10000000149011612
+NUM float32 G9=0.100000001 R=0.1
+NUM JsonUtility float+double: {"f":0.10000000149011612,"d":0.10000000149011612}
+NUM 1/3f widened G17=0.3333333432674408 JsonUtility={"f":0.3333333432674408,"d":0.3333333432674408}
+=== hierarchy before reload ===
+Mid pos=(0, 0, 0)
+  Inner pos=(0, 0, 0)
+    D pos=(0, 0, 0)
+    A pos=(3, 0, 0) [Box size=(9, 9, 9)]
+    B pos=(0, 0, 0) [Box size=(2, 2, 2)] [Rigidbody mass=7]
+    C pos=(0, 0, 0)
+=== hierarchy after reload ===
+Mid pos=(0, 0, 0)
+  Inner pos=(0, 0, 0)
+    D pos=(0, 0, 0)
+    A pos=(3, 0, 0) [Box size=(9, 9, 9)]
+    B pos=(0, 0, 0) [Box size=(2, 2, 2)] [Rigidbody mass=7]
+    C pos=(0, 0, 0)
