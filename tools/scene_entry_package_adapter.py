@@ -379,6 +379,81 @@ def selftest(checker_path):
     probe("null-top-object-reject", lambda: expect_reject(mutated(
         lambda d: d.update(meta=None)), "must be an object"))
 
+    # seeded fault 6 (id3655/3656): seven type cells not covered by the
+    # probes above. Boundary per id3655: the adapter rejects only type
+    # errors in structures it must transform itself (texel_rows); every
+    # other wrong-typed value passes through UNCOERCED (exact type asserted)
+    # and the frozen checker judges. Where the checker currently lets a
+    # wrong type through (Python equality / str() / truthiness), the probe
+    # locks that observed verdict and the cell stays a documented hole for
+    # dual review -- probe pass here does NOT mean the type cell is closed.
+    probe("type-density-int-texel-rows-reject", lambda: expect_reject(mutated(
+        lambda d: d["texel_rows"][0].update(texel_density_target=512)),
+        "texel_density_target"))
+    def p_type_density_int_manifest():
+        pkg, _ = parse_package_bytes(mutated(
+            lambda d: d["manifest"][0].update(texel_density_target=512)))
+        v = pkg["manifest"][0]["texel_density_target"]
+        assert type(v) is int and v == 512  # not coerced to "512"
+        r = checker.validate(pkg)
+        # HOLE (documented): checker compares via str(), schema passes.
+        assert r["schema_consistent"] == "pass", r["schema_issues"][:3]
+    probe("type-density-int-manifest-not-coerced", p_type_density_int_manifest)
+    def p_type_all_one_flag_int():
+        pkg, _ = parse_package_bytes(mutated(
+            lambda d: d["manifest"][0].update(all_one_flag=1)))
+        v = pkg["manifest"][0]["all_one_flag"]
+        assert type(v) is int and v == 1  # not coerced to True
+        r = checker.validate(pkg)
+        # HOLE (documented): 1 in (True, False) by equality, N48 not fired.
+        assert r["schema_consistent"] == "pass", r["schema_issues"][:3]
+    probe("type-all-one-flag-int-not-coerced", p_type_all_one_flag_int)
+    def p_type_uv_channel_bool():
+        pkg, _ = parse_package_bytes(mutated(
+            lambda d: d["manifest"][0].update(uv_channel=True)))
+        assert pkg["manifest"][0]["uv_channel"] is True
+        r = checker.validate(pkg)
+        codes = {c for c, _, _ in r["schema_issues"]}
+        assert "N49" in codes and r["overall_verdict"] == "fail", codes
+    probe("type-uv-channel-bool-checker-fail", p_type_uv_channel_bool)
+    def p_type_freeze_anchor_string():
+        pkg, _ = parse_package_bytes(mutated(
+            lambda d: d["meta"]["freeze_anchor_ids"].update(census="10")))
+        v = pkg["meta"]["freeze_anchor_ids"]["census"]
+        assert type(v) is str and v == "10"  # not coerced to 10
+        r = checker.validate(pkg)
+        codes = {c for c, _, _ in r["schema_issues"]}
+        assert "MALFORMED_PACKAGE" in codes, codes
+        assert r["overall_verdict"] == "inconclusive", r["overall_verdict"]
+    probe("type-freeze-anchor-string-not-coerced", p_type_freeze_anchor_string)
+    def p_type_sibling_chain_string():
+        pkg, _ = parse_package_bytes(mutated(
+            lambda d: d["manifest"][0].update(sibling_chain="0,0")))
+        assert pkg["manifest"][0]["sibling_chain"] == "0,0"
+        r = checker.validate(pkg)
+        codes = {c for c, _, _ in r["schema_issues"]}
+        assert {"KEYSET_MISMATCH", "N70"} <= codes, codes
+        assert r["overall_verdict"] == "fail", r["overall_verdict"]
+    probe("type-sibling-chain-string-checker-fail", p_type_sibling_chain_string)
+    def p_type_seed_float():
+        pkg, _ = parse_package_bytes(mutated(
+            lambda d: d["bake"].update(seed=42.0)))
+        v = pkg["bake"]["seed"]
+        assert type(v) is float and v == 42.0  # not coerced to 42
+        r = checker.validate(pkg)
+        # HOLE (documented): checker only checks seed is not None.
+        assert r["schema_consistent"] == "pass", r["schema_issues"][:3]
+    probe("type-seed-float-not-coerced", p_type_seed_float)
+    def p_type_renderer_count_string():
+        pkg, _ = parse_package_bytes(mutated(
+            lambda d: d["bake"].update(renderer_count="22")))
+        v = pkg["bake"]["renderer_count"]
+        assert type(v) is str and v == "22"  # not coerced to 22
+        r = checker.validate(pkg)
+        # HOLE (documented): checker only checks renderer_count truthiness.
+        assert r["schema_consistent"] == "pass", r["schema_issues"][:3]
+    probe("type-renderer-count-string-not-coerced", p_type_renderer_count_string)
+
     # canonical hash: key order permutation -> same canonical, different raw.
     def p_canonical():
         import copy
