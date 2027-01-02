@@ -12,20 +12,20 @@ inconclusive、不簽 pass、gate 未釋放、不得開拍／開跑。輸入未�
 - 嚴格拒絕（id3645-3 三類洗包路徑＋延伸）：型別強制轉換（`"true"` 不轉
   bool、`"0"`/bool 不轉 slot_index int、`synthetic=1` 拒）、缺欄補預設
   （缺欄原樣交 checker 判；缺必填頂層元件直接 reject）、重複鍵覆寫
-  （任意深度 duplicate key reject）、unknown 頂層鍵（不靜默丟棄）、
+  （任意深度 duplicate key reject）、unknown 頂層鍵與列/物件內 unknown 欄位（allowlist 照凍結 checker synthetic 欄位集＋census_complete；category_counts 等資料鍵 map 除外，不靜默丟棄）、null 不當缺席（原樣交 checker 判 CENSUS_MATERIAL）、
   NaN/Infinity、BOM、trailing data、非 UTF-8。
 - 唯一轉換（明文、無損、嚴格型別）：`known_revisions`/`reachable_evidence`
   唯一字串陣列→set；`texel_rows`（恰 5 鍵 locator 物件）→texel dict，
   duplicate locator reject。`texel` 原生 dict 形式在 JSON 包中禁用。
 - 綁定：輸出含 input raw sha256＋canonical JSON sha256（sort_keys、compact、
-  ensure_ascii=False、allow_nan=False）、adapter 版本、checker sha256；
+  ensure_ascii=False、allow_nan=False）、adapter 版本、meta.run_id 綁定回報、checker sha256；
   checker 身分不符凍結錨（121373B／`5bf6eb19…f5395`）拒跑。
-- Seeded-fault 探針 `--selftest` 17 例全過（本機實跑 EXIT=0）：positive
+- Seeded-fault 探針 `--selftest` 21 例全過（對齊 red id3649 核查表）（本機實跑 EXIT=0）：positive
   synthetic round-trip（schema=pass、entry inconclusive SYNTHETIC 強制）、
   dup-key 頂層/巢狀、no-coerce 四例（census_complete 字串交 checker 判
   CENSUS_MATERIAL inconclusive、slot_index 字串/bool reject、synthetic
   int reject）、missing 頂層 reject＋缺欄不補（material_guid 缺席判
-  CENSUS_MATERIAL）、dup texel locator、dup known_revisions、unknown 鍵、
+  CENSUS_MATERIAL）、dup texel locator、dup known_revisions、unknown 頂層/巢狀/meta 欄位、null 不當缺席、null 頂層物件 reject、
   NaN、trailing、BOM、canonical hash 鍵序不變、checker 身分閘。
 - 已知上限（明標，不假裝閉合）：adapter 只驗包形狀與轉換嚴格性，不驗
   列內欄位語意（那是凍結 checker 的事）；float 欄位（如 geometry_vectors）

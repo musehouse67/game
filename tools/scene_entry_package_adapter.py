@@ -49,6 +49,62 @@ ROW_LIST_KEYS = {"manifest", "census", "registry", "assignment", "exempt_list",
                  "snapshot_rows", "exclusion_rows", "geometry_samples",
                  "geometry_vectors", "input_assets"}
 
+# Unknown-field allowlists (red id3649-2): derived from the frozen checker's
+# synthetic package field sets + checker-referenced optional fields
+# (meta.census_complete). Unknown keys in these structures reject instead of
+# being silently ignored by the checker. Free-form maps whose keys are data
+# (category_counts, exclusion_counts, frozen_category_counts,
+# package_versions) are exempt from key allowlisting.
+ROW_FIELDS = {
+    "census": {"all_one_flag","building","category","geometry_hash","instance_id",
+        "material_guid","mesh_guid","mesh_path","old_material_guid","renderer_type",
+        "sibling_chain","sibling_index","slot_count","slot_index","submesh_count",
+        "uv_channel","uv_present","export_timestamp","file_mtime"},
+    "manifest": {"all_one_flag","building","category","density_reason","disposition",
+        "exempt_evidence_ref","exempt_reason","geometry_hash","instance_id",
+        "material_class","material_guid","material_property_hash","mesh_guid",
+        "mesh_path","new_material_guid","old_material_guid","renderer_type",
+        "rollback_ref","sibling_chain","sibling_index","slot_count","slot_index",
+        "source_ref","submesh_count","texel_density_target","uv_channel",
+        "uv_present","uv_reason","uv_source"},
+    "registry": {"asset_path","guid","material_class"},
+    "assignment": {"expected_disposition","expected_geometry_hash",
+        "expected_material_property_hash","expected_new_guid","instance_id",
+        "mesh_guid","mesh_path","sibling_chain","slot_index"},
+    "exempt_list": {"evidence_ref","exempt_reason","instance_id","mesh_guid",
+        "mesh_path","sibling_chain","slot_index"},
+    "snapshot_rows": {"instance_id","mesh_guid","mesh_path","old_material_guid",
+        "sibling_chain","slot_index"},
+    "exclusion_rows": {"category","mesh_guid","mesh_path","sibling_chain","slot_index"},
+    "geometry_vectors": {"quat","normals","uvs","tangents","pos","scale","slots"},
+}
+OBJECT_FIELDS = {
+    "meta": {"anchor_package_kind","anchor_run_id","assignment_anchor",
+        "assignment_external_freeze_ref","assignment_sha256","baseline_scene_revision",
+        "building_count","category_counts","census_complete","census_count_unit",
+        "census_id","census_independence","census_independence_verified_ref",
+        "census_producer","census_sha256","census_tool","census_tool_version",
+        "census_total","declared_input_count","declared_manifest_sha256",
+        "entry_route_verified","exclusion_counts","exclusion_keys_sha256",
+        "exempt_list_sha256","exporter_version","freeze_anchor_ids",
+        "frozen_category_counts","frozen_import_settings_hash",
+        "geometry_samples_bound_ref","import_settings_hash",
+        "input_closure_verified_ref","input_manifest_sha256",
+        "manifest_declared_roundtable_id","manifest_sha256","package_kind",
+        "package_versions","project_version","quant_nearest_neighbor_verified_ref",
+        "registry_sha256","run_id","runtime_commit","scene_hash","scene_hash_kind",
+        "slot_dimension_verified","snapshot_id","snapshot_revision","snapshot_sha256"},
+    "bake": {"artifact_file_hashes","artifact_hash","artifact_list_reconciled_ref",
+        "baked","condition_domain","condition_domain_verified_ref","denominator",
+        "denominator_verified_ref","frozen_artifact_hash","generator_commit",
+        "params_hash","renderer_count","reopen_id_stable","seed","unity_version"},
+    "frozen_hashes": {"assignment_sha256","census_sha256","exempt_list_sha256",
+        "registry_sha256"},
+    "run_ids": {"assignment","census","evidence","exempt_list","manifest",
+        "registry","snapshot"},
+    "evidence": {"compile","fps","restore_drill","visual"},
+    "migration": {"old_assignment","new_census"},
+}
 
 class AdapterReject(Exception):
     pass
@@ -107,6 +163,18 @@ def parse_package_bytes(raw):
         for i, row in enumerate(data.get(k) or []):
             if not isinstance(row, dict):
                 raise AdapterReject(f"{k}[{i}] must be an object")
+
+    for k, allowed in OBJECT_FIELDS.items():
+        if k in data:
+            extra = set(data[k]) - allowed
+            if extra:
+                raise AdapterReject(f"unknown fields in {k}: {sorted(extra)}")
+    for k, allowed in ROW_FIELDS.items():
+        for i, row in enumerate(data.get(k) or []):
+            if isinstance(row, dict):
+                extra = set(row) - allowed
+                if extra:
+                    raise AdapterReject(f"unknown fields in {k}[{i}]: {sorted(extra)}")
     if "synthetic" in data and not isinstance(data["synthetic"], bool):
         raise AdapterReject("synthetic must be a JSON bool (no coercion)")
 
@@ -152,6 +220,9 @@ def parse_package_bytes(raw):
         "input_raw_bytes": len(raw),
         "input_canonical_sha256": hashlib.sha256(canonical).hexdigest(),
         "input_canonical_bytes": len(canonical),
+        # run_id echoed from meta for binding (red id3649-3); absent stays
+        # null in the binding only -- the package itself is not filled.
+        "run_id": data["meta"].get("run_id"),
     }
     return pkg, binding
 
@@ -290,6 +361,23 @@ def selftest(checker_path):
         b'{"meta": NaN}', "constant"))
     probe("trailing-data", lambda: expect_reject(good_bytes + b" {}", "invalid JSON"))
     probe("bom", lambda: expect_reject(b"\xef\xbb\xbf" + good_bytes, "BOM"))
+
+
+    probe("unknown-nested-field", lambda: expect_reject(mutated(
+        lambda d: d["census"][0].update(surprise=1)), "unknown fields"))
+    probe("unknown-meta-field", lambda: expect_reject(mutated(
+        lambda d: d["meta"].update(surprise=1)), "unknown fields"))
+    def p_null_not_missing():
+        pkg, binding = parse_package_bytes(mutated(
+            lambda d: d["meta"].update(census_complete=None)))
+        assert "census_complete" in pkg["meta"] and pkg["meta"]["census_complete"] is None
+        r = checker.validate(pkg)
+        codes = {c for c, _, _ in r["schema_issues"]}
+        assert "CENSUS_MATERIAL" in codes, codes
+        assert binding["run_id"] == "run1"
+    probe("null-not-treated-as-missing", p_null_not_missing)
+    probe("null-top-object-reject", lambda: expect_reject(mutated(
+        lambda d: d.update(meta=None)), "must be an object"))
 
     # canonical hash: key order permutation -> same canonical, different raw.
     def p_canonical():
