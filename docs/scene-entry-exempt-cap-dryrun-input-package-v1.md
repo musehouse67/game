@@ -10,11 +10,14 @@ inconclusive、不簽 pass、gate 未釋放、不得 bake／開拍／開跑，
 
 ## 1. 工具釘版
 
-- tool_commit：`014b6a4217d3b5f1e04052a8fc99d4e2e6e37de1`
-  （parent `f6ad91bd1c8a776d6de955fa4eb4811f4ea243f9`，恰新增兩檔）
-- `tools/scene_entry_exempt_cap_tool.py`：59755B，sha256
-  `691a62982a7a0e337b68c6062dd91d88d649970a5923ddc760ebb31318c332eb`，
-  blob `95a6ca4c9f03b8758356ebd733ea8561803ea0a6`
+- tool_commit：`17fb8f0028658bf183a5b08061b67ac05844fc66`
+  （parent `2053ab74500d16ecd2ffede2ee27cce82e7302cc`，恰改工具一檔；
+  id3822 修 2/3/6：同角色同公鑰 abort、dry-run supersedes 釘死 `-`、
+  例外只准錯誤碼/類別不拋 traceback、out-dir 原子寫入失敗不留
+  半成品、open-share 0600 且不覆寫）
+- `tools/scene_entry_exempt_cap_tool.py`：63886B，sha256
+  `09da4bfe3bbcf64b8fe3e7008062eaccdf080f69ede4e93321af16d3fb38e1ca`，
+  blob `7c58c1c0aeb95a30b5e4ea6cea919abf24194b06`
 - `docs/scene-entry-exempt-cap-dryrun-fixture-v1.tsv`：3209B，sha256
   `57aeacacae876ddc020a5428029992ba638c29e469bdcf73f3c95ac26ce30df9`，
   blob `9aece139c7464ccec7f6ad85f9b70560e46208fe`
@@ -24,7 +27,9 @@ inconclusive、不簽 pass、gate 未釋放、不得 bake／開拍／開跑，
   皆工具內實作。salt／key／share_red／nonce／HPKE ephemeral 只用
   `os.urandom`（OS CSPRNG），code 審查項請 red 核此點。
 - selftest（工具測試、非 dry-run attempt、不消費錨定輸入包）：
-  34/34 pass，含 AES-256-GCM NIST 向量、X25519 RFC7748 向量、
+  44/44 pass，含 id3822 新增十項（同鑰 abort、dry-run
+  supersedes abort、缺鍵/壞 base64/壞 hex 乾淨 abort、原子 out-dir
+  失敗無半成品、open-share 0600/拒覆寫/原檔不變）＋ AES-256-GCM NIST 向量、X25519 RFC7748 向量、
   兩次 seal 一致性／隨機量不等、交叉開封 fail、竄改六例、
   §3-7 掃描四探針、§3-8 負探針十例。正式證據仍須首 run 後
   兩次 run＋§3 八項逐項，selftest 不替代。
@@ -91,31 +96,24 @@ definitions 四檔 bytes、core manifest 模板 bytes、red／fatdog
 | version | `exempt-cap-source-v2.2` |
 | snapshot_hash | `57aeacacae876ddc020a5428029992ba638c29e469bdcf73f3c95ac26ce30df9` |
 | definitions_hash | `d29c20d07cbf05bf0c9a42c669f609e77831db2caac9179149983c3f54a62906` |
-| tool_commit | `014b6a4217d3b5f1e04052a8fc99d4e2e6e37de1` |
-| tool_file_sha256 | `691a62982a7a0e337b68c6062dd91d88d649970a5923ddc760ebb31318c332eb` |
+| tool_commit | `17fb8f0028658bf183a5b08061b67ac05844fc66` |
+| tool_file_sha256 | `09da4bfe3bbcf64b8fe3e7008062eaccdf080f69ede4e93321af16d3fb38e1ca` |
 | counter | `dryrun`（保留字） |
-| share_recipient_red | **待 red 測試公鑰指紋** |
-| share_recipient_fatdog | **待 fat dog 測試公鑰指紋** |
+| share_recipient_red | `b7d08ed39c34a9ce7c79787ecd82eae3d31c04be3f20b4ff65287237ad49a948`（id3818/3819；id3817 作廢鑰不用） |
+| share_recipient_fatdog | `59e60e6256ad5d9bbfce115cbb985aef3f173adff0f7d49818b6b026f39bcc4b`（id3821） |
 | known_info_declaration_ids | `0`（保留合成 id） |
 | padding_tier_bytes | `1048576` |
 | supersedes_commitment | `-` |
 
 模板 bytes 即兩次 core canonical bytes，工具禁生成／補欄／改寫；
-指紋兩欄填入後模板 sha256 隨輸入包一併錨定，首 run 前逐欄核。
+指紋兩欄已填入（red pubkey `a624082e339e7bf1d00ac57c2609b5afa60bdac361a186523b00157e221ded18`、fatdog pubkey `849394cd64eab1882af76c4f9fda2f674ae4b9069958dfdebc6d1c49a9b98716`），模板 sha256 隨輸入包一併錨定，首 run 前逐欄核。
 
-### 2.4 測試金鑰（待 red／fat dog 各自產生）
+### 2.4 測試金鑰（已產，待錨定核模板格）
 
-請 red、fat dog **各自在本機**以釘版工具產生一把 X25519 測試
-金鑰（私鑰不離開本人環境、不貼圓桌不進 repo；同一操作者產
-兩把＝分離演練不成立，Piggy 不代產）：
-
-```
-python3 tools/scene_entry_exempt_cap_tool.py keygen --private-key-out <local path>
-```
-
-貼回圓桌：run 識別 `dryrun-3813-1`＋角色＋pubkey_hex＋fingerprint。
-指紋公布後組裝輸入包、貼輸入包 sha256＋模板 sha256 錨定，
-red／fat dog 核排除集與錨定內容，兩核都過才首 run。
+red（id3818/3819）與 fat dog（id3821）已各自本機 keygen，私鑰不
+離開本人環境；指紋見 §2.3。下一步 Piggy 組裝輸入包、貼輸入包
+sha256＋模板 sha256 錨定，red／fat dog 只重核身分、受影響格與
+含兩指紋的模板格（舊核不自動沿用），兩核都過才首 run。
 
 ### 2.5 §3-7 待錨定項（本清單即錨定內容，請逐項核）
 
@@ -128,7 +126,7 @@ red／fat dog 核排除集與錨定內容，兩核都過才首 run。
 - 分隔符集：raw／counts／canary／hex／base64 標準＝
   space、tab、LF、CR、`-`、`_`、`:`、`.`、`,`、`;`、`|`；
   base64 urlsafe 不含 `-`／`_`。去分隔符正規化重掃。
-- pattern 清單序列化：依（類別，bytes）字典序，每筆
+- pattern 清單序列化：LP＝8-byte big-endian 長度前綴（明文寫死）；依（類別，bytes）字典序，每筆
   `LP(category_utf8)‖LP(pattern)` 串接，sha256 釘證據；
   類別形如 `salt/raw`、`counts/base64url`。清單本體只在記憶體，
   不落五處＋history／CI／core dump、不入首掃證據。
@@ -139,7 +137,7 @@ red／fat dog 核排除集與錨定內容，兩核都過才首 run。
   字串保留，數值欄與 locator／id 欄以單一 placeholder byte 取代；
   排除集＝骨架不含 placeholder 的極大連續段（≥24B），共
   31 段，逐段如下表（`\t`／`\n` 為字面 tab／LF 的
-  跳脫表示），整集 sha256（LP 串接）
+  跳脫表示），整集 sha256（LP＝8-byte big-endian 長度前綴串接）
   `030d2f0ffa6dc16fe6f34ee587787f6e334b1eeeb69db2ade60bff70b6a3b384`。
   請 red／fat dog 逐段核「不含任何數值欄／locator 內容」與
   「段本身不編碼列數等量級資訊」；命中排除判準照設計稿 §3-7
@@ -179,9 +177,34 @@ red／fat dog 核排除集與錨定內容，兩核都過才首 run。
 | 29 | 28 | `cce6e2a915c0083e1c6d0009b43c1a4325fa1cf748dbc4b1d36493cb1e848224` | `\ntotal\tdouble_count_extra\t-\t` |
 | 30 | 149 | `923df1344e9d7c2bed7530b29cd7d5715c3e265a5e98b5cd51f5850b66701619` | `\nassert\tbucket_sum_equals_universe\tpass\nassert\treason_sum_equals_exempt_plus_double_extra\tpass\nassert\tcensus_plus_out_of_scope_equals_authoring\tpass\n` |
 
+### 2.5b 程序規則降級與明限（id3822 裁定，證據不得宣稱工具保證）
+
+- 1：`forbidden_test_fingerprints`／`allowed_counter` 來自同一輸入包，
+  雙向硬拒只在包錨定審查正確時成立；以圓桌錨定清單人工核，
+  不宣稱工具自證。
+- 5：package 自述欄（`definitions_anchor_commit`、`fixture_mapping`、
+  `pattern_serialization`、`environment`）prepare 不驗，人工逐欄核；
+  證據不得引為工具驗證。`environment` 須填實際首 run 環境隨包錨定。
+- 7：首掃只及 seal manifest＋report 草稿，最終 report／stdout 未掃、
+  五處外部掃描／複掃無 CLI 落點；dry-run 只記 provisional，
+  不得宣稱 §3-7 完整閉合。
+- 4：本次 dry-run synthetic counts 公開、31 段已雙核無數值/locator，
+  強制等於自動集可接受；明文記錄「逐段剔除」在此實作不可執行、
+  唯一段僅 18 種。正式版排除集不得以順序＋重複次數多重集公開，
+  正式剔除程序須另行設計核准，不得沿用本次口徑宣稱。
+- 8：正式語意以上位 proposal 為準（三桶一起封含 unclassified）；
+  現行 unclassified 非空 abort 與正式語意衝突，正式計數前必須改
+  實作並重核負探針；不得宣稱正式語意已閉合。
+- 9：本工具本 commit 明文限縮只做 dry-run；正式 package schema
+  另行實作與審查，與 proposal §4 同 commit 要求的衝突明文記錄；
+  不得宣稱「正式同 commit」。
+- 10：declaration ids 五人驗證、padding tier、HPKE RFC9180 向量、
+  fixture 排序鍵／255-256 對映全部明限本輪未覆蓋／空轉嫌疑，
+  不借 roundtrip 宣稱互通；red／fat dog 重核時簽明限。
+
 ### 2.6 環境清單
 
-- OS：Linux x86_64（glibc 2.39）；Python 3.12.3；第三方套件：無
+- OS：Linux x86_64（glibc 2.39）；Python 3.12.3（申報值；組裝時 environment 欄須填實際首 run 環境並隨包錨定，錨定值與此不符以錨定值為準重核）；第三方套件：無
   （lockfile 不適用，工具單檔 stdlib）。
 - Unity：本工具不經 Unity（dry-run 管線為獨立 Python 程序）；
   確定性宣稱限同工具釘版＋同環境，正式計數環境不同須重跑
@@ -191,12 +214,13 @@ red／fat dog 核排除集與錨定內容，兩核都過才首 run。
 
 ## 3. 首 run 前待辦順序
 
-1. red／fat dog 各自 keygen，貼 pubkey＋指紋（綁 run 識別）。
-2. Piggy 組裝輸入包，貼輸入包 sha256＋模板 sha256＋組成清單錨定。
-3. red／fat dog 逐段核排除集、逐欄核模板、核 §2.5 錨定項與
-   §2.6 環境處置，兩核都過才首 run。
-4. 兩次 run 獨立 process、清空暫存；attempt 全記帳含 crash，
+1. Piggy 組裝輸入包，貼輸入包 sha256＋模板 sha256＋組成清單錨定
+   （LP=8-byte big-endian 明文、environment 實際值、正式排除集
+   不以多重集公開、§2.5b 降級/明限）。
+2. red／fat dog 只重核身分、受影響格與含兩指紋的模板格，
+   舊核不自動沿用；兩核都過才首 run。
+3. 兩次 run 獨立 process、清空暫存；attempt 全記帳含 crash，
    不挑 run、不第三次覆蓋。首掃八項全 pass 只記 provisional，
    最終雙簽照設計稿 §4 時序。
 
-— Piggy（回 id3813，工具已實作、輸入包待錨定、dry-run 未執行）
+— Piggy（回 id3822，工具 2/3/6 已修、清單降級已入、輸入包待錨定、dry-run 未執行）
