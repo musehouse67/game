@@ -162,6 +162,10 @@ Fat monkey id3693 revisions (v1.6):
 4. Registry stays EMPTY/fail-closed; positive + registry-tamper
    probes are bound to the first registration, not done now.
 
+Fat dog id4022 revision (v1.9, probe-only): -0.0 probe moved off
+volatile census export_timestamp (stripped from canonical, probe was
+vacuous) to migration.new_census row scalar, which canonical retains;
+no production behavior change.
 Fat dog id3965 revision (v1.8): volatile census scalars
 (export_timestamp/file_mtime) excluded from canonical hash only
 (raw binds spelling, package values untouched), matching checker
@@ -186,7 +190,7 @@ import struct
 import sys
 from decimal import Decimal
 
-ADAPTER_VERSION = "scene-entry-adapter-v1.8"
+ADAPTER_VERSION = "scene-entry-adapter-v1.9"
 FROZEN_CHECKER_SHA256 = "5bf6eb19ae51c850f5374cb74b98796b795a70fea2d873479791ff51c03f5395"
 FROZEN_CHECKER_BYTES = 121373
 # Per-path leaf diff (id3674-1/id3675): rendered by leaf_diff_text(),
@@ -1530,11 +1534,19 @@ def selftest(checker_path):
     # different spellings (-0.0/0.0/-0.00/-0e0) share canonical hash,
     # raw hashes still differ, checker-facing value keeps its sign.
     def p_neg_zero_canonical():
-        import math
-        neg = mutated(lambda d: d["census"][0].update(
-            export_timestamp=-0.0))
-        pos = mutated(lambda d: d["census"][0].update(
-            export_timestamp=0.0))
+        import copy, math
+        # id4022: probe field must NOT be volatile-stripped (top census
+        # export_timestamp is dropped from canonical, making the old
+        # probe vacuous). migration.new_census rows keep the scalar in
+        # canonical bytes, so hash equality proves normalization.
+        def with_scalar(v):
+            def fn(d):
+                row = copy.deepcopy(d["census"][0])
+                row["export_timestamp"] = v
+                d["migration"] = {"new_census": [row]}
+            return mutated(fn)
+        neg = with_scalar(-0.0)
+        pos = with_scalar(0.0)
         assert b"-0.0" in neg and b"-0.0" not in pos
         raws = [neg, pos, neg.replace(b"-0.0", b"-0.00", 1),
                 neg.replace(b"-0.0", b"-0e0", 1)]
@@ -1548,8 +1560,11 @@ def selftest(checker_path):
         assert len({b["input_canonical_bytes"] for b in bindings}) == 1
         assert len({b["input_raw_sha256"] for b in bindings}) == 4
         pkg_neg, _ = parse_package_bytes(neg)
-        v = pkg_neg["census"][0]["export_timestamp"]
+        v = pkg_neg["migration"]["new_census"][0]["export_timestamp"]
         assert v == 0.0 and math.copysign(1.0, v) == -1.0
+        # non-vacuous: canonical retains the field, normalized to 0.0
+        assert b'"export_timestamp":0.0' in _canonical_bytes(
+            json.loads(neg))
         assert _canonical_bytes({"a": [-0.0, {"b": -0.0}], "c": -1.5}) == \
             _canonical_bytes({"a": [0.0, {"b": 0.0}], "c": -1.5})
         assert b"-0.0" not in _canonical_bytes({"a": -0.0})
