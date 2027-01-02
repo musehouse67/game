@@ -1,0 +1,1126 @@
+#!/usr/bin/env python3
+"""Scene-entry manifest schema v3.5 checker (fat dog id3525 + red id3526, schema sec.13) (Piggy draft, synthetic selftest).
+
+Verdicts: pass / fail / inconclusive per tier (schema_consistent, entry_ready).
+Exit codes: 0 pass, 2 fail, 3 inconclusive. Synthetic pass proves declaration
+consistency vs frozen package only; does not release gate or upgrade V7-V9.
+"""
+import copy, hashlib, json, math, re, sys
+from decimal import Decimal, ROUND_HALF_EVEN
+
+EXEMPT_REASONS = {"vertex_color_keep", "non_building", "proxy_only", "all_one_deferred"}
+UV_REASONS = {"vertex_color_no_uv", "triplanar_no_uv", "exempt_no_change"}
+DENSITY_REASONS = {"vertex_color_na", "secondary_downgrade_declared"}
+CLASSES = {"primary", "secondary", "vertex_color"}
+GUID_RE = re.compile(r"^[0-9a-f]{32}$")
+EXPORTER_RE = re.compile(r"^[a-z0-9_-]+@\d+\.\d+\.\d+$")
+EXPECTED_ALL_ONE = 19
+EXIT = {"pass": 0, "fail": 2, "inconclusive": 3}
+
+
+def key(r):
+    # v3.5 sec13.4 (fat dog id3525-4): primary key first segment = mesh GUID;
+    # mesh_path is the scene hierarchy path (NOT an asset path), kept in the key
+    # as a human-readable attribute segment so a rename/reparent is never
+    # auto-matched back by GUID alone (red id3526-6: KEYSET_MISMATCH fail in
+    # one package; cross-bake path change = migration inconclusive, sec13.1).
+    # instance_id remains an attribute within one frozen bake only.
+    return (r["mesh_guid"], r["mesh_path"], tuple(r["sibling_chain"]), r["slot_index"])
+
+
+def locator_preimage(r):
+    return json.dumps([r["mesh_guid"], r["mesh_path"], list(r["sibling_chain"]), r["slot_index"]],
+                      separators=(",", ":"), ensure_ascii=False)
+
+
+def locator_hash(r):
+    return hashlib.sha256(locator_preimage(r).encode("utf-8")).hexdigest()
+
+
+def assignment_row_hash(manifest_row, assignment_row):
+    # v3.5 sec13.5: rollback_ref binds locator + old/new material GUID + property hash.
+    canon = json.dumps([locator_hash(manifest_row), manifest_row.get("old_material_guid"),
+                        assignment_row.get("expected_new_guid"),
+                        assignment_row.get("expected_material_property_hash")],
+                       separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+
+def assignment_package_hash(assignment_rows):
+    # v3.5 sec13.7 (red id3526-2): whole-assignment hash entering the identity anchor.
+    rows = sorted((json.dumps(r, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+                   for r in assignment_rows))
+    return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
+
+
+VOLATILE_CENSUS_FIELDS = {"instance_id", "export_timestamp", "file_mtime"}
+
+
+def census_stable_hash(census_rows):
+    # v3.5 sec13.1: canonical census hash excluding volatile fields (instance_id etc.);
+    # distinct from the census file hash, which covers raw bytes incl. volatile fields.
+    rows = [{k: v for k, v in r.items() if k not in VOLATILE_CENSUS_FIELDS} for r in census_rows]
+    rows.sort(key=lambda r: json.dumps(r, sort_keys=True, default=str))
+    return hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":"),
+                                     ensure_ascii=False, default=str).encode()).hexdigest()
+
+
+def census_file_hash(raw_bytes):
+    return hashlib.sha256(raw_bytes).hexdigest()
+
+
+def input_manifest_hash(input_assets, project_version, package_versions):
+    # v3.5 sec13.3: input closure = per-file (path, GUID, content hash) incl. .meta
+    # import settings, plus project/package versions; canonical sorted serialization.
+    canon = {"assets": sorted([list(a) for a in input_assets]),
+             "project_version": project_version,
+             "package_versions": package_versions}
+    return hashlib.sha256(json.dumps(canon, sort_keys=True, separators=(",", ":"),
+                                     ensure_ascii=False).encode()).hexdigest()
+
+
+def migration_check(old_assignment, new_census):
+    """v3.5 sec13.1: old frozen assignment vs new census, per locator.
+    Returns (verdict, issues) SEPARATE from the single-package verdict.
+    Any mismatch = inconclusive (refreeze), never auto-matched by GUID/path alone."""
+    issues = []
+    new_by_key = {}
+    for r in new_census:
+        new_by_key[key(r)] = r
+    old_keys = set()
+    for a in old_assignment:
+        k = key(a); old_keys.add(k)
+        c = new_by_key.get(k)
+        if c is None:
+            # same mesh GUID under a different hierarchy path = path change:
+            # whole-package inconclusive refreeze, GUID equality does NOT auto-match.
+            if any(r["mesh_guid"] == a["mesh_guid"] and r["slot_index"] == a["slot_index"]
+                   for r in new_census):
+                issues.append(("MIGRATION_PATH", "inconclusive",
+                               f"mesh_path changed for mesh_guid {a['mesh_guid']}: refreeze, no GUID auto-match"))
+            else:
+                issues.append(("MIGRATION_KEYSET", "inconclusive", f"locator missing in new census {k}"))
+            continue
+        if a.get("expected_geometry_hash") != c.get("geometry_hash"):
+            issues.append(("MIGRATION_GEOMETRY", "inconclusive",
+                           f"geometry_hash changed across bake at {k}: refreeze"))
+        if a.get("expected_new_guid") and c.get("material_guid") not in (None, a["expected_new_guid"]):
+            issues.append(("MIGRATION_MATERIAL", "inconclusive",
+                           f"material GUID differs from frozen assignment at {k}"))
+        if a.get("expected_material_property_hash") and \
+                c.get("material_property_hash") not in (None, a["expected_material_property_hash"]):
+            issues.append(("MIGRATION_MATERIAL", "inconclusive",
+                           f"material property hash differs from frozen assignment at {k}"))
+    for k in set(new_by_key) - old_keys:
+        if not any(c == "MIGRATION_PATH" for c, _, _ in issues):
+            issues.append(("MIGRATION_KEYSET", "inconclusive", f"new locator not in frozen assignment {k}"))
+    return ("inconclusive" if issues else "pass"), issues
+
+
+def _canon_num(v):
+    # numeric equivalence: 1 / 1.0 / 1e0 / "1.00" -> "1"; -0 -> "0"
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return v
+    if f == 0:
+        return "0"
+    return str(int(f)) if f == int(f) else repr(f)
+
+
+def _canon(v):
+    if isinstance(v, dict):
+        return {k: _canon(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_canon(x) for x in v]
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)) or (isinstance(v, str) and re.fullmatch(r"-?\d+(\.\d+)?([eE][+-]?\d+)?", v or "")):
+        return _canon_num(v)
+    return v
+
+
+def guid_norm(g):
+    # for equivalence vectors only; checker still rejects non-canonical GUIDs
+    return (g or "").strip().strip("{}").replace("-", "").lower()
+
+
+QUANT_STEP = Decimal("0.0001")  # 1e-4 m (red id3522 suggestion; fat monkey ruling pending = that cell inconclusive)
+
+
+def quantize_1e4(v):
+    """v3.5 sec13.6: round-half-even at 1e-4, exact Decimal on the decimal string
+    form; -0 -> 0. Boundary belongs to the even neighbour (0.5->0, 1.5->2, 2.5->2).
+    NaN/Inf raise ValueError (hard fail, red id3526-6)."""
+    f = float(v)
+    if math.isnan(f) or math.isinf(f):
+        raise ValueError("NaN/Inf in geometry: fail")
+    n = int((Decimal(str(v)) / QUANT_STEP).quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
+    return str(n)  # int -0 is 0
+
+
+def near_quant_boundary(v, eps=Decimal("0.000000001")):
+    """True when v sits within eps of a half-step boundary: a +-eps flip changes
+    the quantized cell, so the verdict is inconclusive, not fail (sec13.6)."""
+    scaled = Decimal(str(v)) / QUANT_STEP
+    frac = abs(scaled - int(scaled.to_integral_value(rounding="ROUND_FLOOR")))
+    return abs(frac - Decimal("0.5")) <= eps / QUANT_STEP
+
+
+def geometry_preimage(world_pos, rotation_quat, scale, vertices, normals, uvs, material_slots,
+                      tangents=None, indices=None, submesh_indices=None):
+    # red id3520-3 canonical + v3.5 sec13.2: index topology enters the hash
+    # SEGMENTED BY SUBMESH (submesh_indices is a list per submesh; a flat
+    # indices list is one segment). [[0,1,2],[3,4,5]] != [[0,1,2,3,4,5]].
+    def q(v):
+        return quantize_1e4(v)
+    quat = [float(x) for x in rotation_quat]
+    for x in quat:
+        if x != 0:
+            if x < 0: quat = [-y for y in quat]
+            break
+    canon = {"pos_1e4": [q(v) for v in world_pos],
+             "quat": [_canon_num(round(x, 6)) for x in quat],
+             "scale": [_canon_num(x) for x in scale],
+             "vertices": [[q(c) for c in v] for v in vertices],
+             "normals": [[_canon_num(round(float(c), 6)) for c in n] for n in normals],
+             "uvs": [[_canon_num(round(float(c), 6)) for c in u] for u in uvs],
+             "tangents": [[_canon_num(round(float(c), 6)) for c in tg] for tg in (tangents or [])],
+             "submesh_indices": [list(s) for s in submesh_indices] if submesh_indices is not None
+                                else ([list(indices)] if indices else []),
+             "slots": list(material_slots)}
+    return json.dumps(canon, sort_keys=True, separators=(",", ":"))
+
+
+def geometry_hash(world_pos, rotation_quat, scale, vertices, normals, uvs, material_slots,
+                  tangents=None, indices=None, submesh_indices=None):
+    return hashlib.sha256(geometry_preimage(world_pos, rotation_quat, scale, vertices, normals,
+                                            uvs, material_slots, tangents, indices,
+                                            submesh_indices).encode()).hexdigest()
+
+
+def manifest_hash(manifest_rows):
+    # red id3520-b: hash object excludes declared_manifest_sha256 (no self-reference)
+    rows = [{k: v for k, v in r.items() if k != "declared_manifest_sha256"} for r in manifest_rows]
+    return hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":"),
+                                     ensure_ascii=False, default=str).encode()).hexdigest()
+
+
+def mat_hash(props):
+    canon = json.dumps(_canon(props), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+
+def verdict_of(issues):
+    if any(v == "fail" for _, v, _ in issues):
+        return "fail"
+    if issues:
+        return "inconclusive"
+    return "pass"
+
+
+def validate(pkg):
+    """Issues: list of (caught_by, verdict, msg). Returns dict with tiers."""
+    S, E = [], []  # schema issues, entry-only issues
+    def s(code, verdict, msg): S.append((code, verdict, msg))
+    def e(code, msg): E.append((code, "inconclusive", msg))
+    meta, man, cen = pkg["meta"], pkg["manifest"], pkg["census"]
+    reg_rows, asg_rows, exl_rows = pkg["registry"], pkg["assignment"], pkg["exempt_list"]
+    snap = {key(r): r["old_material_guid"] for r in pkg["snapshot_rows"]}
+
+    # --- bake prerequisite (entry cap + schema inconclusive) ---
+    bake = pkg.get("bake") or {}
+    if not bake.get("baked") or not bake.get("renderer_count"):
+        s("N55", "inconclusive", "not baked / 0 renderer / non-serialized baseline")
+    else:
+        if bake.get("generator_commit") != meta.get("runtime_commit") or \
+           not bake.get("params_hash") or bake.get("seed") is None or not bake.get("unity_version"):
+            s("N56", "inconclusive", "bake version binding mismatch/incomplete")
+        if bake.get("artifact_hash") != bake.get("frozen_artifact_hash"):
+            s("N61", "inconclusive", "bake artifact hash != frozen (edited or re-baked)")
+        if not bake.get("condition_domain"):
+            e("BAKE_COND", "generation condition domain not declared")
+        if bake.get("denominator") != "verified_independent":
+            e("N57", "bake denominator declared_unverified")
+        if not bake.get("reopen_id_stable"):
+            e("BAKE_REOPEN", "bake reopen instance_id stability unverified")
+
+    # --- run_id binding across package ---
+    for name in ("census", "registry", "assignment", "exempt_list", "manifest", "snapshot", "evidence"):
+        rid = pkg.get("run_ids", {}).get(name)
+        if rid is not None and rid != meta.get("run_id"):
+            s("N44", "fail", f"run_id mismatch in {name}")
+
+    # --- freeze anchors ---
+    anchors = meta.get("freeze_anchor_ids") or {}
+    declared = meta.get("manifest_declared_roundtable_id")
+    if declared is None or any(anchors.get(k) is None or anchors[k] >= declared
+                                for k in ("census", "registry", "assignment", "exempt_list")):
+        s("N54", "inconclusive", "freeze anchor missing or order inverted")
+
+    # --- frozen hashes ---
+    for k, v in pkg["frozen_hashes"].items():
+        if meta.get(k) != v:
+            s("N29", "inconclusive", f"meta {k} != frozen value")
+    if meta.get("snapshot_revision") != meta.get("baseline_scene_revision"):
+        s("N29", "inconclusive", "snapshot revision != baseline")
+    if meta.get("scene_hash_kind") not in ("file_bytes", "canonical"):
+        s("META", "fail", "scene_hash_kind not declared/invalid")
+    if not EXPORTER_RE.match(meta.get("exporter_version") or ""):
+        s("META", "fail", "exporter_version format invalid")
+
+    # --- census independence ---
+    if meta.get("census_independence") != "verified_independent":
+        e("N59", "census independence declared_unverified")
+    for f in ("census_producer", "census_tool", "census_tool_version",
+              "census_count_unit", "baseline_scene_revision", "scene_hash"):
+        if not meta.get(f):
+            e("CENSUS_META", f"census meta missing {f}")
+
+    # --- reference tables: duplicate keys first ---
+    def index(rows, code, kfn=key):
+        out = {}
+        for r in rows:
+            k = kfn(r)
+            if k in out:
+                s(code, "fail", f"duplicate key {k}")
+            out[k] = r
+        return out
+    cen_by = index(cen, "N39")
+    asg_by = index(asg_rows, "N51")
+    exl_by = index(exl_rows, "N53")
+    reg_by = index(reg_rows, "N52", kfn=lambda r: r["guid"])
+
+    if not man:
+        if cen:
+            s("N1", "fail", "empty manifest, census non-empty")
+        else:
+            s("N1", "inconclusive", "empty manifest and census: no denominator")
+    if sum(1 for r in cen if r["all_one_flag"] is True) != EXPECTED_ALL_ONE:
+        s("N30", "inconclusive", "census all_one count != 19 (total only, not completeness)")
+
+    man_keys = []
+    for r in man:
+        if not isinstance(r.get("slot_index"), int) or isinstance(r.get("slot_index"), bool):
+            s("N37", "fail", "slot_index non-integer")
+            continue
+        man_keys.append(key(r))
+    if len(set(man_keys)) != len(man_keys):
+        s("N2", "fail", "duplicate primary key")
+    if set(man_keys) != set(cen_by):
+        # fat dog id3513-b: real package reports only KEYSET_MISMATCH + diff;
+        # N17/N19/N20/N35 are fixture labels only, never caught_by.
+        missing=sorted(set(cen_by)-set(man_keys)); extra=sorted(set(man_keys)-set(cen_by))
+        if {(k[0], k[1], k[3]) for k in missing} & {(k[0], k[1], k[3]) for k in extra if all(isinstance(x, int) for x in k[2])}:
+            s("KEYSET_SHIFT", "inconclusive", f"sibling_chain shift suspected, refreeze whole package, no fuzzy match missing={missing} extra={extra}")
+        else:
+            s("KEYSET_MISMATCH", "fail", f"keyset missing={missing} extra={extra}")
+
+    # --- assignment self-consistency (freeze-side) ---
+    for k, a in asg_by.items():
+        c = cen_by.get(k)
+        if a["expected_disposition"] == "replace" and c and \
+                a.get("expected_new_guid") == c["old_material_guid"]:
+            s("N60", "fail", f"assignment replace expected == census old at {k}")
+        if a["expected_disposition"] == "exempt" and a.get("expected_new_guid"):
+            s("N60", "fail", f"assignment exempt carries expected_new at {k}")
+
+    exempt_keys = set()
+    for r in man:
+        k = key(r) if isinstance(r.get("slot_index"), int) and r.get("mesh_path") and r.get("sibling_chain") is not None else None
+        c = cen_by.get(k) if k else None
+        if not str(r.get("instance_id") or "").strip():
+            s("N38", "fail", "instance_id blank")
+        chain = r.get("sibling_chain")
+        if not isinstance(chain, list) or not chain or any(not isinstance(x, int) or isinstance(x, bool) or x < 0 for x in chain):
+            s("N70", "fail", "sibling_chain must be non-empty list of non-negative ints (index, not name)")
+        mp = r.get("mesh_path") or ""
+        if not mp or ":" in mp or "//" in mp or mp != mp.strip() or any(not seg for seg in mp.split("/")):
+            s("N70", "fail", "mesh_path encoding illegal (empty segment/colon/whitespace)")
+        if isinstance(r.get("slot_index"), int):
+            if r["slot_index"] < 0:
+                s("N36", "fail", "slot_index negative")
+            if not isinstance(r.get("slot_count"), int) or r["slot_count"] < 1:
+                s("N32", "fail", "slot_count not positive int")
+            elif r["slot_index"] >= r["slot_count"]:
+                s("N32", "fail", "slot_index >= slot_count")
+        if r.get("all_one_flag") not in (True, False):
+            s("N48", "fail", "all_one_flag non-boolean")
+        if isinstance(r.get("sibling_index"), int) and r["sibling_index"] < 0:
+            s("N3", "fail", "sibling_index negative")
+        if c is not None:
+            for f in ("building", "mesh_path", "sibling_index", "renderer_type", "slot_count"):
+                if r.get(f) != c.get(f):
+                    s("N21", "fail", f"locator {f} != census at {k}")
+            if r.get("all_one_flag") != c.get("all_one_flag"):
+                s("N13", "fail", f"all_one per-key mismatch at {k}")
+            if r.get("old_material_guid") != c.get("old_material_guid"):
+                s("N33", "fail", f"old GUID != census at {k}")
+            if r.get("instance_id") != c.get("instance_id"):
+                s("N67", "fail", f"instance_id attribute != census (same frozen bake) at {k}")
+            if not r.get("geometry_hash") or not c.get("geometry_hash"):
+                s("N68", "inconclusive", f"geometry_hash missing at {k}")
+            elif r["geometry_hash"] != c["geometry_hash"]:
+                s("N68", "fail", f"geometry_hash != census at {k}")
+            arow = asg_by.get(k)
+            if arow is not None:
+                if not arow.get("expected_geometry_hash"):
+                    s("N68", "inconclusive", f"assignment expected_geometry_hash missing (three-way) at {k}")
+                elif r.get("geometry_hash") != arow["expected_geometry_hash"]:
+                    s("N68", "fail", f"geometry_hash != assignment frozen expectation at {k}")
+        elif k is not None and man:
+            pass  # key-set issue already recorded with direction code
+        if not GUID_RE.match(r.get("old_material_guid") or ""):
+            s("N15", "fail", "old GUID not canonical 32 hex")
+        disp = r.get("disposition")
+        if disp not in ("replace", "exempt"):
+            s("N47", "fail", f"illegal disposition at {k}")
+        if r.get("material_class") not in CLASSES:
+            s("N47", "fail", f"illegal material_class at {k}")
+        a = asg_by.get(k) if k else None
+        if a is None:
+            s("N40", "fail", f"assignment missing row at {k}")
+        elif a["expected_disposition"] != disp:
+            s("N34", "fail", f"disposition != assignment at {k}")
+        if disp == "replace":
+            if not r.get("new_material_guid"):
+                s("N4", "fail", "replace with empty new GUID")
+            if r.get("exempt_reason") or r.get("exempt_evidence_ref"):
+                s("N7", "fail", "replace with exempt fields")
+            if r.get("new_material_guid") and r["new_material_guid"] == r.get("old_material_guid"):
+                s("N34" if a and a.get("expected_new_guid") != r["new_material_guid"] else "N60",
+                  "fail", "new == old GUID")
+            if a and r.get("new_material_guid") != a.get("expected_new_guid"):
+                # same-class swap vs plain mismatch share assignment code
+                s("N22", "fail", f"new GUID != assignment expected at {k}")
+            reg = reg_by.get(r.get("new_material_guid"))
+            if r.get("new_material_guid") and reg is None:
+                s("N23", "fail", f"new GUID not in registry at {k}")
+            elif reg is not None and reg["material_class"] != r.get("material_class"):
+                s("N23", "fail", f"registry class mismatch at {k}")
+            if a and r.get("material_property_hash") != a.get("expected_material_property_hash"):
+                s("N45", "fail", f"material_property_hash mismatch at {k}")
+        if disp == "exempt":
+            if k: exempt_keys.add(k)
+            if r.get("new_material_guid"):
+                s("N5", "fail", "exempt with new GUID")
+            if not r.get("exempt_reason"):
+                s("N6", "fail", "exempt without reason")
+            elif r["exempt_reason"] not in EXEMPT_REASONS:
+                s("N18", "fail", "invented exempt_reason")
+            if not r.get("exempt_evidence_ref"):
+                s("N28", "fail", "exempt without evidence_ref")
+            elif r["exempt_evidence_ref"] not in pkg.get("reachable_evidence", set()):
+                s("N46", "inconclusive", "exempt evidence dangling/unverifiable")
+            if r.get("all_one_flag") is True and r.get("exempt_reason") != "all_one_deferred":
+                s("N27", "fail", f"all-one exempt without dedicated code at {k}")
+        # uv
+        if r.get("uv_source") not in ("existing", "new", "none"):
+            s("N47", "fail", f"illegal uv_source at {k}")
+        if r.get("uv_source") == "none":
+            if not r.get("uv_reason"):
+                s("N10", "fail", "uv none without reason")
+            elif r["uv_reason"] not in UV_REASONS:
+                s("N18", "fail", "invented uv_reason")
+        else:
+            if r.get("uv_reason"):
+                s("N10", "fail", "uv_reason filled but source != none")
+            if not isinstance(r.get("uv_channel"), int) or isinstance(r.get("uv_channel"), bool) \
+                    or r["uv_channel"] < 0:
+                s("N49", "fail", f"uv_channel illegal at {k}")
+            elif c is not None and (c.get("uv_present") is not True
+                                    or r["uv_channel"] != c.get("uv_channel")):
+                e("N31", f"uv declared_unverified at {k}")
+        # density
+        default = {"primary": "512", "secondary": "256", "vertex_color": ""}.get(r.get("material_class"))
+        if default is not None and str(r.get("texel_density_target")) != default:
+            if not r.get("density_reason"):
+                s("N11", "fail", "density off-default without reason")
+            elif r["density_reason"] not in DENSITY_REASONS:
+                s("N18", "fail", "invented density_reason")
+        elif r.get("density_reason"):
+            s("N11", "fail", "density_reason filled but target default")
+        # rollback
+        want_rb = f"{meta['snapshot_id']}:{locator_hash(r)}"
+        if a is not None:
+            want_rb = want_rb + ":" + assignment_row_hash(r, a)  # sec13.5 binds assignment
+        if not r.get("rollback_ref"):
+            s("N14", "fail", "rollback_ref empty")
+        elif a is not None and r["rollback_ref"].startswith(f"{meta['snapshot_id']}:{locator_hash(r)}:") \
+                and r["rollback_ref"] != want_rb:
+            s("ROLLBACK_ASSIGN", "fail", f"rollback_ref assignment hash stale at {k}")
+        elif a is not None and r["rollback_ref"] != want_rb:
+            s("N24", "fail", f"rollback_ref locator mismatch at {k}")
+        elif a is None and not r["rollback_ref"].startswith(want_rb):
+            s("N24", "fail", f"rollback_ref locator mismatch at {k}")
+        elif snap.get(k) != r.get("old_material_guid"):
+            s("N33", "fail", f"snapshot old GUID mismatch at {k}")
+        # source_ref three-state revision
+        src = r.get("source_ref") or ""
+        if not src:
+            s("N16", "fail", "source_ref empty")
+        else:
+            parts = src.split(":")
+            if len(parts) != 5:
+                s("N41", "fail", "source_ref segment count != 5")
+            else:
+                cid, rev, shash, expv, lhash = parts
+                if lhash != locator_hash(r):
+                    s("N50", "fail", "source_ref key segment points elsewhere")
+                if cid != meta["census_id"]:
+                    s("N41", "fail", "source_ref census_id mismatch")
+                if rev not in pkg.get("known_revisions", {meta["baseline_scene_revision"]}):
+                    s("N62", "fail", "source_ref revision unknown/illegal")
+                elif rev != meta["baseline_scene_revision"]:
+                    s("N26", "inconclusive", "source_ref old revision (stale)")
+                elif shash != meta["scene_hash"]:
+                    s("N42", "fail", "same revision, scene_hash mismatch")
+                if expv != meta["exporter_version"]:
+                    s("N43", "fail", "exporter_version mismatch")
+
+    if exempt_keys != set(exl_by):
+        s("N27", "fail", "exempt key set != frozen exempt list")
+    for k in exempt_keys & set(exl_by):
+        row = next(r for r in man if key(r) == k)
+        if (row["exempt_reason"], row["exempt_evidence_ref"]) != \
+                (exl_by[k]["exempt_reason"], exl_by[k]["evidence_ref"]):
+            s("N27", "fail", f"exempt reason/evidence != frozen list at {k}")
+    # snapshot hash: frozen identity mismatch = fail, missing = inconclusive
+    if pkg.get("snapshot_sha256_actual") is None:
+        s("N25", "inconclusive", "snapshot missing")
+    elif pkg["snapshot_sha256_actual"] != meta.get("snapshot_sha256"):
+        s("N25", "fail", "snapshot hash != meta (frozen identity)")
+    # --- hash chain (fat dog id3513-2): freeze post hashes -> meta refs -> declaration manifest hash
+    fh=pkg.get("frozen_hashes") or {}
+    if not fh or not meta.get("manifest_sha256") or meta.get("declared_manifest_sha256")!=meta.get("manifest_sha256") or any(meta.get(k)!=v for k,v in fh.items()):
+        s("N63","inconclusive","hash chain broken: freeze hashes/meta refs/declaration manifest hash missing or mismatch")
+    # run_id must appear in freeze/declaration anchor, else only self-consistent (declared layer)
+    if meta.get("anchor_run_id")!=meta.get("run_id"):
+        e("N64","run_id not bound in freeze/declaration anchor (declared only)")
+    # declared-layer caps: self-reported fields cannot verify themselves
+    for field,ref in (("census_independence","census_independence_verified_ref"),):
+        if meta.get(field)=="verified_independent" and not meta.get(ref):
+            e("N59","census_independence claimed verified without external verified_ref (declared layer)")
+    if bake.get("denominator")=="verified_independent" and not bake.get("denominator_verified_ref"):
+        e("N57","bake denominator claimed verified without verified_ref (declared layer)")
+    if bake.get("condition_domain") and not bake.get("condition_domain_verified_ref"):
+        e("BAKE_COND","generation condition domain declared-only, completeness unverified")
+    # bake artifact hash object/normalization (fat dog id3513-4)
+    afh=bake.get("artifact_file_hashes")
+    if bake.get("baked"):
+        if not afh:
+            s("N61","inconclusive","bake artifact_file_hashes missing: hash object undefined")
+        else:
+            canon=json.dumps(sorted(afh),separators=(",",":"),ensure_ascii=False)
+            if hashlib.sha256(canon.encode()).hexdigest()!=bake.get("artifact_hash"):
+                s("N61","inconclusive","bake artifact_hash != canonical hash of sorted (path,file_sha256) list")
+    exc = meta.get("exclusion_counts") or {}
+    if meta.get("census_total") is not None:
+        if sum(exc.values()) + meta.get("building_count", 0) != meta["census_total"]:
+            s("N71", "fail", "exclusion counts + building_count != census_total (denominator)")
+    else:
+        e("N71", "exclusion counts/census_total not frozen (denominator declared)")
+    if not meta.get("entry_route_verified"):
+        e("ENTRY_ROUTE", "bake census population != runtime population, entry route unverified")
+    if not meta.get("slot_dimension_verified"):
+        e("SLOT_DIM", "slot dimension unverified in real scene (all slot_count=1 declared)")
+    if meta.get("anchor_package_kind") != meta.get("package_kind"):
+        s("N72", "inconclusive", "package_kind not bound in freeze anchor (mode flag)")
+    if bake.get("artifact_file_hashes") and not bake.get("artifact_list_reconciled_ref"):
+        e("N61", "bake artifact file list completeness declared (not reconciled)")
+    # --- v3.5 sec13 additions ---
+    # hard fail scan first in reporting: NaN/Inf never swallowed by identity layer
+    for v in pkg.get("geometry_samples") or []:
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            continue
+        if math.isnan(f) or math.isinf(f):
+            s("GEOM_NAN", "fail", "NaN/Inf in geometry sample (hard fail, identity layer does not swallow)")
+        elif near_quant_boundary(v):
+            s("GEOM_BOUNDARY", "inconclusive",
+              "geometry value within epsilon of 1e-4 quantization boundary: boundary flip = inconclusive, not fail")
+    # assignment provenance anchor (red id3526-2): hash + who/when/which census
+    anchor = meta.get("assignment_anchor") or {}
+    if anchor.get("assignment_sha256") != assignment_package_hash(asg_rows):
+        s("ASSIGN_ANCHOR", "inconclusive", "assignment hash != identity anchor (provenance mismatch)")
+    if not anchor.get("frozen_by") or anchor.get("frozen_at_roundtable_id") is None \
+            or anchor.get("census_sha256") != meta.get("census_sha256"):
+        s("ASSIGN_PROVENANCE", "inconclusive",
+          "assignment provenance incomplete (frozen_by/frozen_at/census version)")
+    # denominator anchor (red id3526-3): frozen per-category counts + exclusion key-set hash
+    if meta.get("category_counts") is not None and \
+            meta["category_counts"] != meta.get("frozen_category_counts"):
+        s("DENOM_CATEGORY", "fail", "per-category counts != frozen counts (equal-total swap caught)")
+    excl_keys = meta.get("exclusion_locator_keys") or []
+    excl_hash = hashlib.sha256(json.dumps(sorted(excl_keys), separators=(",", ":")).encode()).hexdigest()
+    if meta.get("exclusion_keys_sha256") and excl_hash != meta["exclusion_keys_sha256"]:
+        s("DENOM_EXCL_SET", "fail", "exclusion locator key set != frozen anchor hash (count-preserving swap caught)")
+    # input closure (fat dog id3525-3)
+    assets = pkg.get("input_assets")
+    if not assets:
+        e("INPUT_CLOSURE", "input asset manifest missing: declared cap, entry inconclusive")
+    else:
+        if meta.get("declared_input_count") is not None and len(assets) < meta["declared_input_count"]:
+            e("INPUT_CLOSURE", "input asset manifest entries missing vs declared count: declared cap")
+        if input_manifest_hash(assets, meta.get("project_version"), meta.get("package_versions")) \
+                != meta.get("input_manifest_sha256"):
+            s("INPUT_HASH", "inconclusive", "input asset manifest hash != frozen (path/GUID/content/.meta/versions)")
+    if meta.get("import_settings_hash") != meta.get("frozen_import_settings_hash"):
+        s("INPUT_IMPORT", "inconclusive",
+          ".meta import settings changed: geometry_hash may change, whole package inconclusive refreeze")
+    # submesh dimension (fat dog id3525-2): every submesh needs its own slot
+    for r in man:
+        c = cen_by.get(key(r)) if isinstance(r.get("slot_index"), int) else None
+        sc = (c or {}).get("submesh_count", r.get("submesh_count"))
+        if sc is not None and isinstance(r.get("slot_count"), int) and sc > r["slot_count"]:
+            s("SUBMESH_SLOT", "fail", f"submesh_count {sc} > slot_count {r['slot_count']} at {key(r)}")
+        if c is not None and r.get("submesh_count") is not None and r.get("submesh_count") != c.get("submesh_count"):
+            s("SUBMESH_SLOT", "fail", f"submesh_count != census at {key(r)}")
+    # material variant swap between locators (fat dog id3525-5)
+    expected_pairs = {}
+    for k2, a2 in asg_by.items():
+        if a2.get("expected_new_guid"):
+            expected_pairs[(a2["expected_new_guid"], a2.get("expected_material_property_hash"))] = k2
+    for r in man:
+        if r.get("disposition") == "replace":
+            pair = (r.get("new_material_guid"), r.get("material_property_hash"))
+            owner = expected_pairs.get(pair)
+            if owner is not None and owner != key(r):
+                s("ASSIGN_SWAP", "fail", f"material GUID+property pair belongs to locator {owner}, found at {key(r)}")
+    # entry evidence
+    ev = pkg.get("evidence") or {}
+    drill=ev.get("restore_drill")
+    if not drill:
+        e("N58", "restore drill evidence missing")
+    elif isinstance(drill,dict):
+        if drill.get("synthetic") or drill.get("baseline_hash") not in (meta.get("scene_hash"),meta.get("snapshot_sha256")):
+            e("N65","restore drill not bound to baseline hash or synthetic drill")
+    else:
+        e("N65","restore drill evidence unbound (bool only, no baseline hash)")
+    for name in ("compile", "fps", "visual"):
+        if not ev.get(name):
+            e("EVIDENCE", f"package evidence missing: {name}")
+    texel = pkg.get("texel")
+    if texel is None:
+        e("TEXEL", "texel cross-check not provided")
+    else:
+        for r in man:
+            if str(texel.get(key(r), "")) != str(r.get("texel_density_target")):
+                e("TEXEL", f"texel mismatch at {key(r)}")
+
+    synthetic = bool(pkg.get("synthetic") or meta.get("package_kind")=="synthetic")
+    if synthetic:
+        E.append(("SYNTHETIC","inconclusive","synthetic package: entry_ready forced inconclusive/false"))
+    # hard fail: non-canonical GUIDs (mesh/material) never swallowed by identity layer
+    for r in man:
+        for f in ("mesh_guid", "old_material_guid"):
+            if not GUID_RE.match(r.get(f) or ""):
+                s("GUID_FORMAT", "fail", f"{f} non-canonical (32 hex lowercase) at {r.get('mesh_path')}")
+        if r.get("new_material_guid") and not GUID_RE.match(r["new_material_guid"]):
+            s("GUID_FORMAT", "fail", "new_material_guid non-canonical")
+        if r.get("submesh_count") is None:
+            s("SUBMESH_SLOT", "inconclusive", "submesh_count missing per row (sec13.2)")
+    if not meta.get("quant_nearest_neighbor_verified_ref"):
+        e("QUANT_NN", "1e-4 quantization provisional: true census nearest-neighbor distance unverified, quantization cell inconclusive (entry cap)")
+    # priority hierarchy (red id3526-6, sec13.8): hard fail (NaN/Inf) >
+    # identity-layer inconclusive > per-row fail > per-row inconclusive.
+    hard_fail = any(c in ("GEOM_NAN", "GUID_FORMAT") and v == "fail" for c, v, _ in S)
+    identity_bad = any(c in ("N55", "N56", "KEYSET_SHIFT", "ASSIGN_ANCHOR",
+                             "ASSIGN_PROVENANCE", "INPUT_IMPORT", "INPUT_HASH") for c, _, _ in S)
+    schema_v = "fail" if hard_fail else ("inconclusive" if identity_bad else verdict_of(S))
+    entry_v = schema_v if schema_v != "pass" else verdict_of(E)
+    # entry issues that are schema-tier inconclusive already in S; N31 etc in E
+    mig = pkg.get("migration") or {}
+    if mig:
+        mig_v, mig_issues = migration_check(mig["old_assignment"], mig["new_census"])
+    else:
+        mig_v, mig_issues = None, []
+    return {"migration_verdict": mig_v, "migration_issues": mig_issues,
+            "synthetic": synthetic, "entry_ready_bool": (entry_v=="pass" and not synthetic),
+            "check_order": ["reference_key_uniqueness","keyset","per_row","package_evidence"],
+            "schema_consistent": schema_v, "entry_ready": entry_v,
+            "schema_issues": S, "entry_issues": E,
+            "exit_schema": EXIT[schema_v], "exit_entry": EXIT[entry_v]}
+
+
+def synthetic_package():
+    census, manifest, assignment, exempt = [], [], [], []
+    props = {"_Color": ["1", "1", "1", "1"], "_Exposure": "0.705"}
+    registry = [{"guid": "a" * 32, "material_class": "primary", "asset_path": "m/a"},
+                {"guid": "b" * 32, "material_class": "secondary", "asset_path": "m/b"}]
+    rows = [(f"inst-allone-{i}", 0, 1, True) for i in range(19)]
+    rows += [("inst-multi", 0, 2, False), ("inst-multi", 1, 2, False),
+             ("inst-sec", 0, 1, False), ("inst-vc", 0, 1, False)]
+    for idx, (inst, slot, slots, allone) in enumerate(rows):
+        old = f"{idx:032x}"
+        mh = mat_hash(dict(props, _LocatorVariant=str(idx)))  # per-locator property hash (sec13.5)
+        base = dict(instance_id=inst, slot_index=slot, slot_count=slots, building="b1",
+                    mesh_guid=f"{idx + 1000:032x}", submesh_count=slots,
+                    mesh_path=f"b1/m{idx}", sibling_index=idx, sibling_chain=[0, idx],
+                    geometry_hash=hashlib.sha256(f"geom{idx}".encode()).hexdigest(),
+                    renderer_type="MeshRenderer",
+                    old_material_guid=old, all_one_flag=allone, uv_present=True, uv_channel=0)
+        census.append(dict(base))
+        m = dict(base, uv_source="existing", uv_reason="", uv_channel=0,
+                 rollback_ref=f"snap1:{locator_hash(base)}",
+                 source_ref=f"census1:rev-base:scenehash1:scene-exporter@1.0.0:{locator_hash(base)}",
+                 material_property_hash=mh)
+        if inst == "inst-allone-18":
+            m.update(disposition="exempt", new_material_guid="", exempt_reason="all_one_deferred",
+                     exempt_evidence_ref="roundtable:id3498", material_class="primary",
+                     texel_density_target="512", density_reason="")
+            assignment.append(dict(instance_id=inst, mesh_guid=base["mesh_guid"], mesh_path=base["mesh_path"], sibling_chain=base["sibling_chain"], slot_index=slot,
+                                   expected_disposition="exempt", expected_new_guid="",
+                                   expected_material_property_hash=""))
+            exempt.append(dict(instance_id=inst, mesh_guid=base["mesh_guid"], mesh_path=base["mesh_path"], sibling_chain=base["sibling_chain"], slot_index=slot,
+                               exempt_reason="all_one_deferred", evidence_ref="roundtable:id3498"))
+        elif inst == "inst-vc":
+            m.update(disposition="exempt", new_material_guid="", exempt_reason="vertex_color_keep",
+                     exempt_evidence_ref="spec:v2.3", material_class="vertex_color",
+                     texel_density_target="", density_reason="", uv_source="none",
+                     uv_reason="vertex_color_no_uv", uv_channel=None)
+            assignment.append(dict(instance_id=inst, mesh_guid=base["mesh_guid"], mesh_path=base["mesh_path"], sibling_chain=base["sibling_chain"], slot_index=slot,
+                                   expected_disposition="exempt", expected_new_guid="",
+                                   expected_material_property_hash=""))
+            exempt.append(dict(instance_id=inst, mesh_guid=base["mesh_guid"], mesh_path=base["mesh_path"], sibling_chain=base["sibling_chain"], slot_index=slot,
+                               exempt_reason="vertex_color_keep", evidence_ref="spec:v2.3"))
+        elif inst == "inst-sec":
+            m.update(disposition="replace", new_material_guid="b" * 32, exempt_reason="",
+                     exempt_evidence_ref="", material_class="secondary",
+                     texel_density_target="256", density_reason="")
+            assignment.append(dict(instance_id=inst, mesh_guid=base["mesh_guid"], mesh_path=base["mesh_path"], sibling_chain=base["sibling_chain"], slot_index=slot,
+                                   expected_disposition="replace", expected_new_guid="b" * 32,
+                                   expected_material_property_hash=mh))
+        else:
+            m.update(disposition="replace", new_material_guid="a" * 32, exempt_reason="",
+                     exempt_evidence_ref="", material_class="primary",
+                     texel_density_target="512", density_reason="")
+            assignment.append(dict(instance_id=inst, mesh_guid=base["mesh_guid"], mesh_path=base["mesh_path"], sibling_chain=base["sibling_chain"], slot_index=slot,
+                                   expected_disposition="replace", expected_new_guid="a" * 32,
+                                   expected_material_property_hash=mh))
+        manifest.append(m)
+    meta = dict(run_id="run1", baseline_scene_revision="rev-base", snapshot_revision="rev-base",
+                snapshot_id="snap1", census_id="census1", scene_hash="scenehash1",
+                scene_hash_kind="canonical", exporter_version="scene-exporter@1.0.0",
+                runtime_commit="commit1", census_independence="verified_independent",
+                census_producer="synthetic", census_tool="scene-exporter",
+                census_tool_version="1.0.0", census_count_unit="slot-expanded",
+                freeze_anchor_ids={"census": 10, "registry": 11, "assignment": 12, "exempt_list": 13},
+                manifest_declared_roundtable_id=20, package_kind="synthetic",
+                manifest_sha256="a"*64, declared_manifest_sha256="a"*64, anchor_run_id="run1",
+                census_independence_verified_ref="synthetic-ref", anchor_package_kind="synthetic",
+                census_total=25, building_count=23, exclusion_counts={"deco": 1, "gameplay": 1},
+                category_counts={"building": 23, "deco": 1, "gameplay": 1},
+                frozen_category_counts={"building": 23, "deco": 1, "gameplay": 1},
+                project_version="6000.7.1f1", package_versions={"com.unity.render-pipelines.universal": "17.0.0"},
+                declared_input_count=3, import_settings_hash="imp1", frozen_import_settings_hash="imp1",
+                entry_route_verified=True, slot_dimension_verified=True,
+                quant_nearest_neighbor_verified_ref="synthetic-ref",
+                census_sha256="c" * 64, registry_sha256="d" * 64,
+                assignment_sha256="e" * 64, exempt_list_sha256="f" * 64,
+                snapshot_sha256="0" * 64)
+    _pkg = dict(synthetic=True, meta=meta, census=census, registry=registry, assignment=assignment,
+                exempt_list=exempt, manifest=manifest,
+                snapshot_rows=[dict(instance_id=r["instance_id"], mesh_guid=r["mesh_guid"], mesh_path=r["mesh_path"], sibling_chain=r["sibling_chain"], slot_index=r["slot_index"],
+                                    old_material_guid=r["old_material_guid"]) for r in census],
+                frozen_hashes={k: meta[k] for k in ("census_sha256", "registry_sha256",
+                                                    "assignment_sha256", "exempt_list_sha256")},
+                snapshot_sha256_actual="0" * 64,
+                run_ids={n: "run1" for n in ("census", "registry", "assignment",
+                                              "exempt_list", "manifest", "snapshot", "evidence")},
+                known_revisions={"rev-base", "rev-old"},
+                reachable_evidence={"roundtable:id3498", "spec:v2.3"},
+                bake=dict(baked=True, renderer_count=22, generator_commit="commit1",
+                          params_hash="p" * 64, seed=42, unity_version="6000.7.1f1",
+                          artifact_hash="PLACEHOLDER", frozen_artifact_hash="PLACEHOLDER",
+                          artifact_file_hashes=[["Assets/Baked/Town.unity","1"*64],["Assets/Baked/Town.mat","2"*64]],
+                          denominator="verified_independent", denominator_verified_ref="synthetic-ref",
+                          reopen_id_stable=True,
+                          condition_domain=["platform=webgl", "quality=default"],
+                          condition_domain_verified_ref="synthetic-ref",
+                          artifact_list_reconciled_ref="synthetic-ref"),
+                evidence=dict(restore_drill=dict(baseline_hash="scenehash1", synthetic=False), compile=True, fps=True, visual=True),
+                texel={key(r): r["texel_density_target"] for r in manifest})
+    _canon=json.dumps(sorted(_pkg["bake"]["artifact_file_hashes"]),separators=(",",":"),ensure_ascii=False)
+    _h=hashlib.sha256(_canon.encode()).hexdigest()
+    _pkg["bake"].update(artifact_hash=_h, frozen_artifact_hash=_h)
+    _gh = {key(r): r["geometry_hash"] for r in _pkg["census"]}
+    for _a in _pkg["assignment"]:
+        _a["expected_geometry_hash"] = _gh[key(_a)]
+    _asg = {key(a): a for a in _pkg["assignment"]}
+    for _m in _pkg["manifest"]:  # rollback_ref binds assignment hash (sec13.5)
+        _m["rollback_ref"] = f"snap1:{locator_hash(_m)}:{assignment_row_hash(_m, _asg[key(_m)])}"
+    meta["assignment_anchor"] = {"assignment_sha256": assignment_package_hash(_pkg["assignment"]),
+                                 "frozen_by": "fat monkey (synthetic)",
+                                 "frozen_at_roundtable_id": 12, "census_sha256": meta["census_sha256"]}
+    _pkg["input_assets"] = [["Assets/Baked/Town.unity", "1" * 32, "a" * 64],
+                            ["Assets/Baked/Town.unity.meta", "1" * 32, "b" * 64],
+                            ["Assets/Meshes/Wall.fbx.meta", "2" * 32, "c" * 64]]
+    meta["input_manifest_sha256"] = input_manifest_hash(
+        _pkg["input_assets"], meta["project_version"], meta["package_versions"])
+    meta["exclusion_locator_keys"] = ["deco-key-1", "gameplay-key-1"]
+    meta["exclusion_keys_sha256"] = hashlib.sha256(
+        json.dumps(sorted(meta["exclusion_locator_keys"]), separators=(",", ":")).encode()).hexdigest()
+    _pkg["geometry_samples"] = []
+    return _pkg
+
+
+def selftest():
+    base = synthetic_package()
+    r = validate(copy.deepcopy(base))
+    assert r["schema_consistent"] == "pass" and r["entry_ready"] == "inconclusive" and r["synthetic"] and not r["entry_ready_bool"], r
+    print("positive synthetic: schema=pass entry=inconclusive(SYNTHETIC forced) exit_entry=3 synthetic=true")
+    cases = []  # (name, expected_verdict, caught_by, tier, fn, diff_fields)
+    def mut(name, verdict, code, fn, diff, tier="schema"):
+        cases.append((name, verdict, code, tier, fn, diff))
+    M = lambda p, i=0: p["manifest"][i]
+    mut("N1", "fail", "N1", lambda p: p.update(manifest=[]), ["manifest"])
+    mut("N2", "fail", "N2", lambda p: p["manifest"].append(dict(M(p))), ["manifest+row"])
+    mut("N3", "fail", "N3", lambda p: M(p).update(sibling_index=-1), ["sibling_index"])
+    mut("N4", "fail", "N4", lambda p: M(p).update(new_material_guid=""), ["new_material_guid"])
+    mut("N5", "fail", "N5", lambda p: M(p, -1).update(new_material_guid="a" * 32), ["new_material_guid"])
+    mut("N6", "fail", "N6", lambda p: M(p, -1).update(exempt_reason=""), ["exempt_reason"])
+    mut("N7", "fail", "N7", lambda p: M(p).update(exempt_reason="proxy_only"), ["exempt_reason"])
+    def n8(p):  # assignment expects old too -> ASSIGN_SELF fail (fat dog tightening)
+        old = M(p)["old_material_guid"]
+        M(p).update(new_material_guid=old)
+        p["assignment"][0].update(expected_new_guid=old)
+        p["registry"].append({"guid": old, "material_class": "primary", "asset_path": "m/x"})
+    mut("N8/N60", "fail", "N60", n8, ["new_material_guid", "expected_new_guid"])
+    mut("N10", "fail", "N10", lambda p: M(p, -1).update(uv_reason=""), ["uv_reason"])
+    mut("N11", "fail", "N11", lambda p: M(p).update(texel_density_target="256"), ["texel_density_target"])
+    mut("N12", "fail", "N11", lambda p: M(p, -1).update(texel_density_target="512"), ["texel_density_target"])
+    mut("N13", "fail", "N13", lambda p: M(p).update(all_one_flag=False), ["all_one_flag"])
+    mut("N14", "fail", "N14", lambda p: M(p).update(rollback_ref=""), ["rollback_ref"])
+    mut("N15", "fail", "N15", lambda p: M(p).update(old_material_guid="XYZ"), ["old_material_guid"])
+    mut("N16", "fail", "N16", lambda p: M(p).update(source_ref=""), ["source_ref"])
+    def n17(p): p["manifest"].pop(0)
+    mut("N17", "fail", "KEYSET_MISMATCH", n17, ["manifest-row"])
+    mut("N18", "fail", "N18", lambda p: M(p, -1).update(exempt_reason="whatever"), ["exempt_reason"])
+    def n19(p):
+        p["manifest"].pop(next(i for i, r in enumerate(p["manifest"])
+                               if r["instance_id"] == "inst-multi" and r["slot_index"] == 1))
+    mut("N19", "fail", "KEYSET_MISMATCH", n19, ["manifest-row(slot1)"])
+    def n20(p): M(p).update(mesh_path="b1/handmade")
+    mut("N20", "fail", "KEYSET_MISMATCH", n20, ["mesh_path"])
+    mut("N21", "fail", "N21", lambda p: M(p).update(building="b2"), ["building"])
+    def n22(p):
+        p["registry"].append({"guid": "c" * 32, "material_class": "primary", "asset_path": "m/c"})
+        p["manifest"][1]["new_material_guid"] = "c" * 32
+        p["assignment"][1]["expected_new_guid"] = "c" * 32
+        p["manifest"][0]["new_material_guid"], p["manifest"][1]["new_material_guid"] = \
+            p["manifest"][1]["new_material_guid"], p["manifest"][0]["new_material_guid"]
+    mut("N22", "fail", "N22", n22, ["new_material_guid(row0,row1)"])
+    def n23(p):
+        M(p).update(new_material_guid="9" * 32); p["assignment"][0].update(expected_new_guid="9" * 32)
+    mut("N23", "fail", "N23", n23, ["new_material_guid", "expected_new_guid"])
+    mut("N24", "fail", "N24", lambda p: M(p).update(rollback_ref="snap1:" + "0" * 64), ["rollback_ref"])
+    mut("N25", "fail", "N25", lambda p: p.update(snapshot_sha256_actual="1" * 64), ["snapshot_sha256_actual"])
+    mut("N26", "inconclusive", "N26",
+        lambda p: M(p).update(source_ref=M(p)["source_ref"].replace("rev-base", "rev-old")), ["source_ref.revision"])
+    mut("N27", "fail", "N27", lambda p: p["exempt_list"].pop(), ["exempt_list-row"])
+    mut("N28", "fail", "N28", lambda p: M(p, -1).update(exempt_evidence_ref=""), ["exempt_evidence_ref"])
+    mut("N29", "inconclusive", "N29", lambda p: p["meta"].update(census_sha256="2" * 64), ["census_sha256"])
+    def n30(p):  # census+manifest agree per-key, total 18 != 19 baseline
+        p["census"][0].update(all_one_flag=False); p["manifest"][0].update(all_one_flag=False)
+    mut("N30", "inconclusive", "N30", n30, ["census.all_one_flag", "manifest.all_one_flag"])
+    mut("N31", "inconclusive", "N31", lambda p: p["census"][0].update(uv_present=False),
+        ["census.uv_present"], tier="entry")
+    mut("N32", "fail", "N32", lambda p: M(p).update(slot_index=5), ["slot_index"])
+    mut("N33", "fail", "N33", lambda p: M(p).update(old_material_guid="3" * 32), ["old_material_guid"])
+    mut("N34", "fail", "N34", lambda p: p["assignment"][0].update(expected_disposition="exempt"),
+        ["expected_disposition"])
+    def n35(p):
+        p["census"].append(dict(p["census"][0], instance_id="inst-extra", mesh_path="b1/extra", sibling_chain=[0, 999]))
+    mut("N35", "fail", "KEYSET_MISMATCH", n35, ["census+row"])
+    mut("N36", "fail", "N36", lambda p: M(p).update(slot_index=-1), ["slot_index"])
+    mut("N37", "fail", "N37", lambda p: M(p).update(slot_index="0"), ["slot_index(type)"])
+    mut("N38", "fail", "N38", lambda p: M(p).update(instance_id="  "), ["instance_id"])
+    mut("N39", "fail", "N39", lambda p: p["census"].append(dict(p["census"][0])), ["census+dup-row"])
+    mut("N40", "fail", "N40", lambda p: p["assignment"].pop(0), ["assignment-row"])
+    mut("N41", "fail", "N41", lambda p: M(p).update(source_ref="census1:rev-base"), ["source_ref.segments"])
+    mut("N42", "fail", "N42",
+        lambda p: M(p).update(source_ref=M(p)["source_ref"].replace("scenehash1", "otherhash")),
+        ["source_ref.scene_hash"])
+    mut("N43", "fail", "N43",
+        lambda p: M(p).update(source_ref=M(p)["source_ref"].replace("scene-exporter@1.0.0", "scene-exporter@9.9.9")),
+        ["source_ref.exporter_version"])
+    mut("N44", "fail", "N44", lambda p: p["run_ids"].update(census="run2"), ["run_ids.census"])
+    mut("N45", "fail", "N45", lambda p: M(p).update(material_property_hash="0" * 64), ["material_property_hash"])
+    def n46(p):
+        M(p, -1).update(exempt_evidence_ref="roundtable:id999999")
+        p["exempt_list"][-1].update(evidence_ref="roundtable:id999999")
+    mut("N46", "inconclusive", "N46", n46, ["exempt_evidence_ref"])
+    mut("N47", "fail", "N47", lambda p: M(p).update(disposition="keep"), ["disposition"])
+    mut("N48", "fail", "N48", lambda p: M(p).update(all_one_flag="yes"), ["all_one_flag(type)"])
+    mut("N49", "fail", "N49", lambda p: M(p).update(uv_channel=-1), ["uv_channel"])
+    mut("N50", "fail", "N50",
+        lambda p: M(p).update(source_ref=M(p)["source_ref"].rsplit(":", 1)[0] + ":" + "0" * 64),
+        ["source_ref.key"])
+    mut("N51", "fail", "N51", lambda p: p["assignment"].append(dict(p["assignment"][0])), ["assignment+dup-row"])
+    mut("N52", "fail", "N52", lambda p: p["registry"].append(dict(p["registry"][0])), ["registry+dup-row"])
+    mut("N53", "fail", "N53", lambda p: p["exempt_list"].append(dict(p["exempt_list"][0])), ["exempt_list+dup-row"])
+    mut("N54", "inconclusive", "N54",
+        lambda p: p["meta"]["freeze_anchor_ids"].update(assignment=99), ["freeze_anchor_ids.assignment"])
+    mut("N55", "inconclusive", "N55", lambda p: p["bake"].update(baked=False, renderer_count=0),
+        ["bake.baked", "bake.renderer_count"])
+    mut("N56", "inconclusive", "N56", lambda p: p["bake"].update(generator_commit="oldcommit"),
+        ["bake.generator_commit"])
+    mut("N57", "inconclusive", "N57", lambda p: p["bake"].update(denominator="declared_unverified"),
+        ["bake.denominator"], tier="entry")
+    mut("N58", "inconclusive", "N58", lambda p: p["evidence"].update(restore_drill=False),
+        ["evidence.restore_drill"], tier="entry")
+    mut("N59", "inconclusive", "N59",
+        lambda p: p["meta"].update(census_independence="declared_unverified"),
+        ["census_independence"], tier="entry")
+    mut("N61", "inconclusive", "N61", lambda p: p["bake"].update(artifact_hash="x" * 64),
+        ["bake.artifact_hash"])
+    mut("N62", "fail", "N62",
+        lambda p: M(p).update(source_ref=M(p)["source_ref"].replace("rev-base", "rev-???")),
+        ["source_ref.revision"])
+
+    mut("N9-deprecated/N23", "fail", "N23",
+        lambda p: (p["manifest"][0].update(material_class="secondary"),
+                   p["assignment"][0].update(expected_disposition="replace")),
+        ["material_class(cross-class same GUID)"])
+    mut("N63", "inconclusive", "N63", lambda p: p["meta"].update(declared_manifest_sha256="b"*64),
+        ["declared_manifest_sha256"])
+    mut("N64", "inconclusive", "N64", lambda p: p["meta"].update(anchor_run_id=None),
+        ["anchor_run_id"], tier="entry")
+    mut("N65", "inconclusive", "N65",
+        lambda p: p["evidence"].update(restore_drill=dict(baseline_hash="scenehash1", synthetic=True)),
+        ["evidence.restore_drill.synthetic"], tier="entry")
+    mut("N66-declared", "inconclusive", "N59",
+        lambda p: p["meta"].update(census_independence_verified_ref=None),
+        ["census_independence_verified_ref"], tier="entry")
+    # equivalence vectors (red id3514-3): same value same hash, diff value diff hash
+    assert mat_hash({"x": "1.0"}) == mat_hash({"x": 1}) == mat_hash({"x": "1e0"}) == mat_hash({"x": "1.00"})
+    assert mat_hash({"x": "-0"}) == mat_hash({"x": 0})
+    assert mat_hash({"x": "1"}) != mat_hash({"x": "1.0001"})
+    assert guid_norm("{" + "A" * 32 + "}") == guid_norm("a" * 32)
+    assert not GUID_RE.match("A" * 32) and not GUID_RE.match("{" + "a" * 32 + "}")  # non-canonical rejected, not auto-passed
+    print("equivalence vectors: numeric 1/1.0/1e0/1.00 same hash, -0==0, 1!=1.0001; GUID case/braces normalize equal but checker rejects non-canonical")
+    mut("N67", "fail", "N67", lambda p: M(p).update(instance_id="inst-rebaked"), ["instance_id"])
+    mut("N68", "fail", "N68", lambda p: M(p).update(geometry_hash="0" * 64), ["geometry_hash"])
+    def mixed(p):  # red id3514-2: fail dominates inconclusive, exit fixed
+        M(p).update(new_material_guid="")
+        M(p, 1).update(source_ref=M(p, 1)["source_ref"].replace("rev-base", "rev-old"))
+    mut("N69-mixed-priority", "fail", "N4", mixed, ["new_material_guid", "source_ref.revision(row1)"])
+    # geometry equivalence vectors (red id3520-3)
+    g = lambda **kw: geometry_hash(kw.get("pos", [0, 0, 0]), kw.get("quat", [0, 0, 0, 1]),
+                                   kw.get("scale", [1, 1, 1]), kw.get("verts", [[0, 0, 0]]),
+                                   kw.get("normals", [[0, 1, 0]]), kw.get("uvs", [[0, 0]]),
+                                   kw.get("slots", ["a"]))
+    assert g(pos=[0.00004, 0, 0]) == g()         # within 1e-4 quantization
+    assert g(pos=[0.0002, 0, 0]) != g()          # beyond quantization
+    assert g(quat=[0, 0, 0, -1]) == g()          # quat sign canonical
+    assert g(scale=[-1, 1, 1]) != g()            # mirror preserved
+    assert g(uvs=[[0.5, 0]]) != g()              # UV in hash
+    assert g(slots=["a", "b"]) != g(slots=["b", "a"])  # slot order in hash
+    try:
+        geometry_hash([float("nan"),0,0],[0,0,0,1],[1,1,1],[[0,0,0]],[[0,1,0]],[[0,0]],["a"]); assert False
+    except ValueError: pass
+    print("geometry vectors: <1e-4 same, 2e-4 diff, quat sign same, mirror/UV/slot-order diff, NaN rejected")
+    # --- worked example (fat dog id3525-6 / red id3526-4): preimage strings are
+    # HARDCODED constants copied verbatim from schema sec13.9, not generated
+    # expected values; an independent implementation must reproduce them.
+    _ex = {"mesh_guid": "0123456789abcdef0123456789abcdef", "mesh_path": "HouseA/Wall",
+           "sibling_chain": [0, 3], "slot_index": 0}
+    LOCATOR_PREIMAGE = '["0123456789abcdef0123456789abcdef","HouseA/Wall",[0,3],0]'
+    LOCATOR_HASH = "e4dce910f0d93f2aaed552b9ee90dd6d5ae3465e1cedfca802e7d08046edc92f"
+    assert locator_preimage(_ex) == LOCATOR_PREIMAGE
+    assert hashlib.sha256(LOCATOR_PREIMAGE.encode()).hexdigest() == LOCATOR_HASH == locator_hash(_ex)
+    _gargs = ([0, 0, 0], [0, 0, 0, 1], [1, 1, 1], [[0, 0, 0]], [[0, 1, 0]], [[0, 0]], ["a" * 32])
+    GEOMETRY_PREIMAGE = ('{"normals":[["0","1","0"]],"pos_1e4":["0","0","0"],'
+                         '"quat":["0","0","0","1"],"scale":["1","1","1"],'
+                         '"slots":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],'
+                         '"submesh_indices":[[0,1,2]],"tangents":[],"uvs":[["0","0"]],'
+                         '"vertices":[["0","0","0"]]}')
+    GEOMETRY_HASH = "ef8bf26198054de2c403a7ffccb11c3d5e60d919a4dc0e0a92e62e855b7bcd64"
+    assert geometry_preimage(*_gargs, submesh_indices=[[0, 1, 2]]) == GEOMETRY_PREIMAGE
+    assert hashlib.sha256(GEOMETRY_PREIMAGE.encode()).hexdigest() == GEOMETRY_HASH
+    assert geometry_hash(*_gargs, submesh_indices=[[0, 1, 2]]) == GEOMETRY_HASH
+    print(f"worked example locator_preimage={LOCATOR_PREIMAGE}")
+    print(f"worked example locator_hash={LOCATOR_HASH}")
+    print(f"worked example geometry_preimage={GEOMETRY_PREIMAGE}")
+    print(f"worked example geometry_hash={GEOMETRY_HASH}")
+    # quantization boundary vectors (sec13.6): round-half-even, boundary -> even
+    assert [quantize_1e4(v) for v in ("0.00005", "0.00015", "0.00025", "0.00035", "-0.00005")] == ["0", "2", "2", "4", "0"]
+    assert quantize_1e4("0.000049999") == "0" and quantize_1e4("0.000050001") == "1"
+    _below = geometry_hash([0.000049999, 0, 0], [0, 0, 0, 1], [1, 1, 1], [[0, 0, 0]], [[0, 1, 0]], [[0, 0]], ["a"])
+    _above = geometry_hash([0.000050001, 0, 0], [0, 0, 0, 1], [1, 1, 1], [[0, 0, 0]], [[0, 1, 0]], [[0, 0]], ["a"])
+    assert _below != _above  # boundary two sides differ: known tradeoff, verdict inconclusive not fail
+    assert geometry_hash([0,0,0],[0,0,0,1],[1,1,1],[[0,0,0]],[[0,1,0]],[[0,0]],["a","b"],submesh_indices=[[0,1,2],[3,4,5]]) \
+        != geometry_hash([0,0,0],[0,0,0,1],[1,1,1],[[0,0,0]],[[0,1,0]],[[0,0]],["a","b"],submesh_indices=[[0,1,2,3,4,5]])
+    print("quantization vectors: half-even 0.5->0 1.5->2 2.5->2 3.5->4 (x1e-4), "
+          "boundary-eps vs boundary+eps hash differ (known tradeoff), submesh segmentation in hash")
+    print(f"boundary pair hashes: below={_below} above={_above}")
+    # v3.4 geometry vector group re-run at 1e-4 (red id3526-5), new expectations
+    _vec = {"base": g(), "pos+4e-5": g(pos=[0.00004, 0, 0]), "pos+2e-4": g(pos=[0.0002, 0, 0]),
+            "quat-neg": g(quat=[0, 0, 0, -1]), "mirror": g(scale=[-1, 1, 1]),
+            "uv-shift": g(uvs=[[0.5, 0]]), "slot-swap": g(slots=["b", "a"])}
+    for _vn, _vh in _vec.items():
+        print(f"v3.4-vector-at-1e-4 {_vn}={_vh}")
+    # re-bake positive: instance_ids all change consistently, locator+geometry same -> pass (red id3520-5)
+    _rb = copy.deepcopy(base)
+    for _rows in (_rb["census"], _rb["manifest"], _rb["snapshot_rows"]):
+        for _r in _rows: _r["instance_id"] += "-rebaked"
+    assert validate(_rb)["schema_consistent"] == "pass", validate(_rb)
+    print("re-bake positive: instance_id all changed, locator+geometry same -> schema pass "
+          "[coverage account: re-bake rollback-sealed, counted separately from migration]")
+    # migration positive (sec13.1): volatile-only change; stable hash same, file hash differs
+    _new_census = [dict(r, instance_id=r["instance_id"] + "-newbake",
+                        material_guid=(next(a["expected_new_guid"] for a in base["assignment"]
+                                            if key(a) == key(r)) or r["old_material_guid"]),
+                        material_property_hash=next(a["expected_material_property_hash"]
+                                                    for a in base["assignment"] if key(a) == key(r)))
+                   for r in base["census"]]
+    _mv, _mi = migration_check(base["assignment"], _new_census)
+    assert _mv == "pass" and not _mi, _mi
+    _stable_new = [{k: v for k, v in r.items()
+                    if k not in ("material_guid", "material_property_hash")} for r in _new_census]
+    assert census_stable_hash(base["census"]) == census_stable_hash(_stable_new)
+    assert census_file_hash(json.dumps(base["census"], default=str).encode()) != \
+        census_file_hash(json.dumps(_new_census, default=str).encode())
+    print("migration positive: old frozen assignment vs new census per-locator pass, "
+          "census stable hash same / file hash differs "
+          "[coverage account: cross-bake migration, separate from re-bake positive]")
+    mut("N70", "fail", "N70", lambda p: M(p).update(sibling_chain=[0, "deco/1"]), ["sibling_chain(type)"])
+    mut("N71", "fail", "N71", lambda p: p["meta"].update(building_count=22), ["building_count"])
+    mut("N72", "inconclusive", "N72", lambda p: p["meta"].update(anchor_package_kind="real_baseline"),
+        ["anchor_package_kind"])
+    def shift(p):
+        for r in p["manifest"]:
+            if r["mesh_path"] == "b1/m0": r["sibling_chain"] = [0, 99]
+    mut("KEYSET_SHIFT", "inconclusive", "KEYSET_SHIFT", shift, ["sibling_chain(shift)"])
+    def slotswap(p):
+        rows = [r for r in p["manifest"] if r["mesh_path"].endswith(("m19", "m20"))]
+        rows[0]["new_material_guid"], rows[1]["new_material_guid"] = "b" * 32, "a" * 32
+    mut("slot-swap", "fail", "N22", slotswap, ["new_material_guid(slot0,slot1)"])
+    def identity_mixed(p):  # package identity inconclusive dominates row fail
+        p["bake"].update(generator_commit="oldcommit"); M(p).update(new_material_guid="")
+    mut("identity-priority", "inconclusive", "N56", identity_mixed, ["bake.generator_commit", "new_material_guid"])
+    mut("chain-insert", "inconclusive", "KEYSET_SHIFT",
+        lambda p: [r.update(sibling_chain=[0, r["sibling_chain"][1] + 1]) for r in p["manifest"] if r["sibling_chain"][1] >= 5],
+        ["sibling_chain(insert-shift)"])
+    mut("rename", "fail", "KEYSET_MISMATCH", lambda p: M(p).update(mesh_path="b1/renamed"), ["mesh_path(rename)"])
+    mut("reparent", "fail", "KEYSET_MISMATCH", lambda p: M(p).update(mesh_path="b2/m0"), ["mesh_path(reparent)"])
+    mut("reclassify", "fail", "N71",
+        lambda p: p["meta"].update(building_count=22, exclusion_counts={"deco": 2, "gameplay": 1, "building_as_deco": 0}) or p["meta"].update(census_total=26),
+        ["building_count/exclusion_counts(reclassify)"])
+    # --- v3.5 fixtures (fat dog id3525 + red id3526, schema sec13) ---
+    def _mig(p, mutate):
+        new_census = [dict(r, instance_id=r["instance_id"] + "-newbake",
+                           material_guid=(next(a["expected_new_guid"] for a in p["assignment"]
+                                               if key(a) == key(r)) or r["old_material_guid"]),
+                           material_property_hash=next(a["expected_material_property_hash"]
+                                                       for a in p["assignment"] if key(a) == key(r)))
+                      for r in p["census"]]
+        mutate(new_census)
+        p["migration"] = {"old_assignment": copy.deepcopy(p["assignment"]), "new_census": new_census}
+    mut("migration-geometry", "inconclusive", "MIGRATION_GEOMETRY",
+        lambda p: _mig(p, lambda nc: nc[0].update(geometry_hash="0" * 64)),
+        ["new_census.geometry_hash"], tier="migration")
+    mut("migration-path-change", "inconclusive", "MIGRATION_PATH",
+        lambda p: _mig(p, lambda nc: nc[0].update(mesh_path="b1/renamed-in-new-bake")),
+        ["new_census.mesh_path(same mesh_guid)"], tier="migration")
+    mut("migration-material", "inconclusive", "MIGRATION_MATERIAL",
+        lambda p: _mig(p, lambda nc: nc[0].update(material_property_hash="0" * 64)),
+        ["new_census.material_property_hash"], tier="migration")
+    mut("migration-keyset", "inconclusive", "MIGRATION_KEYSET",
+        lambda p: _mig(p, lambda nc: nc.pop(0)), ["new_census-row"], tier="migration")
+    def _submesh(p):
+        p["census"][0].update(submesh_count=2); p["manifest"][0].update(submesh_count=2)
+    mut("submesh-single-slot", "fail", "SUBMESH_SLOT", _submesh,
+        ["submesh_count=2,slot_count=1"])
+    mut("input-closure-missing-entry", "inconclusive", "INPUT_CLOSURE",
+        lambda p: p["meta"].update(declared_input_count=4), ["declared_input_count"],
+        tier="entry")
+    mut("input-import-changed", "inconclusive", "INPUT_IMPORT",
+        lambda p: p["meta"].update(import_settings_hash="imp2"), ["import_settings_hash"])
+    mut("input-asset-hash", "inconclusive", "INPUT_HASH",
+        lambda p: p["input_assets"][0].__setitem__(2, "9" * 64), ["input_assets[0].content_hash"])
+    mut("mesh-guid-mismatch", "fail", "KEYSET_MISMATCH",
+        lambda p: M(p).update(mesh_guid="f" * 32), ["mesh_guid(same mesh_path)"])
+    def _variant_swap(p):  # same locator pair swaps material GUID+property together
+        a, b = p["manifest"][0], p["manifest"][1]
+        a["new_material_guid"], b["new_material_guid"] = b["new_material_guid"], a["new_material_guid"]
+        a["material_property_hash"], b["material_property_hash"] = \
+            b["material_property_hash"], a["material_property_hash"]
+    mut("material-variant-swap", "fail", "ASSIGN_SWAP", _variant_swap,
+        ["new_material_guid+material_property_hash(row0,row1)"])
+    mut("rollback-assignment-stale", "fail", "ROLLBACK_ASSIGN",
+        lambda p: p["assignment"][0].update(expected_material_property_hash="0" * 64),
+        ["assignment.expected_material_property_hash"])
+    mut("assignment-anchor-mismatch", "inconclusive", "ASSIGN_ANCHOR",
+        lambda p: p["meta"]["assignment_anchor"].update(assignment_sha256="0" * 64),
+        ["assignment_anchor.assignment_sha256"])
+    mut("assignment-provenance-missing", "inconclusive", "ASSIGN_PROVENANCE",
+        lambda p: p["meta"]["assignment_anchor"].update(frozen_by=None),
+        ["assignment_anchor.frozen_by"])
+    mut("denominator-equal-swap", "fail", "DENOM_CATEGORY",
+        lambda p: p["meta"].update(category_counts={"building": 22, "deco": 2, "gameplay": 1}),
+        ["category_counts(building<->deco,total same)"])
+    mut("denominator-exclusion-swap", "fail", "DENOM_EXCL_SET",
+        lambda p: p["meta"].update(exclusion_locator_keys=["building-key-1", "gameplay-key-1"]),
+        ["exclusion_locator_keys(count same)"])
+    mut("geometry-boundary", "inconclusive", "GEOM_BOUNDARY",
+        lambda p: p.update(geometry_samples=["0.00005"]), ["geometry_samples[boundary]"])
+    mut("geometry-nan", "fail", "GEOM_NAN",
+        lambda p: p.update(geometry_samples=[float("nan")]), ["geometry_samples[NaN]"])
+    def _identity_nan(p):  # red id3526-6: NaN hard fail not swallowed by identity layer
+        p["bake"].update(generator_commit="oldcommit")
+        p.update(geometry_samples=[float("inf")])
+    mut("identity-plus-nan", "fail", "GEOM_NAN", _identity_nan,
+        ["bake.generator_commit", "geometry_samples[Inf]"])
+    def _identity_guid(p):
+        p["bake"].update(generator_commit="oldcommit"); M(p).update(mesh_guid="XYZ")
+    mut("identity-plus-guid-format", "fail", "GUID_FORMAT", _identity_guid,
+        ["bake.generator_commit", "mesh_guid(non-canonical)"])
+    mut("quant-nearest-neighbor-unverified", "inconclusive", "QUANT_NN",
+        lambda p: p["meta"].update(quant_nearest_neighbor_verified_ref=None),
+        ["quant_nearest_neighbor_verified_ref"], tier="entry")
+    mut("submesh-count-missing", "inconclusive", "SUBMESH_SLOT",
+        lambda p: M(p).update(submesh_count=None), ["submesh_count(missing)"])
+    for name, verdict, code, tier, fn, diff in cases:
+        p = copy.deepcopy(base)
+        fn(p)
+        if name not in ("assignment-anchor-mismatch", "assignment-provenance-missing"):
+            # fixture mutations of assignment simulate that assignment being the
+            # frozen one; re-anchor so only the targeted rule fires.
+            p["meta"]["assignment_anchor"]["assignment_sha256"] = assignment_package_hash(p["assignment"])
+        if tier == "entry":  # avoid SYNTHETIC forcing masking entry verdict
+            p["synthetic"] = False; p["meta"]["package_kind"] = "real_baseline"; p["meta"]["anchor_package_kind"] = "real_baseline"
+        r = validate(p)
+        got = (r["migration_verdict"] if tier == "migration"
+               else r["entry_ready"] if tier == "entry" else r["schema_consistent"])
+        issues = r["migration_issues"] + r["entry_issues"] + r["schema_issues"]
+        codes = [c for c, _, _ in issues]
+        assert got == verdict, f"{name}: verdict {got} != {verdict} issues={issues}"
+        assert code in codes, f"{name}: caught_by {code} not in {codes}"
+        assert EXIT[got] == (EXIT[r["migration_verdict"]] if tier == "migration"
+                             else r["exit_entry"] if tier == "entry" else r["exit_schema"])
+        print(f"{name}: verdict={got} caught_by={code} exit={EXIT[got]} mutation_diff={','.join(diff)}")
+    print("missing-number accounting: N9 deprecated (no fixture, cross-class -> N23, see N9-deprecated/N23); "
+          "N8+N60 share one fixture (not two independent); N12 caught_by=N11 (shared code); "
+          "coverage = actual fixture count below, NOT N1-N62 full coverage")
+    from collections import Counter
+    _codes = Counter(code for _, _, code, _, _, _ in cases)
+    _shared = {c: n for c, n in sorted(_codes.items()) if n > 1}
+    _effective = len(_codes)  # one cell per unique caught_by; deprecated/shared deducted
+    print(f"effective independent cells: fixtures={len(cases)} unique_caught_by={len(_codes)} "
+          f"shared_code_extra={len(cases) - len(_codes)} shared={_shared} "
+          f"effective_independent_cells={_effective}")
+    print("fixture count != coverage cells; N9 deprecated (no fixture), N8/N60 one shared "
+          "fixture; the v3.4 fixture count 78 colliding with the overall ledger 78/1/5 "
+          "was a naming coincidence, not the same account")
+    print(f"selftest PASS: positive synthetic + {len(cases)} negative fixtures "
+          f"(verdict+caught_by+exit triple-checked), effective independent cells={_effective}")
+    return 0
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
+    print("usage: --selftest (CSV package loader lands after red/fat dog v3 review)")
