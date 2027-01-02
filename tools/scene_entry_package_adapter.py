@@ -26,14 +26,34 @@ bad package into a good one:
     adapter version, and the checker file sha256. The checker is only run
     if its sha256 matches the frozen anchor below; mismatch = refuse.
 
+Type pre-check (roundtable id3659-1): a type-table layer in front of the
+frozen checker rejects wrong-typed scalar fields (present and non-null)
+with code TYPE_PRECHECK before the checker runs, closing the four
+pass-through holes locked in id3657 (manifest texel_density_target int,
+all_one_flag int, bake.seed float, bake.renderer_count string). Null
+values are NOT pre-checked: null is a bad shape the frozen checker judges
+with its own codes (id3637). Fields absent from the type table (opaque
+geometry_*/migration structures, export_timestamp/file_mtime) still pass
+through untouched for the checker; the table is dual-review material and
+a missing row means that cell stays inconclusive, not closed.
+
+Canonical rules (id3658-1/id3659-2): raw sha256 binds file provenance,
+canonical sha256 binds semantics; both must appear as a pair. Numbers
+that overflow to infinity (1e999) or underflow to zero (1e-999) reject
+instead of being washed into inf/0.0; lone surrogates reject with an
+explicit code instead of crashing UTF-8 encoding. NO unicode
+normalization is performed: NFC and NFD spellings are different strings
+with different canonical hashes, never merged after the fact.
+
 Exit codes mirror the checker: 0 pass, 2 fail, 3 inconclusive/reject.
 """
 import hashlib
 import importlib.util
 import json
 import sys
+from decimal import Decimal
 
-ADAPTER_VERSION = "scene-entry-adapter-v1"
+ADAPTER_VERSION = "scene-entry-adapter-v1.1"
 FROZEN_CHECKER_SHA256 = "5bf6eb19ae51c850f5374cb74b98796b795a70fea2d873479791ff51c03f5395"
 FROZEN_CHECKER_BYTES = 121373
 
@@ -106,6 +126,111 @@ OBJECT_FIELDS = {
     "migration": {"old_assignment","new_census"},
 }
 
+# Type pre-check table (id3659-1). Kinds: "str", "int" (bool excluded),
+# "bool", "int_list", "str_list", "int_map", "str_map". A field present
+# with a non-null value of the wrong kind rejects as TYPE_PRECHECK;
+# absent fields are never filled and null passes to the frozen checker.
+_LOCATOR_TYPES = {"instance_id": "str", "mesh_guid": "str",
+                  "mesh_path": "str", "sibling_chain": "int_list",
+                  "slot_index": "int"}
+_ROW_COMMON_TYPES = dict(_LOCATOR_TYPES, slot_count="int", building="str",
+                         submesh_count="int", sibling_index="int",
+                         geometry_hash="str", renderer_type="str",
+                         category="str", old_material_guid="str",
+                         material_guid="str", all_one_flag="bool",
+                         uv_present="bool", uv_channel="int")
+ROW_TYPES = {
+    "census": dict(_ROW_COMMON_TYPES),
+    "manifest": dict(_ROW_COMMON_TYPES, uv_source="str", uv_reason="str",
+                     rollback_ref="str", source_ref="str",
+                     material_property_hash="str", disposition="str",
+                     new_material_guid="str", exempt_reason="str",
+                     exempt_evidence_ref="str", material_class="str",
+                     texel_density_target="str", density_reason="str"),
+    "registry": {"guid": "str", "material_class": "str", "asset_path": "str"},
+    "assignment": dict(_LOCATOR_TYPES, expected_disposition="str",
+                       expected_new_guid="str",
+                       expected_material_property_hash="str",
+                       expected_geometry_hash="str"),
+    "exempt_list": dict(_LOCATOR_TYPES, exempt_reason="str",
+                        evidence_ref="str"),
+    "snapshot_rows": dict(_LOCATOR_TYPES, old_material_guid="str"),
+    "exclusion_rows": dict(_LOCATOR_TYPES, category="str"),
+}
+OBJECT_TYPES = {
+    "meta": {"census_complete": "bool", "entry_route_verified": "bool",
+             "slot_dimension_verified": "bool", "census_total": "int",
+             "building_count": "int", "declared_input_count": "int",
+             "manifest_declared_roundtable_id": "int",
+             "freeze_anchor_ids": "int_map", "category_counts": "int_map",
+             "exclusion_counts": "int_map",
+             "frozen_category_counts": "int_map",
+             "package_versions": "str_map"},
+    "bake": {"baked": "bool", "reopen_id_stable": "bool",
+             "renderer_count": "int", "seed": "int",
+             "condition_domain": "str_list"},
+    "evidence": {"compile": "bool", "fps": "bool", "visual": "bool"},
+}
+# Remaining allowlisted object fields are strings in the frozen synthetic
+# package; they are type-checked as "str" unless listed above or in
+# _UNTYPED_FIELDS (nested structures judged by the checker itself).
+_UNTYPED_FIELDS = {"assignment_anchor", "restore_drill",
+                   "artifact_file_hashes", "old_assignment", "new_census"}
+
+
+def _type_ok(kind, v):
+    if kind == "str":
+        return isinstance(v, str)
+    if kind == "int":
+        return isinstance(v, int) and not isinstance(v, bool)
+    if kind == "bool":
+        return isinstance(v, bool)
+    if kind == "int_list":
+        return isinstance(v, list) and all(
+            isinstance(x, int) and not isinstance(x, bool) for x in v)
+    if kind == "str_list":
+        return isinstance(v, list) and all(isinstance(x, str) for x in v)
+    if kind == "int_map":
+        return isinstance(v, dict) and all(
+            isinstance(x, int) and not isinstance(x, bool)
+            for x in v.values())
+    if kind == "str_map":
+        return isinstance(v, dict) and all(
+            isinstance(x, str) for x in v.values())
+    raise AssertionError(kind)
+
+
+def _precheck_types(data):
+    """Reject wrong-typed present non-null fields (TYPE_PRECHECK)."""
+    def check(where, field, kind, v):
+        if v is not None and not _type_ok(kind, v):
+            raise AdapterReject(
+                f"TYPE_PRECHECK: {where}.{field} must be {kind}, "
+                f"got {type(v).__name__} (no coercion)")
+    for k, types in ROW_TYPES.items():
+        for i, row in enumerate(data.get(k) or []):
+            if isinstance(row, dict):
+                for f, kind in types.items():
+                    if f in row:
+                        check(f"{k}[{i}]", f, kind, row[f])
+    for k, allowed in OBJECT_FIELDS.items():
+        if k not in data or not isinstance(data[k], dict):
+            continue
+        types = OBJECT_TYPES.get(k, {})
+        for f, v in data[k].items():
+            if f in _UNTYPED_FIELDS:
+                continue
+            check(k, f, types.get(f, "str"), v)
+    anchor = (data.get("meta") or {}).get("assignment_anchor")
+    if isinstance(anchor, dict):
+        for f, v in anchor.items():
+            check("meta.assignment_anchor", f,
+                  "int" if f == "frozen_at_roundtable_id" else "str", v)
+    if "snapshot_sha256_actual" in data:
+        check("package", "snapshot_sha256_actual", "str",
+              data["snapshot_sha256_actual"])
+
+
 class AdapterReject(Exception):
     pass
 
@@ -123,6 +248,32 @@ def _no_constant(name):
     raise AdapterReject(f"non-JSON constant {name}")
 
 
+def _strict_float(text):
+    """Reject exponent overflow/underflow instead of washing to inf/0.0."""
+    v = float(text)
+    if v != v or v in (float("inf"), float("-inf")):
+        raise AdapterReject(
+            f"TYPE_PRECHECK: number {text} overflows to non-finite")
+    if v == 0.0 and Decimal(text) != 0:
+        raise AdapterReject(
+            f"TYPE_PRECHECK: number {text} underflows to 0.0")
+    return v
+
+
+def _reject_surrogates(obj, where="package"):
+    if isinstance(obj, str):
+        if any(0xD800 <= ord(c) <= 0xDFFF for c in obj):
+            raise AdapterReject(
+                f"TYPE_PRECHECK: lone surrogate in string at {where}")
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            _reject_surrogates(k, where)
+            _reject_surrogates(v, f"{where}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            _reject_surrogates(v, f"{where}[{i}]")
+
+
 def parse_package_bytes(raw):
     """Strict JSON parse. Returns (pkg_dict_for_checker, binding_dict)."""
     if not isinstance(raw, (bytes, bytearray)):
@@ -136,7 +287,8 @@ def parse_package_bytes(raw):
         raise AdapterReject("BOM not allowed")
     try:
         data = json.loads(text, object_pairs_hook=_no_dup_object,
-                          parse_constant=_no_constant)
+                          parse_constant=_no_constant,
+                          parse_float=_strict_float)
     except AdapterReject:
         raise
     except (json.JSONDecodeError, ValueError) as e:
@@ -177,6 +329,8 @@ def parse_package_bytes(raw):
                     raise AdapterReject(f"unknown fields in {k}[{i}]: {sorted(extra)}")
     if "synthetic" in data and not isinstance(data["synthetic"], bool):
         raise AdapterReject("synthetic must be a JSON bool (no coercion)")
+    _reject_surrogates(data)
+    _precheck_types(data)
 
     pkg = dict(data)  # shallow: values pass through untouched
     for k in ("known_revisions", "reachable_evidence"):
@@ -212,8 +366,12 @@ def parse_package_bytes(raw):
             texel[loc] = r["texel_density_target"]
         pkg["texel"] = texel
 
-    canonical = json.dumps(data, sort_keys=True, separators=(",", ":"),
-                           ensure_ascii=False, allow_nan=False).encode("utf-8")
+    try:
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"),
+                               ensure_ascii=False,
+                               allow_nan=False).encode("utf-8")
+    except (ValueError, UnicodeEncodeError) as e:
+        raise AdapterReject(f"TYPE_PRECHECK: canonical encoding failed: {e}")
     binding = {
         "adapter_version": ADAPTER_VERSION,
         "input_raw_sha256": hashlib.sha256(raw).hexdigest(),
@@ -318,14 +476,10 @@ def selftest(checker_path):
         "duplicate key"))
 
     # seeded fault 2: type coercion attempts must NOT be coerced.
-    def p_no_coerce_claim():
-        pkg, _ = parse_package_bytes(mutated(
-            lambda d: d["meta"].update(census_complete="true")))
-        assert pkg["meta"]["census_complete"] == "true"  # still a string
-        r = checker.validate(pkg)
-        codes = {c for c, _, _ in r["schema_issues"]}
-        assert "CENSUS_MATERIAL" in codes and r["overall_verdict"] == "inconclusive", codes
-    probe("no-coerce-census-complete-string", p_no_coerce_claim)
+    # id3659-1: wrong-typed claim now rejects at the type pre-check
+    # (still inconclusive/reject, never coerced to bool).
+    probe("no-coerce-census-complete-string", lambda: expect_reject(mutated(
+        lambda d: d["meta"].update(census_complete="true")), "TYPE_PRECHECK"))
     probe("no-coerce-slot-index-string", lambda: expect_reject(mutated(
         lambda d: d["texel_rows"][0].update(slot_index="0")), "slot_index"))
     probe("no-coerce-slot-index-bool", lambda: expect_reject(mutated(
@@ -379,80 +533,67 @@ def selftest(checker_path):
     probe("null-top-object-reject", lambda: expect_reject(mutated(
         lambda d: d.update(meta=None)), "must be an object"))
 
-    # seeded fault 6 (id3655/3656): seven type cells not covered by the
-    # probes above. Boundary per id3655: the adapter rejects only type
-    # errors in structures it must transform itself (texel_rows); every
-    # other wrong-typed value passes through UNCOERCED (exact type asserted)
-    # and the frozen checker judges. Where the checker currently lets a
-    # wrong type through (Python equality / str() / truthiness), the probe
-    # locks that observed verdict and the cell stays a documented hole for
-    # dual review -- probe pass here does NOT mean the type cell is closed.
+    # seeded fault 6 (id3655/3656, superseded by id3659-1): seven type
+    # cells. The type pre-check table now rejects every wrong-typed
+    # present non-null field in the table -- including the four
+    # pass-through holes documented in id3657 -- before the frozen
+    # checker runs. Null still passes to the checker (its own codes).
     probe("type-density-int-texel-rows-reject", lambda: expect_reject(mutated(
         lambda d: d["texel_rows"][0].update(texel_density_target=512)),
         "texel_density_target"))
-    def p_type_density_int_manifest():
+    probe("type-density-int-manifest-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["manifest"][0].update(texel_density_target=512)), "TYPE_PRECHECK"))
+    probe("type-all-one-flag-int-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["manifest"][0].update(all_one_flag=1)), "TYPE_PRECHECK"))
+    probe("type-uv-channel-bool-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["manifest"][0].update(uv_channel=True)), "TYPE_PRECHECK"))
+    probe("type-freeze-anchor-string-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["meta"]["freeze_anchor_ids"].update(census="10")), "TYPE_PRECHECK"))
+    probe("type-sibling-chain-string-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["manifest"][0].update(sibling_chain="0,0")), "TYPE_PRECHECK"))
+    probe("type-seed-float-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["bake"].update(seed=42.0)), "TYPE_PRECHECK"))
+    probe("type-renderer-count-string-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["bake"].update(renderer_count="22")), "TYPE_PRECHECK"))
+
+    probe("type-all-one-flag-int-census-precheck-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d["census"][0].update(all_one_flag=0)),
+              "TYPE_PRECHECK"))
+    # null is not pre-checked: it reaches the frozen checker, which
+    # judges the bad shape with its own codes (id3637).
+    def p_null_seed_to_checker():
         pkg, _ = parse_package_bytes(mutated(
-            lambda d: d["manifest"][0].update(texel_density_target=512)))
-        v = pkg["manifest"][0]["texel_density_target"]
-        assert type(v) is int and v == 512  # not coerced to "512"
+            lambda d: d["bake"].update(seed=None)))
+        assert pkg["bake"]["seed"] is None
         r = checker.validate(pkg)
-        # HOLE (documented): checker compares via str(), schema passes.
-        assert r["schema_consistent"] == "pass", r["schema_issues"][:3]
-    probe("type-density-int-manifest-not-coerced", p_type_density_int_manifest)
-    def p_type_all_one_flag_int():
-        pkg, _ = parse_package_bytes(mutated(
-            lambda d: d["manifest"][0].update(all_one_flag=1)))
-        v = pkg["manifest"][0]["all_one_flag"]
-        assert type(v) is int and v == 1  # not coerced to True
-        r = checker.validate(pkg)
-        # HOLE (documented): 1 in (True, False) by equality, N48 not fired.
-        assert r["schema_consistent"] == "pass", r["schema_issues"][:3]
-    probe("type-all-one-flag-int-not-coerced", p_type_all_one_flag_int)
-    def p_type_uv_channel_bool():
-        pkg, _ = parse_package_bytes(mutated(
-            lambda d: d["manifest"][0].update(uv_channel=True)))
-        assert pkg["manifest"][0]["uv_channel"] is True
-        r = checker.validate(pkg)
-        codes = {c for c, _, _ in r["schema_issues"]}
-        assert "N49" in codes and r["overall_verdict"] == "fail", codes
-    probe("type-uv-channel-bool-checker-fail", p_type_uv_channel_bool)
-    def p_type_freeze_anchor_string():
-        pkg, _ = parse_package_bytes(mutated(
-            lambda d: d["meta"]["freeze_anchor_ids"].update(census="10")))
-        v = pkg["meta"]["freeze_anchor_ids"]["census"]
-        assert type(v) is str and v == "10"  # not coerced to 10
-        r = checker.validate(pkg)
-        codes = {c for c, _, _ in r["schema_issues"]}
-        assert "MALFORMED_PACKAGE" in codes, codes
-        assert r["overall_verdict"] == "inconclusive", r["overall_verdict"]
-    probe("type-freeze-anchor-string-not-coerced", p_type_freeze_anchor_string)
-    def p_type_sibling_chain_string():
-        pkg, _ = parse_package_bytes(mutated(
-            lambda d: d["manifest"][0].update(sibling_chain="0,0")))
-        assert pkg["manifest"][0]["sibling_chain"] == "0,0"
-        r = checker.validate(pkg)
-        codes = {c for c, _, _ in r["schema_issues"]}
-        assert {"KEYSET_MISMATCH", "N70"} <= codes, codes
-        assert r["overall_verdict"] == "fail", r["overall_verdict"]
-    probe("type-sibling-chain-string-checker-fail", p_type_sibling_chain_string)
-    def p_type_seed_float():
-        pkg, _ = parse_package_bytes(mutated(
-            lambda d: d["bake"].update(seed=42.0)))
-        v = pkg["bake"]["seed"]
-        assert type(v) is float and v == 42.0  # not coerced to 42
-        r = checker.validate(pkg)
-        # HOLE (documented): checker only checks seed is not None.
-        assert r["schema_consistent"] == "pass", r["schema_issues"][:3]
-    probe("type-seed-float-not-coerced", p_type_seed_float)
-    def p_type_renderer_count_string():
-        pkg, _ = parse_package_bytes(mutated(
-            lambda d: d["bake"].update(renderer_count="22")))
-        v = pkg["bake"]["renderer_count"]
-        assert type(v) is str and v == "22"  # not coerced to 22
-        r = checker.validate(pkg)
-        # HOLE (documented): checker only checks renderer_count truthiness.
-        assert r["schema_consistent"] == "pass", r["schema_issues"][:3]
-    probe("type-renderer-count-string-not-coerced", p_type_renderer_count_string)
+        assert r["overall_verdict"] != "pass", r["overall_verdict"]
+    probe("null-seed-passes-precheck-to-checker", p_null_seed_to_checker)
+
+    # canonical three cells (id3658-1/id3659-2):
+    # (a) exponent overflow/underflow reject, never wash to inf/0.0.
+    probe("canonical-overflow-1e999-reject", lambda: expect_reject(
+        good_bytes.replace(b'"seed": 42', b'"seed": 1e999', 1),
+        "overflows"))
+    probe("canonical-underflow-1e-999-reject", lambda: expect_reject(
+        good_bytes.replace(b'"seed": 42', b'"seed": 1e-999', 1),
+        "underflows"))
+    # (b) lone surrogate rejects with explicit code, no UTF-8 crash.
+    probe("canonical-lone-surrogate-reject", lambda: expect_reject(
+        good_bytes.replace(b'"run1"', b'"\\ud800"', 1), "lone surrogate"))
+    # (c) NFC/NFD are NOT normalized: both parse, canonical hashes differ.
+    def p_nfc_nfd():
+        import unicodedata
+        nfc = unicodedata.normalize("NFC", "caf\u00e9")
+        nfd = unicodedata.normalize("NFD", "caf\u00e9")
+        assert nfc != nfd
+        _, b1 = parse_package_bytes(mutated(
+            lambda d: d["meta"].update(run_id=nfc)))
+        _, b2 = parse_package_bytes(mutated(
+            lambda d: d["meta"].update(run_id=nfd)))
+        assert b1["input_canonical_sha256"] != b2["input_canonical_sha256"]
+        assert b1["input_raw_sha256"] != b2["input_raw_sha256"]
+    probe("canonical-nfc-nfd-not-normalized", p_nfc_nfd)
 
     # canonical hash: key order permutation -> same canonical, different raw.
     def p_canonical():
