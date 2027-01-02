@@ -45,6 +45,22 @@ explicit code instead of crashing UTF-8 encoding. NO unicode
 normalization is performed: NFC and NFD spellings are different strings
 with different canonical hashes, never merged after the fact.
 
+Fat-dog id3666 closure (v1.2): bool/int exact-type probes; container
+element types for every consumed structure (artifact_file_hashes pairs,
+input_assets triples, geometry_slots, geometry_vectors numerics,
+migration rows, restore_drill shape); census volatile fields typed as
+scalars (the frozen checker only excludes them from the stable hash --
+grep VOLATILE_CENSUS_FIELDS -- no freeze-order consumption found, and
+containers/bools there now reject); nulls that the frozen checker does
+NOT judge (mechanically enumerated: 21 leaves, see _NULL_REJECT) reject
+at the adapter instead of passing silently, while judged nulls keep the
+checker's own codes; parse layer rejects Infinity, duplicate keys,
+lone-surrogate keys and integers outside int64; raw+canonical binding
+is machine-verifiable via verify_binding() (missing/mismatched raw hash
+= inconclusive, never a header comment). leaf_coverage() mechanically
+diffs allowlisted leaves against the type table: every leaf is typed
+or listed in _PASSTHROUGH with a reason.
+
 Exit codes mirror the checker: 0 pass, 2 fail, 3 inconclusive/reject.
 """
 import hashlib
@@ -53,7 +69,7 @@ import json
 import sys
 from decimal import Decimal
 
-ADAPTER_VERSION = "scene-entry-adapter-v1.1"
+ADAPTER_VERSION = "scene-entry-adapter-v1.2"
 FROZEN_CHECKER_SHA256 = "5bf6eb19ae51c850f5374cb74b98796b795a70fea2d873479791ff51c03f5395"
 FROZEN_CHECKER_BYTES = 121373
 
@@ -140,7 +156,8 @@ _ROW_COMMON_TYPES = dict(_LOCATOR_TYPES, slot_count="int", building="str",
                          material_guid="str", all_one_flag="bool",
                          uv_present="bool", uv_channel="int")
 ROW_TYPES = {
-    "census": dict(_ROW_COMMON_TYPES),
+    "census": dict(_ROW_COMMON_TYPES, export_timestamp="scalar",
+                   file_mtime="scalar"),
     "manifest": dict(_ROW_COMMON_TYPES, uv_source="str", uv_reason="str",
                      rollback_ref="str", source_ref="str",
                      material_property_hash="str", disposition="str",
@@ -156,6 +173,10 @@ ROW_TYPES = {
                         evidence_ref="str"),
     "snapshot_rows": dict(_LOCATOR_TYPES, old_material_guid="str"),
     "exclusion_rows": dict(_LOCATOR_TYPES, category="str"),
+    "geometry_vectors": {"quat": "num_list", "pos": "num_list",
+                         "scale": "num_list", "normals": "num_list_list",
+                         "uvs": "num_list_list", "tangents": "num_list_list",
+                         "slots": "str_list"},
 }
 OBJECT_TYPES = {
     "meta": {"census_complete": "bool", "entry_route_verified": "bool",
@@ -176,34 +197,82 @@ OBJECT_TYPES = {
 # _UNTYPED_FIELDS (nested structures judged by the checker itself).
 _UNTYPED_FIELDS = {"assignment_anchor", "restore_drill",
                    "artifact_file_hashes", "old_assignment", "new_census"}
+# Leaves with no type-table row, each with its reason (id3666-1b/e).
+# Everything else allowlisted must be typed; leaf_coverage() enforces it.
+_PASSTHROUGH = {
+    "meta.assignment_anchor": "nested object, fields typed in _precheck_types",
+    "evidence.restore_drill": "shape-checked in _precheck_types (dict/bool)",
+    "bake.artifact_file_hashes": "pair-list checked in _precheck_types",
+    "migration.old_assignment": "rows checked as assignment rows",
+    "migration.new_census": "rows checked as census rows",
+}
+# Null leaves the frozen checker does not judge (id3666-1c): mechanically
+# enumerated by setting each allowlisted leaf to null in the synthetic
+# package and collecting non-SYNTHETIC codes (136 judged, these 21 not).
+# Judged nulls keep checker codes (incl. census_complete/baked, id3637);
+# these reject at the adapter. run_ids.* = all seven run-id fields.
+_NULL_REJECT = {
+    ("census", "export_timestamp"), ("census", "file_mtime"),
+    ("manifest", "category"), ("manifest", "density_reason"),
+    ("manifest", "exempt_evidence_ref"), ("manifest", "exempt_reason"),
+    ("manifest", "material_guid"), ("manifest", "uv_present"),
+    ("manifest", "uv_reason"), ("registry", "asset_path"),
+    ("exempt_list", "instance_id"), ("snapshot_rows", "instance_id"),
+    ("meta", "category_counts"), ("meta", "geometry_samples_bound_ref"),
+} | {("run_ids", f) for f in OBJECT_FIELDS["run_ids"]}
+
+
+def _is_num(x):
+    return type(x) in (int, float)  # bool excluded: type(True) is bool
 
 
 def _type_ok(kind, v):
+    # Exact types only (id3666-1a): bool is an int subclass, so
+    # isinstance checks would let seed=true through the int cell.
     if kind == "str":
-        return isinstance(v, str)
+        return type(v) is str
     if kind == "int":
-        return isinstance(v, int) and not isinstance(v, bool)
+        return type(v) is int
     if kind == "bool":
-        return isinstance(v, bool)
+        return type(v) is bool
+    if kind == "scalar":
+        return type(v) in (str, int, float)
     if kind == "int_list":
-        return isinstance(v, list) and all(
-            isinstance(x, int) and not isinstance(x, bool) for x in v)
+        return type(v) is list and all(type(x) is int for x in v)
     if kind == "str_list":
-        return isinstance(v, list) and all(isinstance(x, str) for x in v)
+        return type(v) is list and all(type(x) is str for x in v)
+    if kind == "num_list":
+        return type(v) is list and all(_is_num(x) for x in v)
+    if kind == "num_list_list":
+        return type(v) is list and all(
+            type(x) is list and all(_is_num(y) for y in x) for x in v)
     if kind == "int_map":
-        return isinstance(v, dict) and all(
-            isinstance(x, int) and not isinstance(x, bool)
-            for x in v.values())
+        return type(v) is dict and all(type(x) is int for x in v.values())
     if kind == "str_map":
-        return isinstance(v, dict) and all(
-            isinstance(x, str) for x in v.values())
+        return type(v) is dict and all(type(x) is str for x in v.values())
+    if kind == "pair_list":
+        return type(v) is list and all(
+            type(x) is list and len(x) == 2
+            and all(type(y) is str for y in x) for x in v)
+    if kind == "triple_list":
+        return type(v) is list and all(
+            type(x) is list and len(x) == 3
+            and all(type(y) is str for y in x) for x in v)
     raise AssertionError(kind)
 
 
 def _precheck_types(data):
     """Reject wrong-typed present non-null fields (TYPE_PRECHECK)."""
-    def check(where, field, kind, v):
-        if v is not None and not _type_ok(kind, v):
+    def check(where, field, kind, v, container=None):
+        if v is None:
+            if (container, field) in _NULL_REJECT:
+                raise AdapterReject(
+                    f"TYPE_PRECHECK: {where}.{field} is null and the "
+                    f"frozen checker does not judge this leaf "
+                    f"(id3666-1c); absent means unclaimed, null is a "
+                    f"bad shape")
+            return
+        if not _type_ok(kind, v):
             raise AdapterReject(
                 f"TYPE_PRECHECK: {where}.{field} must be {kind}, "
                 f"got {type(v).__name__} (no coercion)")
@@ -212,7 +281,7 @@ def _precheck_types(data):
             if isinstance(row, dict):
                 for f, kind in types.items():
                     if f in row:
-                        check(f"{k}[{i}]", f, kind, row[f])
+                        check(f"{k}[{i}]", f, kind, row[f], container=k)
     for k, allowed in OBJECT_FIELDS.items():
         if k not in data or not isinstance(data[k], dict):
             continue
@@ -220,7 +289,7 @@ def _precheck_types(data):
         for f, v in data[k].items():
             if f in _UNTYPED_FIELDS:
                 continue
-            check(k, f, types.get(f, "str"), v)
+            check(k, f, types.get(f, "str"), v, container=k)
     anchor = (data.get("meta") or {}).get("assignment_anchor")
     if isinstance(anchor, dict):
         for f, v in anchor.items():
@@ -229,10 +298,143 @@ def _precheck_types(data):
     if "snapshot_sha256_actual" in data:
         check("package", "snapshot_sha256_actual", "str",
               data["snapshot_sha256_actual"])
+    # Consumed structures outside the row/object tables (id3666-1b/e):
+    # binding/ordering consumers may not stay pass-through. Null here is
+    # a bad shape (these are adapter-checked structures), not unclaimed.
+    def check_shape(where, kind, v):
+        if not _type_ok(kind, v):
+            raise AdapterReject(
+                f"TYPE_PRECHECK: {where} must be {kind}, "
+                f"got {type(v).__name__} (no coercion)")
+    bake = data.get("bake") or {}
+    if "artifact_file_hashes" in bake:
+        check_shape("bake.artifact_file_hashes", "pair_list",
+                    bake["artifact_file_hashes"])
+    if "input_assets" in data:
+        check_shape("input_assets", "triple_list", data["input_assets"])
+    if "geometry_slots" in data:
+        check_shape("geometry_slots", "str_list", data["geometry_slots"])
+    if "geometry_samples" in data:
+        v = data["geometry_samples"]
+        if type(v) is not list or not all(
+                type(x) in (str, int, float) for x in v):
+            raise AdapterReject(
+                "TYPE_PRECHECK: geometry_samples must be a list of "
+                "scalars (no coercion)")
+    drill = (data.get("evidence") or {}).get("restore_drill", _ABSENT)
+    if drill is not _ABSENT and drill is not None:
+        if type(drill) is dict:
+            extra = set(drill) - {"baseline_hash", "synthetic"}
+            if extra:
+                raise AdapterReject(
+                    f"unknown fields in evidence.restore_drill: {sorted(extra)}")
+            if "baseline_hash" in drill:
+                check_shape("evidence.restore_drill.baseline_hash", "str",
+                            drill["baseline_hash"])
+            if "synthetic" in drill:
+                check_shape("evidence.restore_drill.synthetic", "bool",
+                            drill["synthetic"])
+        elif type(drill) is not bool:
+            raise AdapterReject(
+                "TYPE_PRECHECK: evidence.restore_drill must be an "
+                "object or bool (checker judges unbound bool), got "
+                f"{type(drill).__name__}")
+    mig = data.get("migration") or {}
+    for mig_key, row_kind in (("old_assignment", "assignment"),
+                              ("new_census", "census")):
+        rows = mig.get(mig_key)
+        if rows is None:
+            continue
+        if type(rows) is not list:
+            raise AdapterReject(
+                f"TYPE_PRECHECK: migration.{mig_key} must be a list")
+        for i, row in enumerate(rows):
+            if type(row) is not dict:
+                raise AdapterReject(
+                    f"migration.{mig_key}[{i}] must be an object")
+            allowed = ROW_FIELDS[row_kind] | (
+                {"material_property_hash"} if mig_key == "new_census" else set())
+            extra = set(row) - allowed
+            if extra:
+                raise AdapterReject(
+                    f"unknown fields in migration.{mig_key}[{i}]: {sorted(extra)}")
+            row_types = dict(ROW_TYPES[row_kind])
+            if mig_key == "new_census":
+                row_types["material_property_hash"] = "str"
+            for f, kind in row_types.items():
+                if f in row:
+                    check(f"migration.{mig_key}[{i}]", f, kind, row[f],
+                          container=row_kind)
 
 
 class AdapterReject(Exception):
     pass
+
+
+_ABSENT = object()
+
+
+def leaf_coverage():
+    """Mechanical leaf diff (id3666-1b): every allowlisted leaf must be
+    typed or in _PASSTHROUGH with a reason. Returns (typed, passthrough,
+    uncovered) as sorted path lists; uncovered must be empty."""
+    typed, passthrough, uncovered = [], [], []
+    for k, fields in ROW_FIELDS.items():
+        for f in fields:
+            path = f"{k}[].{f}"
+            (typed if f in ROW_TYPES.get(k, {}) else uncovered).append(path)
+    for k, fields in OBJECT_FIELDS.items():
+        for f in fields:
+            path = f"{k}.{f}"
+            if path in _PASSTHROUGH:
+                passthrough.append(path)
+            elif f in _UNTYPED_FIELDS:
+                uncovered.append(path)
+            else:
+                typed.append(path)  # OBJECT_TYPES row or default "str"
+    # Nested + top-level leaves (id3666-1b): anchor/drill subfields,
+    # migration row fields, and adapter-level scalar/list leaves.
+    typed += [f"meta.assignment_anchor.{f}" for f in
+              ("assignment_sha256", "frozen_by", "frozen_at_roundtable_id",
+               "census_sha256")]
+    typed += [f"evidence.restore_drill.{f}" for f in
+              ("baseline_hash", "synthetic")]
+    for mig_key, row_kind in (("old_assignment", "assignment"),
+                              ("new_census", "census")):
+        fields = set(ROW_FIELDS[row_kind])
+        if mig_key == "new_census":
+            fields.add("material_property_hash")
+        for f in fields:
+            path = f"migration.{mig_key}[].{f}"
+            (typed if f in ROW_TYPES[row_kind]
+             or f == "material_property_hash" else uncovered).append(path)
+    typed += ["synthetic", "snapshot_sha256_actual", "known_revisions[]",
+              "reachable_evidence[]", "geometry_samples[]",
+              "geometry_slots[]", "input_assets[][]",
+              "texel_rows[].mesh_guid", "texel_rows[].mesh_path",
+              "texel_rows[].sibling_chain[]", "texel_rows[].slot_index",
+              "texel_rows[].texel_density_target"]
+    return sorted(typed), sorted(passthrough), sorted(uncovered)
+
+
+def verify_binding(binding, raw):
+    """Machine check for raw+canonical pairing (id3666-2): a report
+    whose binding lacks input_raw_sha256, or whose raw hash does not
+    match the actual input bytes, is inconclusive -- not a comment."""
+    if not isinstance(binding, dict) or not binding.get("input_raw_sha256"):
+        raise AdapterReject(
+            "BINDING: input_raw_sha256 missing; raw+canonical pair "
+            "incomplete, verdict inconclusive")
+    if not binding.get("input_canonical_sha256"):
+        raise AdapterReject(
+            "BINDING: input_canonical_sha256 missing; raw+canonical "
+            "pair incomplete, verdict inconclusive")
+    actual = hashlib.sha256(bytes(raw)).hexdigest()
+    if actual != binding["input_raw_sha256"]:
+        raise AdapterReject(
+            "BINDING: input_raw_sha256 does not match input bytes; "
+            "verdict inconclusive")
+    return True
 
 
 def _no_dup_object(pairs):
@@ -246,6 +448,23 @@ def _no_dup_object(pairs):
 
 def _no_constant(name):
     raise AdapterReject(f"non-JSON constant {name}")
+
+
+def _strict_int(text):
+    """Reject integers outside int64 (id3666-1d): canonical output and
+    downstream consumers never see absurd magnitudes; the digit-count
+    guard also keeps Python's int-string limit from surfacing as a
+    generic parse error."""
+    digits = text.lstrip("-")
+    if len(digits) > 19:
+        raise AdapterReject(
+            f"TYPE_PRECHECK: integer with {len(digits)} digits outside "
+            f"int64 range")
+    v = int(text)
+    if not -(2 ** 63) <= v < 2 ** 63:
+        raise AdapterReject(
+            f"TYPE_PRECHECK: integer {text} outside int64 range")
+    return v
 
 
 def _strict_float(text):
@@ -288,7 +507,8 @@ def parse_package_bytes(raw):
     try:
         data = json.loads(text, object_pairs_hook=_no_dup_object,
                           parse_constant=_no_constant,
-                          parse_float=_strict_float)
+                          parse_float=_strict_float,
+                          parse_int=_strict_int)
     except AdapterReject:
         raise
     except (json.JSONDecodeError, ValueError) as e:
@@ -595,6 +815,119 @@ def selftest(checker_path):
         assert b1["input_raw_sha256"] != b2["input_raw_sha256"]
     probe("canonical-nfc-nfd-not-normalized", p_nfc_nfd)
 
+    # id3666-1a bool/int exact types (bool is an int subclass).
+    probe("type-seed-bool-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["bake"].update(seed=True)), "TYPE_PRECHECK"))
+    probe("type-int-map-bool-value-precheck-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d["meta"]["category_counts"].update(building=True)),
+              "TYPE_PRECHECK"))
+    probe("type-bool-field-int-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["meta"].update(census_complete=1)), "TYPE_PRECHECK"))
+    probe("type-baked-int-precheck-reject", lambda: expect_reject(mutated(
+        lambda d: d["bake"].update(baked=0)), "TYPE_PRECHECK"))
+    # id3666-1b container element types.
+    probe("type-frozen-hashes-int-value-reject", lambda: expect_reject(mutated(
+        lambda d: d["frozen_hashes"].update(census_sha256=123)),
+        "TYPE_PRECHECK"))
+    probe("type-run-ids-dict-value-reject", lambda: expect_reject(mutated(
+        lambda d: d["run_ids"].update(census={"x": 1})), "TYPE_PRECHECK"))
+    probe("type-sibling-chain-bool-element-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d["manifest"][0].update(sibling_chain=[0, True])),
+              "TYPE_PRECHECK"))
+    probe("type-condition-domain-int-element-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d["bake"].update(condition_domain=[1])),
+              "TYPE_PRECHECK"))
+    probe("type-artifact-file-hashes-int-element-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d["bake"].update(
+                  artifact_file_hashes=[["a.unity", 123]])),
+              "TYPE_PRECHECK"))
+    probe("type-input-assets-int-element-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d["input_assets"][0].__setitem__(1, 123)),
+              "TYPE_PRECHECK"))
+    probe("type-geometry-slots-int-element-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d.update(geometry_slots=[123])), "TYPE_PRECHECK"))
+    probe("type-geometry-vectors-bool-element-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d.update(geometry_vectors=[{"quat": [0, 0, 0, True]}])),
+              "TYPE_PRECHECK"))
+    probe("type-restore-drill-string-reject", lambda: expect_reject(mutated(
+        lambda d: d["evidence"].update(restore_drill="done")),
+        "TYPE_PRECHECK"))
+    probe("type-volatile-container-reject", lambda: expect_reject(mutated(
+        lambda d: d["census"][0].update(export_timestamp={"x": 1})),
+        "TYPE_PRECHECK"))
+    probe("type-migration-row-wrong-type-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d.update(migration={
+                  "old_assignment": [dict(d["assignment"][0],
+                                          slot_index="0")],
+                  "new_census": []})), "TYPE_PRECHECK"))
+    # id3666-1b mechanical leaf coverage: no uncovered allowlisted leaf.
+    def p_leaf_coverage():
+        typed, passthrough, uncovered = leaf_coverage()
+        assert uncovered == [], uncovered
+        assert len(typed) > 100 and len(passthrough) == 5, (
+            len(typed), passthrough)
+    probe("leaf-coverage-mechanical-diff", p_leaf_coverage)
+    # id3666-1c null classes: judged nulls reach the checker with its
+    # codes; unjudged null leaves reject at the adapter.
+    def p_null_classes_judged():
+        for fn, code in (
+                (lambda d: d["meta"].update(census_complete=None),
+                 "CENSUS_MATERIAL"),
+                (lambda d: d["bake"].update(seed=None), "N56"),
+                (lambda d: d["meta"].update(run_id=None), "N44")):
+            pkg, _ = parse_package_bytes(mutated(fn))
+            r = checker.validate(pkg)
+            codes = {c for c, _, _ in r["schema_issues"] + r["entry_issues"]}
+            assert code in codes, (code, codes)
+    probe("null-judged-classes-to-checker", p_null_classes_judged)
+    probe("null-unjudged-category-counts-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d["meta"].update(category_counts=None)),
+              "does not judge"))
+    probe("null-unjudged-run-id-reject", lambda: expect_reject(mutated(
+        lambda d: d["run_ids"].update(census=None)), "does not judge"))
+    probe("null-unjudged-manifest-category-reject",
+          lambda: expect_reject(mutated(
+              lambda d: d["manifest"][0].update(category=None)),
+              "does not judge"))
+    probe("null-int-map-value-reject", lambda: expect_reject(mutated(
+        lambda d: d["meta"]["category_counts"].update(building=None)),
+        "TYPE_PRECHECK"))
+    # id3666-1d parse layer.
+    probe("parse-infinity-constant-reject", lambda: expect_reject(
+        b'{"meta": Infinity}', "constant"))
+    probe("parse-huge-int-reject", lambda: expect_reject(
+        good_bytes.replace(b'"seed": 42', b'"seed": ' + b"1" + b"0" * 5000, 1),
+        "int64"))
+    probe("parse-int64-overflow-reject", lambda: expect_reject(mutated(
+        lambda d: d["bake"].update(seed=2 ** 63)), "int64"))
+    # surrogate in a free-form map KEY (allowlist cannot catch it;
+    # the full-tree surrogate scan must).
+    probe("parse-surrogate-key-reject", lambda: expect_reject(
+        good_bytes.replace(b'"building":', b'"\\ud800":', 1),
+        "lone surrogate"))
+    # id3666-2 binding is a machine check, not a header comment.
+    def p_verify_binding():
+        _, binding = parse_package_bytes(good_bytes)
+        assert verify_binding(binding, good_bytes) is True
+        for bad in ({}, {"input_canonical_sha256": "x"},
+                    dict(binding, input_raw_sha256="0" * 64)):
+            try:
+                verify_binding(bad, good_bytes)
+            except AdapterReject as e:
+                assert "BINDING" in str(e)
+            else:
+                raise AssertionError(f"verify_binding accepted {bad!r}")
+    probe("binding-verify-machine-check", p_verify_binding)
+
     # canonical hash: key order permutation -> same canonical, different raw.
     def p_canonical():
         import copy
@@ -605,6 +938,35 @@ def selftest(checker_path):
         _, b2 = parse_package_bytes(raw2)
         assert b1["input_canonical_sha256"] == b2["input_canonical_sha256"]
         assert b1["input_raw_sha256"] != b2["input_raw_sha256"]
+    # missing per type class (id3666-1c): absent is never filled; the
+    # frozen checker judges each class with its own code.
+    def p_missing_classes():
+        cases = [
+            ("bool", lambda d: d["meta"].pop("entry_route_verified"),
+             "ENTRY_ROUTE", lambda pkg: "entry_route_verified" not in pkg["meta"]),
+            ("int_map", lambda d: d["meta"].pop("freeze_anchor_ids"),
+             "N54", lambda pkg: "freeze_anchor_ids" not in pkg["meta"]),
+            ("str", lambda d: d["meta"].pop("run_id"),
+             "N64", lambda pkg: "run_id" not in pkg["meta"]),
+            ("int", lambda d: d["bake"].pop("seed"),
+             "N56", lambda pkg: "seed" not in pkg["bake"]),
+            ("str_list", lambda d: d["bake"].pop("condition_domain"),
+             "BAKE_COND", lambda pkg: "condition_domain" not in pkg["bake"]),
+        ]
+        for cls, fn, code, absent in cases:
+            pkg, _ = parse_package_bytes(mutated(fn))
+            assert absent(pkg), f"{cls} missing was filled"
+            r = checker.validate(pkg)
+            codes = {c for c, _, _ in r["schema_issues"] + r["entry_issues"]}
+            assert code in codes, f"{cls} missing: {code} not in {codes}"
+    probe("missing-classes-not-filled-checker-judges", p_missing_classes)
+    # migration new_census material_property_hash is a consumed leaf:
+    # typed, not unknown-field rejected (id3666-1b/e).
+    probe("migration-new-census-material-property-typed",
+          lambda: expect_reject(mutated(lambda d: d.update(migration={
+              "old_assignment": d["assignment"],
+              "new_census": [dict(r, material_property_hash=7)
+                             for r in d["census"]]})), "TYPE_PRECHECK"))
     probe("canonical-hash-key-order", p_canonical)
 
     # checker identity gate: wrong checker file refuses.
