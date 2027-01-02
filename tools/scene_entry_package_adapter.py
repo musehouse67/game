@@ -123,6 +123,28 @@ does not replace the exporter float32 provenance guarantee (spec S1).
 loaded hierarchy only; hand-written YAML reconstruction is forbidden
 as evidence; insertIndex is a non-normative appendix note.
 
+Fat monkey id3688 revisions (v1.5):
+(i) G17 roundtrip + provenance are wired into the REAL path:
+parse_package_bytes() calls verify_quantization_inputs() after
+_precheck_types(), before the frozen checker ever sees the package
+(run() goes through parse_package_bytes). Trigger: non-empty
+geometry_samples or geometry_vectors. Failure disposition is
+AdapterReject = inconclusive (exit 3), never a silent pass:
+forged/non-G17 sample strings and non-float32-widened vector floats
+reject as QUANT_G17; missing/non-enum meta.quant_float32_provenance
+or an exporter_version with no registered behavior probe rejects as
+QUANT_PROVENANCE. The behavior-probe registry is EMPTY until an
+exporter version's probe evidence is dual-reviewed and registered
+here; a version string alone proves nothing, so today every real
+quantization-bearing package stops inconclusive at this gate.
+(ii) Leaf diff: adapter-only 46->45 was a declaration miscount in
+id3676 (v1.3 leaf-diff body itself counts 45; set identical to
+v1.4, no column disappeared/merged -- see leaf diff appendix).
+checker-ast-name is relabelled name-only corroboration with the
+adapter kind shown per column; kind has no independent source.
+Allowlist-only columns, package-map-keys and the three
+ABSENT-from-synthetic branches stay inconclusive, explicitly.
+
 Exit codes mirror the checker: 0 pass, 2 fail, 3 inconclusive/reject.
 """
 import ast
@@ -135,13 +157,13 @@ import struct
 import sys
 from decimal import Decimal
 
-ADAPTER_VERSION = "scene-entry-adapter-v1.4"
+ADAPTER_VERSION = "scene-entry-adapter-v1.5"
 FROZEN_CHECKER_SHA256 = "5bf6eb19ae51c850f5374cb74b98796b795a70fea2d873479791ff51c03f5395"
 FROZEN_CHECKER_BYTES = 121373
 # Per-path leaf diff (id3674-1/id3675): rendered by leaf_diff_text(),
 # shipped beside this file; probe locks its sha256 (see header).
 LEAF_DIFF_FILENAME = "../docs/scene-entry-leaf-diff-v1.md"
-LEAF_DIFF_SHA256 = "f0b23abb7122107545c5550d02616789eb1f766cdefff6c6d11ec282f198ec4e"
+LEAF_DIFF_SHA256 = "0cc2d2c1f2537a8eb228fff982062ef4964b90d98920eecb4828e0a8780580d6"
 
 REQUIRED_KEYS = {"meta", "manifest", "census", "registry", "assignment",
                  "exempt_list", "snapshot_rows", "frozen_hashes"}
@@ -197,7 +219,8 @@ OBJECT_FIELDS = {
         "geometry_samples_bound_ref","import_settings_hash",
         "input_closure_verified_ref","input_manifest_sha256",
         "manifest_declared_roundtable_id","manifest_sha256","package_kind",
-        "package_versions","project_version","quant_nearest_neighbor_verified_ref",
+        "package_versions","project_version","quant_float32_provenance",
+        "quant_nearest_neighbor_verified_ref",
         "registry_sha256","run_id","runtime_commit","scene_hash","scene_hash_kind",
         "slot_dimension_verified","snapshot_id","snapshot_revision","snapshot_sha256"},
     "bake": {"artifact_file_hashes","artifact_hash","artifact_list_reconciled_ref",
@@ -502,6 +525,70 @@ def g17_float32_roundtrip(text):
     return format(w, ".17g") == text
 
 
+# Quantization gate (id3688-3i): provenance closed enum + exporter
+# behavior-probe registry. Registry maps exporter_version -> probe
+# evidence ref; EMPTY until dual-reviewed probe evidence exists.
+# Registering a version without that evidence would be a false claim.
+_QUANT_PROVENANCE_ENUM = {"unity-float32-field-read-g17"}
+_EXPORTER_BEHAVIOR_PROBES = {}
+
+
+def verify_quantization_inputs(data):
+    """Real-path G17 + provenance gate (id3688-3i), called by
+    parse_package_bytes() after _precheck_types(). No quantization
+    inputs (geometry_samples/geometry_vectors absent or empty) ->
+    no gate. Otherwise, in order: (1) every geometry_samples entry
+    must be a G17 string passing g17_float32_roundtrip(), and every
+    float leaf in geometry_vectors pos/quat/scale/normals/uvs/
+    tangents must be an exact float32-widened value (its G17
+    spelling roundtrips; ints are exact) -- else QUANT_G17 reject;
+    (2) meta.quant_float32_provenance must be the closed-enum value
+    and meta.exporter_version must be registered in
+    _EXPORTER_BEHAVIOR_PROBES -- else QUANT_PROVENANCE reject.
+    Both rejects are inconclusive (exit 3 via run())."""
+    samples = data.get("geometry_samples") or []
+    vectors = data.get("geometry_vectors") or []
+    if not samples and not vectors:
+        return True
+    for i, v in enumerate(samples):
+        if not g17_float32_roundtrip(v):
+            raise AdapterReject(
+                f"QUANT_G17: geometry_samples[{i}] {v!r} is not the "
+                f"G17 spelling of a float32-widened value; "
+                f"verdict inconclusive")
+    def _walk(o, where):
+        if type(o) is float:
+            if not g17_float32_roundtrip(format(o, ".17g")):
+                raise AdapterReject(
+                    f"QUANT_G17: {where} {o!r} is not an exact "
+                    f"float32-widened value; verdict inconclusive")
+        elif isinstance(o, list):
+            for j, x in enumerate(o):
+                _walk(x, f"{where}[{j}]")
+    for i, row in enumerate(vectors):
+        if isinstance(row, dict):
+            for f in ("pos", "quat", "scale", "normals", "uvs",
+                      "tangents"):
+                if f in row:
+                    _walk(row[f], f"geometry_vectors[{i}].{f}")
+    meta = data.get("meta") or {}
+    if meta.get("quant_float32_provenance") not in \
+            _QUANT_PROVENANCE_ENUM:
+        raise AdapterReject(
+            "QUANT_PROVENANCE: meta.quant_float32_provenance missing "
+            "or not the closed-enum value "
+            f"{sorted(_QUANT_PROVENANCE_ENUM)}; marker absent means "
+            "provenance unclaimed, verdict inconclusive")
+    if meta.get("exporter_version") not in _EXPORTER_BEHAVIOR_PROBES:
+        raise AdapterReject(
+            "QUANT_PROVENANCE: meta.exporter_version "
+            f"{meta.get('exporter_version')!r} is not bound to a "
+            "registered behavior probe (registry empty until "
+            "dual-reviewed probe evidence); version string alone "
+            "does not prove float32, verdict inconclusive")
+    return True
+
+
 def verify_binding(binding, raw, canonical=None):
     """Machine check for raw+canonical pairing (id3666-2, id3674-2):
     BOTH sides are recomputed -- raw hash from the input bytes, and
@@ -752,7 +839,10 @@ def schema_leaf_diff(checker, checker_path):
     for pth in sorted(typed_set - synthetic):
         leaf = pth.rstrip("[]").split(".")[-1]
         if leaf in names:
-            adapter_only_sources[pth] = "checker-ast-name (independent)"
+            adapter_only_sources[pth] = (
+                "name-only corroboration, kind unverified: checker "
+                "AST touches the name, adapter kind (below) has no "
+                "independent source, inconclusive for type closure")
         elif leaf in allow_names:
             adapter_only_sources[pth] = ("allowlist-only: no independent "
                                          "source, inconclusive")
@@ -785,6 +875,28 @@ def schema_leaf_diff(checker, checker_path):
         "adapter_only_sources": adapter_only_sources,
         "optional_branches": optional_branches,
     }
+
+
+def _adapter_kind(path):
+    """Adapter type-table kind for a leaf path (the checked side;
+    shown in leaf diff so kind source is explicit, id3688-3ii)."""
+    if path == "geometry_slots[]":
+        return "str_list"
+    if path.startswith("migration."):
+        parts = path.split(".")
+        row_kind = "assignment" if parts[1] == "old_assignment" \
+            else "census"
+        leaf = parts[2].replace("[]", "")
+        if leaf == "material_property_hash":
+            return "str"
+        return ROW_TYPES[row_kind].get(leaf, "?")
+    head, _, rest = path.partition(".")
+    leaf = rest.replace("[]", "")
+    if head in ROW_TYPES:
+        return ROW_TYPES[head].get(leaf, "?")
+    if head in OBJECT_FIELDS:
+        return OBJECT_TYPES.get(head, {}).get(leaf, "str (default)")
+    return "?"
 
 
 def leaf_diff_text(checker, checker_path):
@@ -875,9 +987,44 @@ def leaf_diff_text(checker, checker_path):
     lines.append("## optional top-level branches vs synthetic presence")
     for k, present in d["optional_branches"].items():
         lines.append(f"{k}\t{'in-synthetic' if present else 'ABSENT-from-synthetic: optional branch not enumerated by walk'}\toptional-branch")
-    lines.append("## adapter-only typed: independent source or inconclusive")
+    lines.append("## adapter-only typed: per-column kind + source "
+                 "(id3688-3ii; kind is adapter-side, unverified)")
     for pth, src in d["adapter_only_sources"].items():
-        lines.append(f"{pth}\t{src}\tadapter-only-source")
+        lines.append(f"{pth}\tkind={_adapter_kind(pth)} "
+                     f"(adapter ROW_TYPES/OBJECT_TYPES/default-str); "
+                     f"{src}\tadapter-only-source")
+    lines.append("## inconclusive cells (explicit; listing is not "
+                 "coverage, id3688-3ii)")
+    for pth, src in d["adapter_only_sources"].items():
+        if src.startswith("allowlist-only") or \
+                src.startswith("adapter-only"):
+            lines.append(f"{pth}\tINCONCLUSIVE allowlist-only, no "
+                         f"independent source\tinconclusive-cell")
+    lines.append("package-map-keys (frozen_hashes keys -> "
+                 "meta.get(k))\tINCONCLUSIVE key set is package "
+                 "data\tinconclusive-cell")
+    for k, present in d["optional_branches"].items():
+        if not present:
+            lines.append(f"{k}\tINCONCLUSIVE ABSENT-from-synthetic "
+                         f"branch, not enumerated by walk; listing "
+                         f"absence is not coverage\tinconclusive-cell")
+    lines.append("## appendix: adapter-only 46->45 reconciliation "
+                 "(id3688-3ii)")
+    lines.append("# id3676 declared adapter-only typed 46 for v1.3; "
+                 "the v1.3 leaf-diff body itself (11614B sha256 "
+                 "2a269173ec179531008173084bf7f039796b1b96dd38a2d98"
+                 "1cfddbedb58eed4, blob "
+                 "7f695b4dfaf4f3b59bd4f0cdd56a18bb241e6a24) counts "
+                 "45 in its header and lists 45 paths in section 2. "
+                 "Set compared against v1.4 (7424229b) adapter-only "
+                 "section: identical, symmetric difference empty. "
+                 "No column disappeared or merged; 46 was a "
+                 "declaration miscount in the roundtable text, not "
+                 "a leaf change. This version adds "
+                 "meta.quant_float32_provenance (id3688 gate), so "
+                 "adapter-only typed becomes 46 for a real, named "
+                 "reason; that column is allowlist-only "
+                 "inconclusive like the other eight.")
     lines.append("## uncovered synthetic leaves")
     if d["uncovered"]:
         for pth in d["uncovered"]:
@@ -1008,6 +1155,7 @@ def parse_package_bytes(raw):
         raise AdapterReject("synthetic must be a JSON bool (no coercion)")
     _reject_surrogates(data)
     _precheck_types(data)
+    verify_quantization_inputs(data)  # id3688-3i real-path gate
 
     pkg = dict(data)  # shallow: values pass through untouched
     for k in ("known_revisions", "reachable_evidence"):
@@ -1505,6 +1653,31 @@ def selftest(checker_path):
         assert not g17_float32_roundtrip("0.1")
         assert not g17_float32_roundtrip(0.1)
     probe("g17-float32-roundtrip", p_g17)
+    # id3688-3i: forged G17 blocked on the REAL parse path, not only
+    # by calling the helper; provenance grid likewise.
+    probe("quant-forged-g17-real-path-reject", lambda: expect_reject(
+        mutated(lambda d: (d.update(
+            geometry_samples=["0.10000000000000001"]),
+            d["meta"].update(
+                quant_float32_provenance=
+                "unity-float32-field-read-g17"))), "QUANT_G17"))
+    probe("quant-forged-vector-float-real-path-reject",
+          lambda: expect_reject(mutated(lambda d: (d.update(
+              geometry_vectors=[{"quat": [0.1, 0, 0, 1]}]),
+              d["meta"].update(
+                  quant_float32_provenance=
+                  "unity-float32-field-read-g17"))), "QUANT_G17"))
+    probe("quant-valid-g17-missing-provenance-reject",
+          lambda: expect_reject(mutated(lambda d: d.update(
+              geometry_samples=["0.10000000149011612"])),
+              "QUANT_PROVENANCE"))
+    probe("quant-valid-g17-unbound-exporter-reject",
+          lambda: expect_reject(mutated(lambda d: (d.update(
+              geometry_samples=["0.10000000149011612"]),
+              d["meta"].update(
+                  quant_float32_provenance=
+                  "unity-float32-field-read-g17"))),
+              "QUANT_PROVENANCE"))
     # id3681-2 AST census completeness.
     def p_ast_census():
         diff = schema_leaf_diff(checker, checker_path)

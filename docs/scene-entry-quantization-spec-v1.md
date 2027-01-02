@@ -1,6 +1,7 @@
-# Scene-entry census 量化規格 v1.2（id3662 數字＋id3666-3 三處＋id3668-3；
+# Scene-entry census 量化規格 v1.3（id3662 數字＋id3666-3 三處＋id3668-3；
 v1.1 修訂來源：fat dog id3674-3/4、fat monkey id3675；v1.2 修訂來源：
-fat monkey id3681 —— 出處保證＋G17 往返雙必須、§3 normative 路徑選定）
+fat monkey id3681 —— 出處保證＋G17 往返雙必須、§3 normative 路徑選定；
+v1.3 修訂來源：fat monkey id3688 —— G17＋出處接進 adapter 實際路徑）
 
 狀態：Piggy 明文稿，待 fat dog 逐項確認；確認前不 bake。§3 normative
 路徑已選定（id3681-5：只讀 Unity 載入後階層）；量化定版仍待雙核。
@@ -49,6 +50,28 @@ geometry_preimage）不一致的產出＝inconclusive，不得宣稱等價。
   先捨入，故不替代出處保證。
   無出處保證、往返不相等、標記與字串形態不符（JSON number、
   G9 短字串、locale 小數點）＝ inconclusive，不假設。
+- 強制接線（id3688-3i，adapter v1.5）：檢查格在 adapter
+  `parse_package_bytes()` 內 `_precheck_types()` 之後呼叫
+  `verify_quantization_inputs()`，凍結 checker 收到封包前執行；
+  `run()` 走同一路徑，不是只在 selftest 自證。觸發條件：
+  geometry_samples 或 geometry_vectors 非空（無量化輸入不觸發）。
+  失敗處置擇一寫死：AdapterReject＝inconclusive（exit 3），
+  不 fail、不 pass、不靜默放行。順序與判定：
+  (1) G17 格：geometry_samples 每項須為通過往返的 G17 字串；
+  geometry_vectors 的 pos/quat/scale/normals/uvs/tangents 浮點
+  葉須為 float32 精確加寬值（其 G17 拼寫往返相等；整數精確
+  放行）——不符判 QUANT_G17 inconclusive。偽造 G17
+  （0.10000000000000001）與偽造向量浮點（quat 分量 0.1）各有
+  走真實 parse 路徑的專屬探針鎖定被擋。
+  (2) 出處格：meta.quant_float32_provenance 須為封閉枚舉值
+  `unity-float32-field-read-g17`，且 meta.exporter_version 須
+  登錄在 adapter 行為探針 registry（版本→探針證據 ref）——
+  缺標記、非枚舉值、版本未登錄皆判 QUANT_PROVENANCE
+  inconclusive。registry 目前為空：登錄須先有該版本行為探針
+  證據經雙核，版本字串本身不證明 float32、標記只是宣稱。
+  因此現階段任何帶量化輸入的真實封包都會在此閘門停
+  inconclusive，直到 exporter 探針證據交齊登錄；這是
+  fail-closed 現況，不是已閉合。
 - 來源精度/序列化格式寫死，同一頂點只有一種字串：
   - local vertices 與 local TRS 來源是 Unity float32。匯出端先把
     float32 精確加寬為 float64（加寬無損），再以 invariant culture
@@ -119,8 +142,10 @@ hash 見圓桌 id3682，獨立重跑待 red 推 branch。
 
 - §3 normative 路徑已選定（id3681-5），但量化定版待 red 身分/
   實跑＋fat dog 原文逐欄雙核；雙核前不 bake。
-- 出處保證＋G17 往返雙必須（id3681-4）；真 exporter 出處
-  證據未交前量化格 inconclusive。
+- 出處保證＋G17 往返雙必須（id3681-4）已接進 adapter 實際
+  路徑（id3688-3i，§1 強制接線）；行為探針 registry 為空、
+  真 exporter 出處證據未交前，帶量化輸入的封包在此閘門判
+  inconclusive，量化格不閉合。
 - QUANT_NN：真 census 最近鄰距未驗，量化格 inconclusive。
 - fat dog 逐項確認本文件前不 bake；確認後 census 由 fat monkey
   在隔離副本產出，Piggy 不先產假 census。

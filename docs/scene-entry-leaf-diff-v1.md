@@ -15,7 +15,7 @@
 #   dynamic access (variable keys, .items() loops) and the
 #   schema prose are not enumerated. Absence here is not proof
 #   a field is unconsumed; presence is not proof it is judged.
-# counts: synthetic=167 covered=167 uncovered=0 ast_names=137 checker_only_classified=17 checker_only_unclassified=0 adapter_only_typed=45 passthrough=5 allowlist_only_names=19
+# counts: synthetic=167 covered=167 uncovered=0 ast_names=137 checker_only_classified=17 checker_only_unclassified=0 adapter_only_typed=46 passthrough=5 allowlist_only_names=20
 ## synthetic leaves: path <TAB> disposition <TAB> source
 assignment[].expected_disposition	typed	synthetic_package
 assignment[].expected_geometry_hash	typed	synthetic_package
@@ -339,6 +339,7 @@ meta.exclusion_counts	typed	type-table-only
 meta.freeze_anchor_ids	typed	type-table-only
 meta.frozen_category_counts	typed	type-table-only
 meta.package_versions	typed	type-table-only
+meta.quant_float32_provenance	typed	type-table-only
 migration.new_census[].all_one_flag	typed	type-table-only
 migration.new_census[].building	typed	type-table-only
 migration.new_census[].category	typed	type-table-only
@@ -388,6 +389,7 @@ exempt_list_sha256	allowlisted	allowlist-only
 export_timestamp	allowlisted	allowlist-only
 file_mtime	allowlisted	allowlist-only
 fps	allowlisted	allowlist-only
+quant_float32_provenance	allowlisted	allowlist-only
 registry_sha256	allowlisted	allowlist-only
 renderer_type	allowlisted	allowlist-only
 snapshot	allowlisted	allowlist-only
@@ -472,52 +474,69 @@ run_ids	in-synthetic	optional-branch
 snapshot_sha256_actual	in-synthetic	optional-branch
 synthetic	in-synthetic	optional-branch
 texel_rows	in-synthetic	optional-branch
-## adapter-only typed: independent source or inconclusive
-census[].export_timestamp	allowlist-only: no independent source, inconclusive	adapter-only-source
-census[].file_mtime	allowlist-only: no independent source, inconclusive	adapter-only-source
-geometry_slots[]	checker-ast-name (independent)	adapter-only-source
-geometry_vectors[].normals	checker-ast-name (independent)	adapter-only-source
-geometry_vectors[].pos	checker-ast-name (independent)	adapter-only-source
-geometry_vectors[].quat	checker-ast-name (independent)	adapter-only-source
-geometry_vectors[].scale	checker-ast-name (independent)	adapter-only-source
-geometry_vectors[].slots	checker-ast-name (independent)	adapter-only-source
-geometry_vectors[].tangents	allowlist-only: no independent source, inconclusive	adapter-only-source
-geometry_vectors[].uvs	checker-ast-name (independent)	adapter-only-source
-meta.category_counts	allowlist-only: no independent source, inconclusive	adapter-only-source
-meta.census_complete	checker-ast-name (independent)	adapter-only-source
-meta.exclusion_counts	checker-ast-name (independent)	adapter-only-source
-meta.freeze_anchor_ids	checker-ast-name (independent)	adapter-only-source
-meta.frozen_category_counts	checker-ast-name (independent)	adapter-only-source
-meta.package_versions	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].all_one_flag	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].building	allowlist-only: no independent source, inconclusive	adapter-only-source
-migration.new_census[].category	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].export_timestamp	allowlist-only: no independent source, inconclusive	adapter-only-source
-migration.new_census[].file_mtime	allowlist-only: no independent source, inconclusive	adapter-only-source
-migration.new_census[].geometry_hash	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].instance_id	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].material_guid	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].material_property_hash	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].mesh_guid	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].mesh_path	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].old_material_guid	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].renderer_type	allowlist-only: no independent source, inconclusive	adapter-only-source
-migration.new_census[].sibling_chain	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].sibling_index	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].slot_count	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].slot_index	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].submesh_count	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].uv_channel	checker-ast-name (independent)	adapter-only-source
-migration.new_census[].uv_present	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].expected_disposition	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].expected_geometry_hash	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].expected_material_property_hash	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].expected_new_guid	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].instance_id	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].mesh_guid	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].mesh_path	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].sibling_chain	checker-ast-name (independent)	adapter-only-source
-migration.old_assignment[].slot_index	checker-ast-name (independent)	adapter-only-source
+## adapter-only typed: per-column kind + source (id3688-3ii; kind is adapter-side, unverified)
+census[].export_timestamp	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+census[].file_mtime	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+geometry_slots[]	kind=str_list (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+geometry_vectors[].normals	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+geometry_vectors[].pos	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+geometry_vectors[].quat	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+geometry_vectors[].scale	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+geometry_vectors[].slots	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+geometry_vectors[].tangents	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+geometry_vectors[].uvs	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+meta.category_counts	kind=int_map (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+meta.census_complete	kind=bool (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+meta.exclusion_counts	kind=int_map (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+meta.freeze_anchor_ids	kind=int_map (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+meta.frozen_category_counts	kind=int_map (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+meta.package_versions	kind=str_map (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+meta.quant_float32_provenance	kind=str (default) (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+migration.new_census[].all_one_flag	kind=bool (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].building	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+migration.new_census[].category	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].export_timestamp	kind=scalar (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+migration.new_census[].file_mtime	kind=scalar (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+migration.new_census[].geometry_hash	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].instance_id	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].material_guid	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].material_property_hash	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].mesh_guid	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].mesh_path	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].old_material_guid	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].renderer_type	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); allowlist-only: no independent source, inconclusive	adapter-only-source
+migration.new_census[].sibling_chain	kind=int_list (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].sibling_index	kind=int (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].slot_count	kind=int (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].slot_index	kind=int (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].submesh_count	kind=int (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].uv_channel	kind=int (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.new_census[].uv_present	kind=bool (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].expected_disposition	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].expected_geometry_hash	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].expected_material_property_hash	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].expected_new_guid	kind=? (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].instance_id	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].mesh_guid	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].mesh_path	kind=str (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].sibling_chain	kind=int_list (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+migration.old_assignment[].slot_index	kind=int (adapter ROW_TYPES/OBJECT_TYPES/default-str); name-only corroboration, kind unverified: checker AST touches the name, adapter kind (below) has no independent source, inconclusive for type closure	adapter-only-source
+## inconclusive cells (explicit; listing is not coverage, id3688-3ii)
+census[].export_timestamp	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+census[].file_mtime	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+geometry_vectors[].tangents	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+meta.category_counts	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+meta.quant_float32_provenance	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+migration.new_census[].building	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+migration.new_census[].export_timestamp	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+migration.new_census[].file_mtime	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+migration.new_census[].renderer_type	INCONCLUSIVE allowlist-only, no independent source	inconclusive-cell
+package-map-keys (frozen_hashes keys -> meta.get(k))	INCONCLUSIVE key set is package data	inconclusive-cell
+geometry_slots	INCONCLUSIVE ABSENT-from-synthetic branch, not enumerated by walk; listing absence is not coverage	inconclusive-cell
+geometry_vectors	INCONCLUSIVE ABSENT-from-synthetic branch, not enumerated by walk; listing absence is not coverage	inconclusive-cell
+migration	INCONCLUSIVE ABSENT-from-synthetic branch, not enumerated by walk; listing absence is not coverage	inconclusive-cell
+## appendix: adapter-only 46->45 reconciliation (id3688-3ii)
+# id3676 declared adapter-only typed 46 for v1.3; the v1.3 leaf-diff body itself (11614B sha256 2a269173ec179531008173084bf7f039796b1b96dd38a2d981cfddbedb58eed4, blob 7f695b4dfaf4f3b59bd4f0cdd56a18bb241e6a24) counts 45 in its header and lists 45 paths in section 2. Set compared against v1.4 (7424229b) adapter-only section: identical, symmetric difference empty. No column disappeared or merged; 46 was a declaration miscount in the roundtable text, not a leaf change. This version adds meta.quant_float32_provenance (id3688 gate), so adapter-only typed becomes 46 for a real, named reason; that column is allowlist-only inconclusive like the other eight.
 ## uncovered synthetic leaves
 (none)	-	-
 ## unclassified checker-only AST names
