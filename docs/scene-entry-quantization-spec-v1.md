@@ -1,7 +1,8 @@
-# Scene-entry census 量化規格 v1.3（id3662 數字＋id3666-3 三處＋id3668-3；
+# Scene-entry census 量化規格 v1.4（id3662 數字＋id3666-3 三處＋id3668-3；
 v1.1 修訂來源：fat dog id3674-3/4、fat monkey id3675；v1.2 修訂來源：
 fat monkey id3681 —— 出處保證＋G17 往返雙必須、§3 normative 路徑選定；
-v1.3 修訂來源：fat monkey id3688 —— G17＋出處接進 adapter 實際路徑）
+v1.3 修訂來源：fat monkey id3688 —— G17＋出處接進 adapter 實際路徑；
+v1.4 修訂來源：fat monkey id3693 —— 閘門自保＋觸發語意寫死）
 
 狀態：Piggy 明文稿，待 fat dog 逐項確認；確認前不 bake。§3 normative
 路徑已選定（id3681-5：只讀 Unity 載入後階層）；量化定版仍待雙核。
@@ -50,7 +51,7 @@ geometry_preimage）不一致的產出＝inconclusive，不得宣稱等價。
   先捨入，故不替代出處保證。
   無出處保證、往返不相等、標記與字串形態不符（JSON number、
   G9 短字串、locale 小數點）＝ inconclusive，不假設。
-- 強制接線（id3688-3i，adapter v1.5）：檢查格在 adapter
+- 強制接線（id3688-3i，adapter v1.5；id3693 自保 v1.6）：檢查格在 adapter
   `parse_package_bytes()` 內 `_precheck_types()` 之後呼叫
   `verify_quantization_inputs()`，凍結 checker 收到封包前執行；
   `run()` 走同一路徑，不是只在 selftest 自證。觸發條件：
@@ -72,6 +73,20 @@ geometry_preimage）不一致的產出＝inconclusive，不得宣稱等價。
   因此現階段任何帶量化輸入的真實封包都會在此閘門停
   inconclusive，直到 exporter 探針證據交齊登錄；這是
   fail-closed 現況，不是已閉合。
+  觸發語意寫死（id3693-3，fat dog id3691-1）：geometry_samples
+  與 geometry_vectors 皆缺席或空＝閘門未觸發＝**量化未判定**；
+  空 geometry 封包 parse 過 ≠ 量化格過，下游不得把 parse 成功
+  讀成量化通過。其他欄位夾帶 G17 字串或 provenance 宣稱不在本
+  閘門覆蓋內，明標範圍外 inconclusive，不擴觸發、不因宣稱存在
+  而視為已檢查。
+  閘門自保（id3693-1，adapter v1.6）：`verify_quantization_inputs()`
+  本體先檢查 provenance／exporter_version 為 str 才做集合／
+  registry 成員檢查，geometry bool 葉明擋；直接 import 呼叫
+  （繞過 `_precheck_types()`）同樣全部走 AdapterReject＝
+  inconclusive（exit 3），不許 TypeError／traceback 出口。
+  registry 維持空、fail-closed（id3693-4）：正向探針（已登錄
+  exporter＋合法 G17＋正確 provenance → 通過）與 registry 竄改
+  探針綁首筆登錄那格，現在不做、不提前簽量化。
 - 來源精度/序列化格式寫死，同一頂點只有一種字串：
   - local vertices 與 local TRS 來源是 Unity float32。匯出端先把
     float32 精確加寬為 float64（加寬無損），再以 invariant culture
