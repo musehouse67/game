@@ -757,9 +757,22 @@ guid-format-exclusion 記通過，rollback-suffix／assign-swap 記
    GUID_FORMAT fail，不靜默跳過，僅 new_material_guid／
    expected_new_guid 的空字串為 exempt 合法值。負例：
    guid-format-census-material、guid-format-census-material-empty。
-計數：fixture 155（145＋本節十例），unique caught_by 97、
-shared extra 58；per-fixture pair 帳（A 單位）static 150／
-touched 123／untouched 27（新增 census-missing 發射站一處且
-已被觸及），以 selftest 輸出為準。unique 仍是算術帳、非覆蓋
+5. 共發例外 exact-set（fat dog id3610-1、fat monkey id3616-2）：
+   已文件化共發例外不得只斷言 contains——rollback-arbitrary-
+   suffix-no-assignment 恰 {N24,N40}、assign-swap-nonreplace-row
+   恰 {ASSIGN_SWAP,N5}、material-variant-swap 恰 {ASSIGN_SWAP,N45}、
+   assign-swap-malformed-locator-no-crash 恰 {KEYSET_MISMATCH,N24,
+   N37,N40,N50,TEXEL}（SYNTHETIC 合成包 cap 不計入共發集），
+   多共發一碼即 fixture 轉紅。(c) 逐格補例：expected_new_guid
+   空、expected_material_property_hash 空、actual material_guid
+   缺席、actual material_property_hash 缺席／None、expected 與
+   actual 雙空（不得因相等 pass），皆 MIGRATION_MATERIAL
+   inconclusive。(d) 補 census material_guid 非字串（int）例，
+   GUID_FORMAT fail；census material_guid 缺席維持第 4 點
+   present-only 不查（待 fat dog 判設計，id3616-3）。
+計數：fixture 162（155＋本節七例），unique caught_by 97、
+shared extra 65；per-fixture pair 帳（A 單位）static 150／
+touched 123／untouched 27（本節新例皆觸及既有站，未新增
+發射站），以 selftest 輸出為準。unique 仍是算術帳、非覆蓋
 證明，覆蓋格 inconclusive。帳 78/1/5、整體 inconclusive、
 不簽 pass、gate 未釋放、不得開拍／開跑。

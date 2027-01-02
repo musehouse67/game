@@ -1598,6 +1598,41 @@ def selftest():
     mut("guid-format-census-material-empty", "fail", "GUID_FORMAT",
         lambda p: p["census"][0].update(material_guid=""),
         ["census[0].material_guid(empty,present)"])
+    # --- id3616 exact-set / per-cell fixtures (fat monkey id3616-2) ---
+    def _mig_expected_guid_empty(p):
+        _mig(p, lambda nc: None)
+        p["migration"]["old_assignment"][0].update(expected_new_guid="")
+    mut("migration-expected-new-guid-empty", "inconclusive", "MIGRATION_MATERIAL",
+        _mig_expected_guid_empty,
+        ["old_assignment.expected_new_guid(empty,replace row)"], tier="migration")
+    def _mig_expected_property_empty(p):
+        _mig(p, lambda nc: None)
+        p["migration"]["old_assignment"][0].update(expected_material_property_hash="")
+    mut("migration-expected-property-empty", "inconclusive", "MIGRATION_MATERIAL",
+        _mig_expected_property_empty,
+        ["old_assignment.expected_material_property_hash(empty,replace row)"], tier="migration")
+    mut("migration-actual-material-guid-absent", "inconclusive", "MIGRATION_MATERIAL",
+        lambda p: _mig(p, lambda nc: nc[0].pop("material_guid")),
+        ["new_census.material_guid(absent,replace row)"], tier="migration")
+    mut("migration-actual-property-absent", "inconclusive", "MIGRATION_MATERIAL",
+        lambda p: _mig(p, lambda nc: nc[0].pop("material_property_hash")),
+        ["new_census.material_property_hash(absent,replace row)"], tier="migration")
+    mut("migration-actual-property-none", "inconclusive", "MIGRATION_MATERIAL",
+        lambda p: _mig(p, lambda nc: nc[0].update(material_property_hash=None)),
+        ["new_census.material_property_hash(None,replace row)"], tier="migration")
+    def _mig_both_empty(p):
+        # double-empty must not pass by equality: missing-expectation guard
+        # fires before any comparison (fat dog id3610-3).
+        _mig(p, lambda nc: nc[0].update(material_guid="", material_property_hash=""))
+        p["migration"]["old_assignment"][0].update(
+            expected_new_guid="", expected_material_property_hash="")
+    mut("migration-material-both-empty", "inconclusive", "MIGRATION_MATERIAL",
+        _mig_both_empty,
+        ["expected_new_guid+expected_property+actual guid+actual property(all empty)"],
+        tier="migration")
+    mut("guid-format-census-material-nonstring", "fail", "GUID_FORMAT",
+        lambda p: p["census"][0].update(material_guid=12345),
+        ["census[0].material_guid(int,present)"])
     _all_touched_pairs, _all_sites = set(), set()
     for name, verdict, code, tier, fn, diff in cases:
         p = copy.deepcopy(base)
@@ -1653,6 +1688,21 @@ def selftest():
             # code; inconclusive caps (GEOM_SAMPLES_DECLARED/SYNTHETIC) allowed.
             _fail_codes = {c for c, v, _ in issues if v == "fail"}
             assert _fail_codes == {code}, f"{name}: not sole-fail {_fail_codes} issues={issues}"
+        _exact_cofire = {
+            # documented cofire exceptions (id3607-2): exact-set, not
+            # contains -- a third co-firing code must turn the fixture red
+            # (fat dog id3610-1, fat monkey id3616-2). SYNTHETIC is the
+            # synthetic-package cap, not a co-firing rule code.
+            "rollback-arbitrary-suffix-no-assignment": {"N24", "N40"},
+            "assign-swap-nonreplace-row": {"ASSIGN_SWAP", "N5"},
+            "material-variant-swap": {"ASSIGN_SWAP", "N45"},
+            "assign-swap-malformed-locator-no-crash": {
+                "KEYSET_MISMATCH", "N24", "N37", "N40", "N50", "TEXEL"},
+        }
+        if name in _exact_cofire:
+            _codes_exact = {c for c, _, _ in issues if c != "SYNTHETIC"}
+            assert _codes_exact == _exact_cofire[name], \
+                f"{name}: exact cofire set {_codes_exact} != {_exact_cofire[name]} issues={issues}"
         assert EXIT[got] == (EXIT[r["migration_verdict"]] if tier == "migration"
                              else r["exit_entry"] if tier == "entry" else r["exit_schema"])
         _expected_lines = {ln for ln, cs in _sites.items() if code in cs}
@@ -1733,7 +1783,11 @@ def selftest():
           "GUID_FORMAT sole-fail; rollback N24 sole-fail via fixture N24@561, "
           "suffix branch@565 structural cofire N40 (assignment absent); "
           "ASSIGN_SWAP structural cofire N5/N22/N45/N40 (see fixture comment), "
-          "no sole-fail fixture possible without changing checker semantics")
+          "no sole-fail fixture possible without changing checker semantics; "
+          "documented cofire exceptions exact-set asserted (id3616-2): "
+          "rollback {N24,N40}, assign-swap-nonreplace {ASSIGN_SWAP,N5}, "
+          "material-variant-swap {ASSIGN_SWAP,N45}, malformed-locator "
+          "{KEYSET_MISMATCH,N24,N37,N40,N50,TEXEL}")
     _untouched_pairs = sorted(_all_sites - _all_touched_pairs)
     _eight = ("BAKE_COND", "BAKE_REOPEN", "CENSUS_META", "ENTRY_ROUTE",
               "EVIDENCE", "META", "SLOT_DIM", "TEXEL")
