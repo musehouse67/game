@@ -1395,9 +1395,8 @@ def selftest():
     # GUID fixtures append an unused bad row so GUID_FORMAT is the sole code
     # (mutating a used registry/snapshot GUID would co-fire N23/N33 and mask
     # attribution; per-fixture emission lines would still separate them, but
-    # sole-code is the cleaner proof). Exclusion mutates in place: the locator
-    # preimage changes, so DENOM_EXCL_SET co-fires (fail+fail, distinguishable
-    # by emission line) -- noted in schema sec.16.
+    # sole-code is the cleaner proof). Exclusion re-anchors exclusion_keys
+    # hash (id3597-2 sole-fail) so DENOM_EXCL_SET does not co-fire.
     mut("guid-format-registry", "fail", "GUID_FORMAT",
         lambda p: p["registry"].append({"guid": "XYZ", "material_class": "primary",
                                          "asset_path": "m/bad"}),
@@ -1412,9 +1411,14 @@ def selftest():
             dict(instance_id="inst-bad2", mesh_guid=f"{9101:032x}", mesh_path="b1/bad2",
                  sibling_chain=[0, 991], slot_index=0, old_material_guid="XYZ")),
         ["snapshot_rows+row.old_material_guid(non-canonical,unused)"])
-    mut("guid-format-exclusion", "fail", "GUID_FORMAT",
-        lambda p: p["exclusion_rows"][0].update(mesh_guid="XYZ"),
-        ["exclusion_rows[0].mesh_guid(non-canonical)"])
+    def _guid_exclusion_sole(p):  # sole-fail (id3597-2): re-anchor exclusion
+        # key hash so DENOM_EXCL_SET does not co-fire; GUID_FORMAT is the only fail.
+        p["exclusion_rows"][0].update(mesh_guid="XYZ")
+        p["meta"]["exclusion_keys_sha256"] = hashlib.sha256(json.dumps(
+            sorted(locator_preimage(r) for r in p["exclusion_rows"]),
+            separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    mut("guid-format-exclusion", "fail", "GUID_FORMAT", _guid_exclusion_sole,
+        ["exclusion_rows[0].mesh_guid(non-canonical)+exclusion_keys_sha256(re-anchored)"])
     mut("guid-format-geometry-slots", "fail", "GUID_FORMAT",
         lambda p: p.update(geometry_slots=["a" * 32, "XYZ"]),
         ["geometry_slots[1](non-canonical material GUID)"])
@@ -1425,12 +1429,18 @@ def selftest():
         _declared_present_unbound,
         ["geometry_samples(present)", "geometry_samples_bound_ref(key absent)"], tier="entry")
     def _declared_precedence(p):  # fail + declared inconclusive -> fail (id3565-2)
+        # sole-fail (id3597-2): assignment also expects empty + rollback re-bound,
+        # so N22/ROLLBACK_ASSIGN do not co-fire; N4 is the only fail code,
+        # GEOM_SAMPLES_DECLARED the only inconclusive cap.
         M(p).update(new_material_guid="")
+        p["assignment"][0].update(expected_new_guid="")
+        M(p).update(rollback_ref=f"snap1:{locator_hash(M(p))}:"
+                     f"{assignment_row_hash(M(p), p['assignment'][0])}")
         p.update(geometry_samples=["0.1234"])
         p["meta"].update(geometry_samples_bound_ref=None)
     mut("precedence-declared-fail-over-inconclusive", "fail", "N4",
         _declared_precedence,
-        ["new_material_guid(empty=fail)", "geometry_samples+bound_ref(cap=inconclusive)"],
+        ["new_material_guid+expected_new_guid(empty=fail,sole)", "geometry_samples+bound_ref(cap=inconclusive)"],
         tier="entry")
     # --- v3.8 four-grid fixtures (fat dog id3570, fat monkey id3572-2c) ---
     mut("migration-duplicate-locator", "inconclusive", "MIGRATION_KEYSET",
@@ -1483,6 +1493,10 @@ def selftest():
         lambda p: p["meta"]["assignment_anchor"].update(frozen_at_roundtable_id=0),
         ["frozen_at_roundtable_id=0"])
     def _rb_suffix(p):
+        # sole-fail impossible for this branch (id3597-2 structural): station
+        # N24@565 requires assignment row absent (a is None), which
+        # unconditionally emits N40@483 for that manifest row. N24 code itself
+        # is sole-fail via fixture N24 (station 561, cofire=[]).
         p["assignment"].pop(0)
         p["manifest"][0].update(rollback_ref=p["manifest"][0]["rollback_ref"] + ":arbitrary")
     mut("rollback-arbitrary-suffix-no-assignment", "fail", "N24", _rb_suffix,
@@ -1490,6 +1504,11 @@ def selftest():
     mut("meta-snapshot-id-missing", "inconclusive", "SNAPSHOT_ID",
         lambda p: p["meta"].pop("snapshot_id"), ["meta.snapshot_id(missing)"])
     def _swap_nonreplace(p):
+        # sole-fail impossible for ASSIGN_SWAP (id3597-2 structural): swap means
+        # pair owners exclude self; self assignment then either expects a
+        # different guid/property (N22/N45), is absent (N40), or row is exempt
+        # carrying a new guid (N5, this fixture). If self expected the same
+        # pair it would be a co-owner and no swap fires (shared-pair assert).
         ex = next(r for r in p["manifest"] if r["disposition"] == "exempt")
         ex.update(new_material_guid=p["manifest"][0]["new_material_guid"],
                   material_property_hash=p["manifest"][0]["material_property_hash"])
@@ -1497,13 +1516,16 @@ def selftest():
         ["exempt row carries row0 pair"])
     mut("malformed-package-shape", "inconclusive", "MALFORMED_PACKAGE",
         lambda p: p["manifest"][0].pop("mesh_guid"), ["manifest[0].mesh_guid(missing)"])
-    # --- v3.8.2 discriminating fixtures (fat dog id3586 + red id3588): the
+    # --- v3.8.1 discriminating fixtures (fat dog id3586 + red id3588): the
     # both-sides submesh fixture above cannot discriminate the single-sided
     # string upgrade; malformed migration rows and empty material_guid had
     # guards with no fixture touching them. ---
     mut("submesh-count-string-single-sided", "inconclusive", "SUBMESH_SLOT",
         lambda p: p["manifest"][0].update(submesh_count="2"),
         ["manifest[0].submesh_count(str, census int)"])
+    mut("submesh-count-string-census-single-sided", "inconclusive", "SUBMESH_SLOT",
+        lambda p: p["census"][0].update(submesh_count="2"),
+        ["census[0].submesh_count(str, manifest int)"])
     mut("migration-malformed-new-row", "inconclusive", "MIGRATION_KEYSET",
         lambda p: _mig(p, lambda nc: nc.append({"mesh_path": "b1/malformed"})),
         ["new_census+malformed-row"], tier="migration")
@@ -1564,6 +1586,12 @@ def selftest():
         codes = [c for c, _, _ in issues]
         assert got == verdict, f"{name}: verdict {got} != {verdict} issues={issues}"
         assert code in codes, f"{name}: caught_by {code} not in {codes}"
+        if name in ("precedence-declared-fail-over-inconclusive",
+                    "guid-format-exclusion", "N24"):
+            # sole-fail account (fat monkey id3597-2): target is the ONLY fail
+            # code; inconclusive caps (GEOM_SAMPLES_DECLARED/SYNTHETIC) allowed.
+            _fail_codes = {c for c, v, _ in issues if v == "fail"}
+            assert _fail_codes == {code}, f"{name}: not sole-fail {_fail_codes} issues={issues}"
         assert EXIT[got] == (EXIT[r["migration_verdict"]] if tier == "migration"
                              else r["exit_entry"] if tier == "entry" else r["exit_schema"])
         _expected_lines = {ln for ln, cs in _sites.items() if code in cs}
@@ -1639,6 +1667,12 @@ def selftest():
     assert _r["overall_verdict"] == "fail" and _r["exit_overall"] == 2, _r
     print("declared-precedence: row fail + declared cap inconclusive -> overall=fail exit=2 "
           "(fail > inconclusive > pass) [special assert]")
+    print("cofire sole-fail account (id3597-2): precedence=N4 sole-fail "
+          "(+GEOM_SAMPLES_DECLARED inconclusive cap only); guid-format-exclusion="
+          "GUID_FORMAT sole-fail; rollback N24 sole-fail via fixture N24@561, "
+          "suffix branch@565 structural cofire N40 (assignment absent); "
+          "ASSIGN_SWAP structural cofire N5/N22/N45/N40 (see fixture comment), "
+          "no sole-fail fixture possible without changing checker semantics")
     _untouched_pairs = sorted(_all_sites - _all_touched_pairs)
     _eight = ("BAKE_COND", "BAKE_REOPEN", "CENSUS_META", "ENTRY_ROUTE",
               "EVIDENCE", "META", "SLOT_DIM", "TEXEL")
