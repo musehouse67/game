@@ -128,25 +128,34 @@ def migration_check(old_assignment, new_census):
     Any mismatch = inconclusive (refreeze), never auto-matched by GUID/path alone."""
     issues = []
     new_by_key = {}
-    for r in new_census:
-        k = key(r)
-        if k in new_by_key:  # v3.8 sec17 grid1a: duplicate locator must not be overwritten away
+    for r in new_census or []:
+        k = _safe_key(r)
+        if k is None:  # malformed locator row: verdict, never crash (grid1/global)
+            issues.append(("MIGRATION_KEYSET", "inconclusive",
+                           "malformed locator row in new census (missing/unhashable key fields)"))
+        elif k in new_by_key:  # v3.8 sec17 grid1a: duplicate locator must not be overwritten away
             issues.append(("MIGRATION_KEYSET", "inconclusive",
                            f"duplicate locator in new census {k}: earlier row would be unchecked"))
         else:
             new_by_key[k] = r
     old_keys = set()
-    for a in old_assignment:
-        if key(a) in old_keys:
+    for a in old_assignment or []:
+        k = _safe_key(a)
+        if k is None:
             issues.append(("MIGRATION_KEYSET", "inconclusive",
-                           f"duplicate locator in old assignment {key(a)}"))
-        k = key(a); old_keys.add(k)
+                           "malformed locator row in old assignment (missing/unhashable key fields)"))
+            continue
+        if k in old_keys:
+            issues.append(("MIGRATION_KEYSET", "inconclusive",
+                           f"duplicate locator in old assignment {k}"))
+        old_keys.add(k)
         c = new_by_key.get(k)
         if c is None:
             # same mesh GUID under a different hierarchy path = path change:
             # whole-package inconclusive refreeze, GUID equality does NOT auto-match.
-            if any(r["mesh_guid"] == a["mesh_guid"] and r["slot_index"] == a["slot_index"]
-                   for r in new_census):
+            if any(isinstance(r, dict) and r.get("mesh_guid") == a.get("mesh_guid")
+                   and r.get("slot_index") == a.get("slot_index")
+                   for r in new_census or []):
                 issues.append(("MIGRATION_PATH", "inconclusive",
                                f"mesh_path changed for mesh_guid {a['mesh_guid']}: refreeze, no GUID auto-match"))
             else:
@@ -160,7 +169,9 @@ def migration_check(old_assignment, new_census):
         elif a["expected_geometry_hash"] != c["geometry_hash"]:
             issues.append(("MIGRATION_GEOMETRY", "inconclusive",
                            f"geometry_hash changed across bake at {k}: refreeze"))
-        if c.get("material_guid") is None or c.get("material_property_hash") is None:
+        # material_guid empty = missing (never legitimate); property hash may
+        # legitimately be "" on exempt rows, so only absence/None is missing.
+        if not c.get("material_guid") or c.get("material_property_hash") is None:
             issues.append(("MIGRATION_MATERIAL", "inconclusive",
                            f"material_guid/material_property_hash missing in new census at {k}"))
         else:
@@ -415,6 +426,7 @@ def _validate_impl(pkg):
             s("N60", "fail", f"assignment exempt carries expected_new at {k}")
 
     exempt_keys = set()
+    _snapshot_id_reported = False
     for r in man:
         k = key(r) if isinstance(r.get("slot_index"), int) and r.get("mesh_path") and r.get("sibling_chain") is not None else None
         c = cen_by.get(k) if k else None
@@ -529,14 +541,19 @@ def _validate_impl(pkg):
                 s("N18", "fail", "invented density_reason")
         elif r.get("density_reason"):
             s("N11", "fail", "density_reason filled but target default")
-        # rollback (v3.8 sec17 grid4b: missing snapshot_id = verdict, not KeyError)
-        if not meta.get("snapshot_id"):
+        # rollback (v3.8 sec17 grid4b: missing snapshot_id = verdict, not KeyError;
+        # reported once per package, per-row rollback comparison skipped so a
+        # missing snapshot_id is not also upgraded to per-row N24 fails)
+        if not meta.get("snapshot_id") and not _snapshot_id_reported:
+            _snapshot_id_reported = True
             s("SNAPSHOT_ID", "inconclusive", "meta.snapshot_id missing: rollback_ref unverifiable")
         want_rb = f"{meta.get('snapshot_id')}:{locator_hash(r)}"
         if a is not None:
             want_rb = want_rb + ":" + assignment_row_hash(r, a)  # sec13.5 binds assignment
         if not r.get("rollback_ref"):
             s("N14", "fail", "rollback_ref empty")
+        elif not meta.get("snapshot_id"):
+            pass  # SNAPSHOT_ID inconclusive above; comparison undefined
         elif a is not None and r["rollback_ref"].startswith(f"{meta.get('snapshot_id')}:{locator_hash(r)}:") \
                 and r["rollback_ref"] != want_rb:
             s("ROLLBACK_ASSIGN", "fail", f"rollback_ref assignment hash stale at {k}")
@@ -711,7 +728,11 @@ def _validate_impl(pkg):
         sc = (c or {}).get("submesh_count", r.get("submesh_count"))
         if isinstance(sc, int) and not isinstance(sc, bool) and isinstance(r.get("slot_count"), int) and sc > r["slot_count"]:
             s("SUBMESH_SLOT", "fail", f"submesh_count {sc} > slot_count {r['slot_count']} at {key(r)}")
-        if c is not None and r.get("submesh_count") is not None and r.get("submesh_count") != c.get("submesh_count"):
+        # mismatch fail only when both sides are valid ints; a non-int on
+        # either side already emitted inconclusive above and must not be
+        # upgraded to fail by the != comparison (grid2c, sec17-2).
+        if c is not None and _is_int(r.get("submesh_count")) and _is_int(c.get("submesh_count")) \
+                and r["submesh_count"] != c["submesh_count"]:
             s("SUBMESH_SLOT", "fail", f"submesh_count != census at {key(r)}")
     # material variant swap between locators (fat dog id3525-5)
     expected_pairs = {}  # grid4c: pair -> SET of owners (shared pair is legal,
