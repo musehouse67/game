@@ -1,6 +1,6 @@
 # Scene-entry exempt criteria v4.2 fold 版（Piggy，圓桌 id3748）
 
-狀態：**fold 版、非雙核定版**。本版以 v4.2（head
+狀態：**fold 版、非雙核定版**。本版以 v4.1（head
 `8204cbfc4985687ea912fafb8ac535ddd3f0c242`，25204B sha256
 `4ef524c10ef15ea161bcb0e9240c538b4c8ebd0f24def038c84c910e81bed791`）為底
 原地小 fold red id3746 五點中屬本檔連動者＋fat dog id3747
