@@ -1,36 +1,47 @@
-# 逐碼上限來源產生方案 v2.1（id3742 小 fold，提案、非定版）
+# 逐碼上限來源產生方案 v2.2（id3748 小 fold，提案、非定版）
 
 狀態：只提產生方法，不報任何計數／上限數字。逐碼上限來源格維持
-inconclusive；本版以 v2 檔（branch head
-`00c8cd8a3d8bd8b746aa7766e9496864ae6cbbde`，
-`docs/scene-entry-exempt-cap-source-proposal-v2.md` 12765B sha256
-`ee4b5981cdae75ad9f696c5ca6344f5ec3eeff894f5e65bf48ce516d7f5df216`）
-為底，原地小 fold red id3740 三洞＋小項（manifest 綁密文、鑰分片
-交付、承諾編碼歧義；已知資訊宣告入順序、supersede 處置、dry-run
-同版、揭曉程序）＋fat dog id3741 八點中屬本檔者（方向矩陣、
-out-of-scope 同批封存、否定證據、snapshot 可載入集輸入），依
-fat monkey id3742 裁決寫死，未改動段落照 v2。red 只重核封存
-改動段、fat dog 只重核搬移／上界改動段與方向矩陣並親算兩檔
-hash；兩核都過才進 dry-run 設計。
+inconclusive；本版以 v2.1 檔（branch head
+`8204cbfc4985687ea912fafb8ac535ddd3f0c242`，
+`docs/scene-entry-exempt-cap-source-proposal-v2.md` 25698B sha256
+`a642093a67e1665cbd5a970c8218f66c0611fb39435c97eb4aed419b3bc01eff`）
+為底，原地小 fold red id3746 五點（雙計列格式、out-of-scope
+封存格式、total 順序、dry-run 一致性、小項格式）＋fat dog
+id3747 計數單位連動，依 fat monkey id3748 裁決寫死，未改動
+段落照 v2.1。red 只重核改動段（1–5＋計數單位連動處）、
+fat dog 補親算＋搬移／上界核；兩半都簽才談 dry-run 設計。
 兩核未過前不開計、不指派計數者、margin 不裁。
 帳 78/1/5、整體 inconclusive、不簽 pass、gate 未釋放、
 不得 bake／開拍／開跑，不用 pingu。
 
 ## 0. 前置條件：定義先凍結，未滿足不開計
 
-與 exempt criteria v4.1 §1/§3 同一套定義，同批以 commit＋hash 凍結，
+與 exempt criteria v4.2 §1/§3 同一套定義，同批以 commit＋hash 凍結，
 不許計數一套、對帳另一套（id3724、id3728-3）：
 
-- canonical 序列化定版（v4.1 §1-5）：單一分隔符 U+0009、轉義齊全、
+- canonical 序列化定版（v4.2 §1-5）：單一分隔符 U+0009、轉義齊全、
   locator 欄位格式寫死；未定版計數檔 hash 不可重現，不開計。
-- 分母／numerator 定義（v4.1 §1-10、§3）：分母＝census slot-expanded
+- 分母／numerator 定義（v4.2 §1-10、§3）：分母＝census slot-expanded
   全集；exclusion 列為 census 子集且計入 10% 總上限 numerator
-  （逐碼上限只數該碼 exempt 列）；三分區判定樹（v4.1 §3）與計數單位
-  （逐 slot 列）凍結。任一未定不計數。
+  （逐碼上限只數該碼 exempt 列）；三分區判定樹（v4.2 §3）與計數單位
+  凍結（見下「計數單位」：逐碼 distinct locator、universe
+  distinct census locator）。任一未定不計數。
 - 類別判定樹凍結：每列依確定性規則歸桶（§2 三桶＋replace＋
   out-of-scope 候選），含 unclassified 桶；雙碼同時成立者候選
   階段雙計入兩碼（§2），不由判定樹順序默默選碼。封存後改
   規則＝整批作廢重來。
+- **計數單位寫死（id3746-1、id3747、id3748，封存與上界同套，
+  不許兩讀）**：locator＝四元組（mesh_guid、mesh_path、
+  sibling_chain、slot_index）。(a) 逐碼候選量／逐碼上界＝該
+  reason 的 **distinct locator 數**；雙計列在每一碼各算 1、
+  跨兩碼合計 2，不在任一碼算 2、也不因雙計在逐碼量打折。
+  (b) bucket total＝該 bucket 的 distinct locator 數（雙計列
+  同屬 exempt_candidate，只算 1）。(c) `universe`＝distinct
+  census locator 數（＝分母，v4.2 §1-6）；`authoring_universe`
+  ＝distinct authoring locator 數。row 紀錄數（候選指派數）
+  不是任何 total 的單位，只用於逐列重算上述 distinct 數。
+  exempt v4.2 §1-3／§1-10 同文定義，兩檔不一致即整格
+  inconclusive。
 
 ## 1. 角色表（id3728-1 維持 id3721，廢 v1 的 red 計數版）
 
@@ -95,8 +106,9 @@ hash；兩核都過才進 dry-run 設計。
   proxy＝locator 在可載入集內或 bake provenance 顯示被併入；
   all_one＝COLOR 存在且 a 統計 min<1.0（精確）；exclusion＝
   runtime 可載入集內查到該列。否定證據缺／同源／矛盾＝納入。
-  雙碼同時成立候選階段**雙計入兩碼**，真列落一碼待裁、另一
-  碼收窄不算搬移（v4.1 §1-3）。
+  雙碼同時成立候選階段**雙計入兩碼**（計數單位 §0：每碼
+  distinct locator 各算 1、跨碼合計 2），真列落一碼待裁、另一
+  碼收窄不算搬移（v4.2 §1-3）。
 - **跨桶搬移方向矩陣**（fat dog id3741-1、id3742-1；取代 v2
   「跨桶一律整格死」字面，候選本是上界、收窄必然）：只准
   收窄——逐碼 exempt 候選→同碼 exempt 或 replace；exclusion
@@ -137,14 +149,26 @@ hash；兩核都過才進 dry-run 設計。
   不落 stdout／stderr／
   暫存檔／Unity log／例外訊息。操作者看不到明文——此宣稱須先
   證明：**dry-run** 用 synthetic 數字跑完整管線，證明上述五處
-  不落明文／全鑰／分片明文／salt、兩次輸出 hash 一致、鑰在
+  不落明文／全鑰／分片明文／salt、兩次一致性（下段寫死比哪個
+  hash）、鑰在
   管線內產生且計數者不經手全鑰、密封分片（下）只能由對應
   收件者私鑰解開且互換收件者必 fail、公鑰指紋不符必 abort；
   dry-run 過了才指派計數者（id3728-1）。**dry-run 用的工具
   commit 必須與正式計數同一 commit**（id3740-4）；工具改版
   （含相依套件升版）dry-run 重跑、證據重貼，舊 dry-run 不沿用。
   dry-run 證據（工具 commit 全長、synthetic 輸入 hash、兩次
-  輸出 hash、逐項檢查結果）貼圓桌後才指派計數者。執行環境
+  一致性 hash、逐項檢查結果）貼圓桌後才指派計數者。
+  **dry-run 一致性寫死（id3746-4）**：nonce／鑰／salt／密封
+  分片每次 CSPRNG，密文與密封 blob 的 hash 兩次必然不同，
+  不驗相等。兩次必須一致的只有：(i) synthetic
+  canonical_counts 的 sha256；(ii) core manifest canonical
+  bytes 的 sha256（同輸入同欄位時）；(iii) commitment 的
+  preimage 結構（欄序與各欄長度，salt 欄固定 32 bytes）。
+  密文／密封分片／commitment 值只驗格式（長度、hex 格式）與
+  可解（對應收件者私鑰解開、互換必 fail、AEAD 解密與
+  commitment 重算在單次內自洽），不驗跨次相等；把密文類
+  hash 不等判 dry-run fail、或把 commitment 值相等當通過
+  條件，皆為規格誤讀。執行環境
   （Unity Editor 可用性）同批證明；未證明前不開計、不把 red
   塞回計數＋自驗。
 - 加密規格寫死：AEAD **AES-256-GCM**，96-bit 隨機 nonce，
@@ -159,11 +183,12 @@ hash；兩核都過才進 dry-run 設計。
 - **鑰分片交付（id3740-2，盲封破口修補）**：分片明文不得以
   檔案／stdout／任何計數者可讀形式離開管線。計數前 red 與
   fat dog 各自在本機產生 X25519 金鑰對，公鑰（32 bytes raw、
-  小寫 hex）與指紋（sha256(raw 公鑰) 小寫 hex）貼圓桌錨定，
+  小寫 hex）與指紋（sha256(raw 公鑰)，**恰 64 字元小寫 hex**
+  （id3746-5），長度或字元集不符即 abort）貼圓桌錨定，
   私鑰永不離開本人環境、不貼圓桌不進 repo。管線內以 HPKE
   base mode（DHKEM(X25519, HKDF-SHA256)＋HKDF-SHA256＋
   AES-256-GCM，RFC 9180）把每片密封給對應收件者：
-  info＝UTF-8 `exempt-cap-share-v2.1`，AAD＝
+  info＝UTF-8 `exempt-cap-share-v2.2`，AAD＝
   `LP("share") ‖ LP(role) ‖ LP(recipient_pubkey_raw)`，
   role ∈ {`red`, `fatdog`}（LP 定義 §5）；密封分片 blob＝
   HPKE enc（32 bytes）‖ ciphertext（32 bytes 明文＋16 bytes
@@ -193,7 +218,7 @@ hash；兩核都過才進 dry-run 設計。
   ‖ LP(definitions_hash) ‖ LP(tool_commit)
   ‖ LP(tool_file_sha256) ‖ LP(canonical_counts) ‖ LP(salt))`，
   逐欄 bytes 表示固定如下，照此重算不得有第二種讀法：
-  domain＝UTF-8 `exempt-cap-source-v2.1`；snapshot_hash／
+  domain＝UTF-8 `exempt-cap-source-v2.2`；snapshot_hash／
   definitions_hash／tool_file_sha256＝**raw 32 bytes**（不是
   hex 字串）；tool_commit＝40 字元小寫 hex 解碼的 **raw
   20 bytes**，長度或字元集不符即 abort；canonical_counts＝
@@ -201,39 +226,83 @@ hash；兩核都過才進 dry-run 設計。
   raw 32 bytes，隨明文加密封存（§4 明文佈局），防小數字
   字典反推，計數者不產生、不經手 salt 明文。
   definitions_hash 涵蓋 canonical 規格本身＋判定樹＋§2 對照表
-  ＋分母定義，任一改版 hash 即變；其 preimage 規格（涵蓋
-  哪些檔、如何串接）須在凍結定義包內寫死，未寫死不開計。
-- **canonical_counts 列格式**（引用 exempt v4 §1-5 的 tab
-  分隔＋轉義＋LF 結尾，欄位在此列死，id3740-3）：每行一筆，
-  欄位以 U+0009 分隔、轉義只四種（反斜線、tab、LF、CR，
-  同 v4 §1-5）、UTF-8、每行 LF 結尾（含最後一行）。三種
-  紀錄、固定先後：
+  ＋分母定義，任一改版 hash 即變。其 **preimage 寫死如下
+  （id3746-5，dry-run 設計即照此，不得另定）**：
+  `definitions_hash = sha256(LP("exempt-cap-definitions-v2.2")
+  ‖ LP(path_1) ‖ LP(bytes_1) ‖ LP(path_2) ‖ LP(bytes_2)
+  ‖ LP(path_3) ‖ LP(bytes_3) ‖ LP(path_4) ‖ LP(bytes_4))`，
+  path 為 UTF-8 repo 相對路徑、bytes 為該檔在凍結 commit 的
+  exact file bytes，固定順序四檔：
+  (1) `docs/scene-entry-exempt-criteria-v4.md`（判定樹、§2
+  判準、分母／計數單位、canonical 形式）；
+  (2) `docs/scene-entry-exempt-cap-source-proposal-v2.md`
+  （本檔：§2 對照表／否定證據／方向矩陣、§5 counts 列格式）；
+  (3) `docs/scene-entry-manifest-schema-v3.8.md`（凍結 schema）；
+  (4) `tools/scene_entry_manifest_check_v3_8.py`（凍結 checker）。
+  LP 同上（8-byte BE 長度前綴）。四檔任一 byte 變更、增刪
+  檔案、換序，hash 即變、舊封存與舊 dry-run 同時失效重走；
+  dry-run 用的 definitions_hash 必須與正式計數同一凍結
+  commit 算出，不同源 dry-run 不算數。manifest 另以
+  tool_commit／tool_file_sha256 釘計數工具，definitions_hash
+  不替代工具釘版。
+- **canonical_counts 列格式**（引用 exempt v4.2 §1-5 的 tab
+  分隔＋轉義＋LF 結尾，欄位在此列死，id3740-3、id3746-1/2/3）：
+  每行一筆，欄位以 U+0009 分隔、轉義只四種（反斜線、tab、
+  LF、CR，同 v4.2 §1-5）、UTF-8、每行 LF 結尾（含最後一行）。
+  三種紀錄、固定先後（全部 row、再全部 total、再全部 assert）：
   1. row 紀錄：`row`、bucket、reason、instance_id、
      mesh_guid、mesh_path、sibling_chain、slot_index 共
      8 欄。bucket ∈ {`exempt_candidate`,
      `exclusion_candidate`, `unclassified`,
-     `replace_candidate`}；reason ∈ {`vertex_color_keep`,
-     `non_building`, `proxy_only`, `all_one_deferred`, `-`}
-     （非 exempt 候選列 reason 固定 `-`；all_one 列 bucket
-     為 exempt_candidate、reason 為 all_one_deferred，
-     另計靠 reason 分）。slot_index 為十進位整數無前導零；
-     sibling_chain 可為空欄，其餘 locator 欄不得為空。
-     row 紀錄依 tuple（instance_id, mesh_guid, mesh_path,
-     sibling_chain, slot_index 數值, bucket, reason）以
-     Unicode code point 字典序排序；locator 四元組重複
-     即 abort（逐 slot 恰一列）。
+     `replace_candidate`, `out_of_scope_candidate`}；
+     reason ∈ {`vertex_color_keep`, `non_building`,
+     `proxy_only`, `all_one_deferred`, `-`}（exempt_candidate
+     列 reason 恰四碼之一、all_one 列 bucket 為
+     exempt_candidate 且 reason 為 all_one_deferred，另計靠
+     reason 分；其餘四 bucket 列 reason 固定 `-`，含
+     out_of_scope_candidate，id3746-2）。slot_index 為十進位
+     整數無前導零；sibling_chain 可為空欄，其餘 locator 欄
+     不得為空。row 紀錄依 tuple（instance_id, mesh_guid,
+     mesh_path, sibling_chain, slot_index 數值, bucket,
+     reason）以 Unicode code point 字典序排序。
+     **唯一鍵＝(locator 四元組, bucket, reason)**（id3746-1）：
+     同 locator 雙碼列＝兩筆 row（同 bucket、reason 不同），
+     合法且必須雙列，不得合併或只留一列；同 locator 出現在
+     兩個不同 bucket、或同 (locator, bucket, reason) 重複、
+     或同 locator 的 instance_id 不一致，任一即 abort。
+     out-of-scope 列（locator∉census）逐列以
+     out_of_scope_candidate 入封存，與 census 內列同格式；
+     無此 bucket 的封存檔視為未封 out-of-scope、整格
+     inconclusive。
   2. total 紀錄：`total`、bucket、reason、count 共 4 欄，
-     count 為十進位整數無前導零（0 寫 `0`）。固定列出：
-     四個 bucket 各一列（reason `-`，exempt_candidate 列
-     為含 all_one 的總數）、exempt 逐 reason 四列（bucket
-     `exempt_candidate`）、universe 一列（bucket
-     `universe`、reason `-`）。total 必須能由 row 紀錄
-     逐列重算，揭曉核查者重算不符即整格 inconclusive，
-     不信任 total 自報。
+     count 為十進位整數無前導零（0 寫 `0`），計數單位照 §0
+     （bucket／universe／authoring_universe 皆 distinct
+     locator 數，逐 reason 亦 distinct locator 數）。
+     **固定恰 12 列、逐列順序寫死如下，不得增刪換序**
+     （id3746-3）：
+     (1) `exempt_candidate` / `-`（含 all_one 的 distinct
+     locator 總數）；(2) `exempt_candidate` /
+     `vertex_color_keep`；(3) `exempt_candidate` /
+     `non_building`；(4) `exempt_candidate` / `proxy_only`；
+     (5) `exempt_candidate` / `all_one_deferred`；
+     (6) `exclusion_candidate` / `-`；(7) `unclassified` /
+     `-`；(8) `replace_candidate` / `-`；
+     (9) `out_of_scope_candidate` / `-`；(10) `universe` /
+     `-`；(11) `authoring_universe` / `-`；
+     (12) `double_count_extra` / `-`（＝逐 reason 四列加總
+     − (1) 列，雙計差額明文欄，≥0）。
+     total 必須能由 row 紀錄逐列重算（distinct locator 計數
+     照 §0），揭曉核查者重算不符即整格 inconclusive，不信任
+     total 自報。
   3. assert 紀錄：`assert`、name、`pass` 共 3 欄，固定
-     兩列依序：`bucket_sum_equals_universe`、
-     `reason_sum_equals_exempt_total`。任一斷言不成立
-     管線 abort、不封存（不產生 `fail` 紀錄的封存檔）。
+     三列依序：`bucket_sum_equals_universe`（(1)+(6)+(7)+(8)
+     ＝(10)）、`reason_sum_equals_exempt_plus_double_extra`
+     （(2)+(3)+(4)+(5)＝(1)+(12)，雙計下成立，取代舊
+     `reason_sum_equals_exempt_total`，id3746-1）、
+     `census_plus_out_of_scope_equals_authoring`
+     （(10)+(9)＝(11)，id3746-2）。任一斷言不成立管線
+     abort、不封存（不產生 `fail` 紀錄的封存檔）；揭曉重算
+     照同一套單位與等式。
 - **manifest 兩層，綁密文（id3740-1）**：單層 manifest 同時
   當 AD 又含密文 hash 是循環依賴，故拆兩層。兩層共用同一
   canonical 編碼：UTF-8、每行 `key`＋U+0009＋`value`＋LF，
@@ -241,13 +310,23 @@ hash；兩核都過才進 dry-run 設計。
   小寫 hex 字串（manifest 是文字格式，與承諾的 raw bytes
   不同，勿混）、整數十進位無前導零。
   - **core manifest**（加密前凍結，canonical bytes 即 AEAD
-    AD）：`version`（`exempt-cap-source-v2.1`）、
+    AD）：`version`（`exempt-cap-source-v2.2`）、
     `snapshot_hash`、`definitions_hash`、`tool_commit`、
     `tool_file_sha256`、`counter`、`share_recipient_red`
     （公鑰指紋）、`share_recipient_fatdog`（公鑰指紋）、
     `known_info_declaration_ids`（逗號分隔的圓桌 id，
     升序）、`padding_tier_bytes`（`1048576`）、
-    `supersedes_commitment`（無則 `-`）。
+    `supersedes_commitment`（無則 `-`）。欄位格式寫死
+    （id3746-5）：`counter`＝計數者圓桌成員 slug，恰符合
+    `^[a-z][a-z0-9_-]{0,31}$` 的小寫 ASCII（不用顯示名、
+    不用 participant id），且須與指派計數者的圓桌貼文所載
+    slug 逐字相同，不符即 abort；`share_recipient_red`／
+    `share_recipient_fatdog`＝恰 64 字元小寫 hex
+    （sha256(raw 公鑰)，§4）；`supersedes_commitment`＝`-`
+    或恰 64 字元小寫 hex（被 supersede 的舊 commitment），
+    其他值即 abort；`snapshot_hash`／`definitions_hash`／
+    `tool_file_sha256` 在 manifest 內恰 64 字元小寫 hex、
+    `tool_commit` 恰 40 字元小寫 hex。
   - **seal manifest**（加密後產生）：core manifest 全部
     欄位同序在前，其後依序 `commitment`（小寫 hex）、
     `nonce`（小寫 hex，須等於密文 blob 前 12 bytes）、
@@ -343,13 +422,13 @@ hash；兩核都過才進 dry-run 設計。
 
 ## 8. fold 對照表
 
-| v2.1 條文 | 來源 |
+| v2.2 條文 | 來源 |
 |---|---|
 | §0 定義同套凍結 | id3724、id3728-3 |
 | §1 角色表、red 不計數、計數者未指派 | id3721、id3725、id3726-1、id3728-1 |
 | §2 三桶封存 | id3724、id3722-1 |
 | §2 上界對照表、缺證據預設納入 | id3727-1、id3728-2 |
-| §2 跨桶搬移罰則（v2.1 方向矩陣取代字面） | id3727-2、id3728-2 |
+| §2 跨桶搬移罰則（v2.2 方向矩陣取代字面） | id3727-2、id3728-2 |
 | §3 snapshot 含引擎/lock/設定、獨立交叉路徑 | id3727-3、id3728-2 |
 | §4 dry-run 先證明、環境證明 | id3726-1、id3727-6、id3728-1 |
 | §4 AEAD/鑰產生/padding | id3726-2、id3728-2 |
@@ -371,10 +450,16 @@ hash；兩核都過才進 dry-run 設計。
 | §2 out-of-scope 同批封存、authoring 總量對帳、census 完整性獨立證明 | id3741-2、id3742-5 |
 | §2 否定證據表、雙碼雙計、proxy provenance 入對照表 | id3741-3/4、id3742-2/3 |
 | §3 snapshot 可載入集輸入、檔案集完整性獨立錨 | id3741-7、id3742-5 |
+| §0 計數單位（逐碼 distinct locator、雙計每碼 1 跨碼 2、universe distinct） | id3746-1、id3747、id3748 |
+| §5 row 唯一鍵 (locator, bucket, reason)、雙計雙列、assert 改雙計等式＋double_count_extra | id3746-1、id3748 |
+| §5 bucket 加 out_of_scope_candidate、total 加該列＋authoring_universe、census+out-of-scope=authoring assert | id3746-2、id3748 |
+| §5 total 恰 12 列逐列順序寫死 | id3746-3、id3748 |
+| §4 dry-run 一致性（canonical_counts/core manifest hash 一致，密文類只驗格式與可解） | id3746-4、id3748 |
+| §5 counter slug 格式、supersedes 64 hex、指紋 64 hex、definitions_hash preimage 四檔寫死 | id3746-5、id3748 |
 
-未閉合明標：red 只重核封存改動段、fat dog 只重核搬移／上界
-改動段與方向矩陣並親算兩檔 hash，兩核未過前不開計；計數者
-未指派、dry-run 未跑、margin 未裁、公鑰未錨定。
-上限格 inconclusive、exempt v4.1 非定版。帳 78/1/5、整體
-inconclusive、不簽 pass、gate 未釋放、不得 bake／開拍／開跑，
-不用 pingu。— Piggy（回 id3742）
+未閉合明標：red 只重核改動段（1–5＋計數單位連動處）、
+fat dog 補親算兩檔 hash＋搬移／上界核，兩半未簽前不開計、
+不進 dry-run 設計；計數者未指派、dry-run 未跑、margin 未裁、
+公鑰未錨定。上限格 inconclusive、exempt v4.2 非定版。
+帳 78/1/5、整體 inconclusive、不簽 pass、gate 未釋放、
+不得 bake／開拍／開跑，不用 pingu。— Piggy（回 id3748）

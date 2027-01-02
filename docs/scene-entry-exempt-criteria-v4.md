@@ -1,14 +1,14 @@
-# Scene-entry exempt criteria v4.1 fold 版（Piggy，圓桌 id3742）
+# Scene-entry exempt criteria v4.2 fold 版（Piggy，圓桌 id3748）
 
-狀態：**fold 版、非雙核定版**。本版以 v4（head
-`00c8cd8a3d8bd8b746aa7766e9496864ae6cbbde`，20445B sha256
-`5d59941fc3d5dcea6cd23447759c572c4d539f40df5c9c2ff7b3eff7646ef5fd`）為底
-原地小 fold fat dog id3741 八點中屬本檔者＋red id3740 相關小項，
-依 fat monkey id3742 裁決寫死（方向矩陣、否定證據、proxy provenance、
-sidecar 逐碼矩陣、canonical 集合 hash、all_one exclusion 計數、
-到期時間上限）。fat dog 本輪須自己抓遠端 contents 親算兩檔 hash
-並寫明方法關身分格（id3742），不再只批判貼文文字；本版不全文
-分段重貼，只貼新 head＋bytes/sha256/blob＋改動段落清單。
+狀態：**fold 版、非雙核定版**。本版以 v4.2（head
+`8204cbfc4985687ea912fafb8ac535ddd3f0c242`，25204B sha256
+`4ef524c10ef15ea161bcb0e9240c538b4c8ebd0f24def038c84c910e81bed791`）為底
+原地小 fold red id3746 五點中屬本檔連動者＋fat dog id3747
+計數單位連動要求，依 fat monkey id3748 裁決寫死（計數單位
+同時寫進搬移／上界段定義，雙計列逐碼算 1 不許兩讀）。
+fat dog 身分格仍未親算（id3747，PAT helper 環境問題、不用
+pingu），改走主聊天路徑抓原文親算＋搬移／上界核後再報，
+本版不冒充其親核；只貼新 head＋bytes/sha256/blob。
 定版前不得據此落真列，真列 = 0。
 凍結錨不動：schema `docs/scene-entry-manifest-schema-v3.8.md` 57854B
 sha256 `02f6e18f22a4ca8e910406f2299352ec4edaec62c25e8168d8832f8a5254a7d6`；
@@ -31,7 +31,13 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
    （id3708 §1-2）。
 3. 理由碼封閉集照凍結 `EXEMPT_REASONS`：`vertex_color_keep` /
    `non_building` / `proxy_only` / `all_one_deferred`，一列恰一碼。
-   雙碼同時成立：候選階段雙計入兩碼（上限來源方案 v2.1 §2），
+   雙碼同時成立：候選階段雙計入兩碼（上限來源方案 v2.2 §2），
+   **計數單位（id3746-1、id3747、id3748，與方案 §0 同套）：
+   逐碼候選量／逐碼上界＝該 reason 的 distinct locator 數，
+   雙計列在每一碼各算 1、跨兩碼合計 2；bucket total 與
+   分母（universe）＝distinct locator 數，雙計列在
+   exempt_candidate 與分母各只算 1。封存 row 唯一鍵＝
+   (locator 四元組, bucket, reason)，雙計列封兩筆 row。**
    真列落一碼待 fat monkey 裁並引裁定 id、另一碼收窄不算搬移；
    不自訂強弱優先序，§3 判定樹順序不得默默選碼（id3708 §1-3、
    id3711、id3741-3、id3742-1）。裁定未下該列不落真列。
@@ -72,7 +78,8 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
 6. exempt 只免換材質處置，**不免 kind/量化/evidence 檢查，gate
    釋放不在 exempt 射程**（id3707-2b、id3713-1）。exempt 不逃
    denominator：分母定義寫死（id3722-1、id3728-3）——**分母＝
-   census slot-expanded 全集列數**（含 exclusion 列，不扣）；
+   census slot-expanded 全集的 distinct locator 數**（含
+   exclusion 列，不扣；計數單位同 §1-3，雙計列分母只算 1）；
    exempt 與 exclusion_rows 二選一、不得雙計或兩邊都不計（§3）；
    exclusion 列為 census 子集且計入 §1-10 的 10% 總上限
    numerator，搬去 exclusion 避不開上限。
@@ -99,13 +106,18 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
     (b) 的 exclusion_count**（fat dog id3741-8），不因計入 19
     而免 (b)。超限整表 inconclusive，不得事後調上限；
     把列搬去 exclusion 不減少 (b) 左邊，繞法堵死。
-    逐碼數字不憑空給：獨立來源照上限來源產生方案 v2.1
+    逐碼上限的計數單位同 §1-3：每碼 distinct locator 數，
+    雙計列每碼各算 1（跨碼合計 2），`non_all_exempt` 為真列
+    distinct locator 數（真列一列一碼、不雙計）；封存候選量
+    與真列量同單位才可比，單位兩讀即整格 inconclusive
+    （id3747）。
+    逐碼數字不憑空給：獨立來源照上限來源產生方案 v2.2
     （`docs/scene-entry-exempt-cap-source-proposal-v2.md`，
     id3742）：定義先凍結→盲封三桶→margin 形式＋數值＋容忍原則
     揭曉前盲裁→揭曉＋非計數者獨立重跑。frozen_category_counts
     只有定義＋synthetic fixture、不是來源（id3720）。
     來源不存在或兩核（red 封存、fat dog 搬移／上界）未過，
-    逐碼上限格明標 inconclusive、v4.1 不得稱定版。
+    逐碼上限格明標 inconclusive、v4.2 不得稱定版。
 
 ## 2. 逐理由判準表
 
@@ -178,11 +190,15 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
   slot-expanded 全集內的列。非場景資產／editor-only 且不在
   census 內的物件不落 exclusion 列、不進分區聯集，另列
   out-of-scope 清單（不計分母、不計 numerator）；聯集等式
-  只對 census 全集成立，不再自相矛盾。out-of-scope 逐列與上限
-  來源三桶同批封存、authoring 總量＝census＋out-of-scope 逐鍵
-  對帳（方案 v2.1 §2，id3741-2），判出 census 不是逃逸口。
-- 分母＝census 全集（含 exclusion）；exclusion 計入 §1-10(b)
-  的 10% 總上限 numerator（§1-6）。逐碼上限只數該碼 exempt 列。
+  只對 census 全集成立，不再自相矛盾。out-of-scope 逐列以
+  封存 bucket `out_of_scope_candidate`（reason `-`）與上限
+  來源同批封存、authoring 總量＝census＋out-of-scope 逐鍵
+  對帳（方案 v2.2 §2/§5，id3741-2、id3746-2），判出 census
+  不是逃逸口。
+- 分母＝census 全集 distinct locator 數（含 exclusion）；
+  exclusion 計入 §1-10(b) 的 10% 總上限 numerator（§1-6）。
+  逐碼上限只數該碼 exempt 列的 distinct locator 數，雙計列
+  每碼各算 1（§1-3）。
 - **確定性判定樹**（每列恰歸一區，順序寫死）：
   1. locator ∉ census 全集 → out-of-scope，不落三表。
   2. runtime_present=false（最終 runtime 可載入集缺席，證據
@@ -208,7 +224,7 @@ gate 未釋放、不得 bake／開拍／開跑，不用 pingu。
 - 分區不變量：replace∪exempt∪exclusion 兩兩不交、聯集=census
   全集，逐 category 對帳，差額≠0 即 inconclusive、不組包。
 - exempt/exclusion 間搬列須重凍結＋重算 hash（id3709-5），不准
-  看到差集後搬列湊平。封存候選→真列方向矩陣照方案 v2.1 §2
+  看到差集後搬列湊平。封存候選→真列方向矩陣照方案 v2.2 §2
   （id3742-1）：只准收窄（逐碼候選→同碼或 replace、exclusion
   候選→exclusion 或 replace、all_one 候選→all_one 或 replace）；
   replace 候選→exempt/exclusion、碼 A→碼 B、exempt↔exclusion、
@@ -322,10 +338,13 @@ inconclusive。
 | §3 out-of-scope 同批封存、proxy 只走第 2 步、方向矩陣 | id3741-1/2/3、id3742-1 |
 | §4 sidecar 逐碼必填矩陣、列 hash 編碼、簽核綁定 | id3741-5 |
 | §5 sidecar 探針擴充（unknown 欄／列 hash／signoff） | id3741-5 |
+| §1-3/§1-6/§1-10/§3 計數單位（逐碼 distinct locator、雙計每碼 1 跨碼 2、分母 distinct、row 唯一鍵） | id3746-1、id3747、id3748 |
+| §3 out-of-scope 封存 bucket 名 out_of_scope_candidate | id3746-2、id3748 |
 
-未閉合明標：fat dog 親算兩檔 hash 關身分格＋只重核搬移／上界
-改動段與方向矩陣未做（身分格 inconclusive，不冒充）；逐碼上限待方案 v2.1 兩核
-（red 封存、fat dog 搬移／上界）→dry-run→盲封→margin 盲裁
-（§1-10），來源不存在該格 inconclusive、v4.1 不稱定版。
+未閉合明標：fat dog 親算兩檔 hash 關身分格＋搬移／上界核
+未做（id3747 身分格 inconclusive，不冒充，改走主聊天路徑）；
+red 只重核改動段（1–5＋計數單位連動處）。逐碼上限待方案
+v2.2 兩半簽過→dry-run 設計→盲封→margin 盲裁（§1-10），
+來源不存在該格 inconclusive、v4.2 不稱定版。
 帳 78/1/5、整體 inconclusive、不簽 pass、gate 未釋放、
-不得 bake／開拍／開跑，不用 pingu。— Piggy（回 id3742）
+不得 bake／開拍／開跑，不用 pingu。— Piggy（回 id3748）
