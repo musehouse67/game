@@ -1497,6 +1497,24 @@ def selftest():
         ["exempt row carries row0 pair"])
     mut("malformed-package-shape", "inconclusive", "MALFORMED_PACKAGE",
         lambda p: p["manifest"][0].pop("mesh_guid"), ["manifest[0].mesh_guid(missing)"])
+    # --- v3.8.2 discriminating fixtures (fat dog id3586 + red id3588): the
+    # both-sides submesh fixture above cannot discriminate the single-sided
+    # string upgrade; malformed migration rows and empty material_guid had
+    # guards with no fixture touching them. ---
+    mut("submesh-count-string-single-sided", "inconclusive", "SUBMESH_SLOT",
+        lambda p: p["manifest"][0].update(submesh_count="2"),
+        ["manifest[0].submesh_count(str, census int)"])
+    mut("migration-malformed-new-row", "inconclusive", "MIGRATION_KEYSET",
+        lambda p: _mig(p, lambda nc: nc.append({"mesh_path": "b1/malformed"})),
+        ["new_census+malformed-row"], tier="migration")
+    def _mig_malformed_old(p):
+        _mig(p, lambda nc: None)
+        p["migration"]["old_assignment"].append({"mesh_path": "b1/malformed-old"})
+    mut("migration-malformed-old-row", "inconclusive", "MIGRATION_KEYSET",
+        _mig_malformed_old, ["old_assignment+malformed-row"], tier="migration")
+    mut("migration-material-empty-guid", "inconclusive", "MIGRATION_MATERIAL",
+        lambda p: _mig(p, lambda nc: nc[0].update(material_guid="")),
+        ["new_census.material_guid(empty)"], tier="migration")
     _all_touched_pairs, _all_sites = set(), set()
     for name, verdict, code, tier, fn, diff in cases:
         p = copy.deepcopy(base)
