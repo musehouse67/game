@@ -816,6 +816,17 @@ def _validate_impl(pkg):
     synthetic = bool(pkg.get("synthetic") or meta.get("package_kind")=="synthetic")
     if synthetic:
         E.append(("SYNTHETIC","inconclusive","synthetic package: entry_ready forced inconclusive/false"))
+    # v3.8.1 census completeness threshold (fat dog id3619-2, fat monkey
+    # id3620-2): present-only GUID scanning is only for a pre-bake census
+    # that has not claimed completeness. Once the package claims
+    # census_complete or baked, every census row must carry material_guid;
+    # absence is inconclusive (missing evidence), never a silent pass.
+    # Present-but-empty/non-string stays GUID_FORMAT fail in the scan below.
+    if meta.get("census_complete") is True or bake.get("baked") is True:
+        for r in cen:
+            if isinstance(r, dict) and "material_guid" not in r:
+                s("CENSUS_MATERIAL", "inconclusive",
+                  f"census_complete/baked claimed but census material_guid absent at {r.get('mesh_path')}")
     # hard fail: non-canonical GUIDs (mesh/material) never swallowed by identity layer.
     # v3.8 (red id3546-4): scan also covers registry[].guid,
     # snapshot_rows[].mesh_guid/old_material_guid and exclusion_rows[].mesh_guid
@@ -916,7 +927,8 @@ def synthetic_package():
                     mesh_path=f"b1/m{idx}", sibling_index=idx, sibling_chain=[0, idx],
                     geometry_hash=hashlib.sha256(f"geom{idx}".encode()).hexdigest(),
                     renderer_type="MeshRenderer", category="building",
-                    old_material_guid=old, all_one_flag=allone, uv_present=True, uv_channel=0)
+                    old_material_guid=old, material_guid=old,
+                    all_one_flag=allone, uv_present=True, uv_channel=0)
         census.append(dict(base))
         m = dict(base, uv_source="existing", uv_reason="", uv_channel=0,
                  rollback_ref=f"snap1:{locator_hash(base)}",
@@ -1261,7 +1273,9 @@ def selftest():
     assert _mv == "pass" and not _mi, _mi
     _stable_new = [{k: v for k, v in r.items()
                     if k not in ("material_guid", "material_property_hash")} for r in _new_census]
-    assert census_stable_hash(base["census"]) == census_stable_hash(_stable_new)
+    _stable_base = [{k: v for k, v in r.items()
+                     if k not in ("material_guid", "material_property_hash")} for r in base["census"]]
+    assert census_stable_hash(_stable_base) == census_stable_hash(_stable_new)
     assert census_file_hash(json.dumps(base["census"], default=str).encode()) != \
         census_file_hash(json.dumps(_new_census, default=str).encode())
     print("migration positive: old frozen assignment vs new census per-locator pass, "
@@ -1633,6 +1647,11 @@ def selftest():
     mut("guid-format-census-material-nonstring", "fail", "GUID_FORMAT",
         lambda p: p["census"][0].update(material_guid=12345),
         ["census[0].material_guid(int,present)"])
+    # id3620-2: base package claims baked=True, so census material_guid
+    # absence must cap inconclusive, not silently pass present-only scan.
+    mut("census-complete-material-guid-absent", "inconclusive", "CENSUS_MATERIAL",
+        lambda p: p["census"][0].pop("material_guid"),
+        ["census[0].material_guid(absent,bake.baked=True)"])
     _all_touched_pairs, _all_sites = set(), set()
     for name, verdict, code, tier, fn, diff in cases:
         p = copy.deepcopy(base)
@@ -1691,8 +1710,13 @@ def selftest():
         _exact_cofire = {
             # documented cofire exceptions (id3607-2): exact-set, not
             # contains -- a third co-firing code must turn the fixture red
-            # (fat dog id3610-1, fat monkey id3616-2). SYNTHETIC is the
-            # synthetic-package cap, not a co-firing rule code.
+            # (fat dog id3610-1, fat monkey id3616-2). SYNTHETIC (id3619-3/
+            # id3620-3) is exactly the entry-tier cap appended once at the
+            # synthetic check when pkg.synthetic or package_kind=synthetic:
+            # it is not a rule code and cannot mask a rule code because the
+            # exact set is computed over all other codes and SYNTHETIC's own
+            # count is asserted exactly (1 for synthetic fixtures, 0 else),
+            # so it can neither multiply nor substitute for a missing code.
             "rollback-arbitrary-suffix-no-assignment": {"N24", "N40"},
             "assign-swap-nonreplace-row": {"ASSIGN_SWAP", "N5"},
             "material-variant-swap": {"ASSIGN_SWAP", "N45"},
@@ -1700,6 +1724,9 @@ def selftest():
                 "KEYSET_MISMATCH", "N24", "N37", "N40", "N50", "TEXEL"},
         }
         if name in _exact_cofire:
+            _synthetic_count = sum(1 for c, _, _ in issues if c == "SYNTHETIC")
+            assert _synthetic_count == (0 if tier == "entry" else 1), \
+                f"{name}: SYNTHETIC count {_synthetic_count} != expected issues={issues}"
             _codes_exact = {c for c, _, _ in issues if c != "SYNTHETIC"}
             assert _codes_exact == _exact_cofire[name], \
                 f"{name}: exact cofire set {_codes_exact} != {_exact_cofire[name]} issues={issues}"
