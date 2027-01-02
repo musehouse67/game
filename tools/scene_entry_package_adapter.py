@@ -162,6 +162,18 @@ Fat monkey id3693 revisions (v1.6):
 4. Registry stays EMPTY/fail-closed; positive + registry-tamper
    probes are bound to the first registration, not done now.
 
+Fat dog id3965 revision (v1.8): volatile census scalars
+(export_timestamp/file_mtime) excluded from canonical hash only
+(raw binds spelling, package values untouched), matching checker
+stable-hash exclusion; probe canonical-volatile-excluded.
+Fat dog id3946 revision (v1.7): canonical layer only -- negative zero
+is normalized to positive zero (-0.0 -> 0.0, recursively) before
+canonical serialization, so same-value different-spelling inputs
+(-0.0 / 0.0 / -0.00 / -0e0) share one canonical hash. Raw hash still
+binds the exact input spelling, and package values handed to the
+checker are NOT rewritten (sign of zero preserved there). No other
+normalization is added: NFC/NFD remain distinct, adapter not upgraded.
+
 Exit codes mirror the checker: 0 pass, 2 fail, 3 inconclusive/reject.
 """
 import ast
@@ -174,7 +186,7 @@ import struct
 import sys
 from decimal import Decimal
 
-ADAPTER_VERSION = "scene-entry-adapter-v1.6"
+ADAPTER_VERSION = "scene-entry-adapter-v1.8"
 FROZEN_CHECKER_SHA256 = "5bf6eb19ae51c850f5374cb74b98796b795a70fea2d873479791ff51c03f5395"
 FROZEN_CHECKER_BYTES = 121373
 # Per-path leaf diff (id3674-1/id3675): rendered by leaf_diff_text(),
@@ -639,6 +651,49 @@ def verify_quantization_inputs(data):
             "does not prove float32, verdict inconclusive")
     return True
 
+
+def _normalize_neg_zero(obj):
+    """Canonical-layer only (id3946): -0.0 -> 0.0 recursively.
+
+    Exact float type only (bool/int untouched); every other value,
+    including strings (no NFC/NFD merging), passes through unchanged.
+    Returns a normalized copy for dict/list; the caller's package
+    values are never rewritten.
+    """
+    if type(obj) is float:
+        return 0.0 if obj == 0.0 else obj
+    if isinstance(obj, dict):
+        return {k: _normalize_neg_zero(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_normalize_neg_zero(v) for v in obj]
+    return obj
+
+
+_VOLATILE_CENSUS_FIELDS = ("export_timestamp", "file_mtime")
+
+
+def _strip_volatile(data):
+    """Canonical-layer only (id3965): drop volatile census scalars so
+    re-export timestamps do not change semantic hash. Copy, no mutation."""
+    if not isinstance(data, dict) or not isinstance(data.get("census"), list):
+        return data
+    out = dict(data)
+    out["census"] = [
+        {k: v for k, v in row.items() if k not in _VOLATILE_CENSUS_FIELDS}
+        if isinstance(row, dict) else row
+        for row in data["census"]]
+    return out
+
+
+def _canonical_bytes(data):
+    """The one canonical serialization (id3946/id3965): volatile census
+    scalars excluded, neg-zero normalized, sort_keys, compact
+    separators, ensure_ascii=False, allow_nan=False."""
+    return json.dumps(_normalize_neg_zero(_strip_volatile(data)), sort_keys=True,
+                      separators=(",", ":"), ensure_ascii=False,
+                      allow_nan=False).encode("utf-8")
+
+
 def verify_binding(binding, raw, canonical=None):
     """Machine check for raw+canonical pairing (id3666-2, id3674-2):
     BOTH sides are recomputed -- raw hash from the input bytes, and
@@ -670,10 +725,7 @@ def verify_binding(binding, raw, canonical=None):
                           parse_constant=_no_constant,
                           parse_float=_strict_float,
                           parse_int=_strict_int)
-        recomputed = json.dumps(data, sort_keys=True,
-                                separators=(",", ":"),
-                                ensure_ascii=False,
-                                allow_nan=False).encode("utf-8")
+        recomputed = _canonical_bytes(data)
     except (UnicodeDecodeError, ValueError, AdapterReject) as e:
         raise AdapterReject(
             f"BINDING: raw bytes do not strict-parse for canonical "
@@ -1248,9 +1300,7 @@ def parse_package_bytes(raw):
         pkg["texel"] = texel
 
     try:
-        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"),
-                               ensure_ascii=False,
-                               allow_nan=False).encode("utf-8")
+        canonical = _canonical_bytes(data)
     except (ValueError, UnicodeEncodeError) as e:
         raise AdapterReject(f"TYPE_PRECHECK: canonical encoding failed: {e}")
     binding = {
@@ -1475,6 +1525,49 @@ def selftest(checker_path):
         assert b1["input_canonical_sha256"] != b2["input_canonical_sha256"]
         assert b1["input_raw_sha256"] != b2["input_raw_sha256"]
     probe("canonical-nfc-nfd-not-normalized", p_nfc_nfd)
+
+    # id3946: canonical layer normalizes -0.0 -> 0.0; same value,
+    # different spellings (-0.0/0.0/-0.00/-0e0) share canonical hash,
+    # raw hashes still differ, checker-facing value keeps its sign.
+    def p_neg_zero_canonical():
+        import math
+        neg = mutated(lambda d: d["census"][0].update(
+            export_timestamp=-0.0))
+        pos = mutated(lambda d: d["census"][0].update(
+            export_timestamp=0.0))
+        assert b"-0.0" in neg and b"-0.0" not in pos
+        raws = [neg, pos, neg.replace(b"-0.0", b"-0.00", 1),
+                neg.replace(b"-0.0", b"-0e0", 1)]
+        bindings = []
+        for raw in raws:
+            pkg, b = parse_package_bytes(raw)
+            bindings.append(b)
+            assert verify_binding(b, raw) is True
+        canon = {b["input_canonical_sha256"] for b in bindings}
+        assert len(canon) == 1, canon
+        assert len({b["input_canonical_bytes"] for b in bindings}) == 1
+        assert len({b["input_raw_sha256"] for b in bindings}) == 4
+        pkg_neg, _ = parse_package_bytes(neg)
+        v = pkg_neg["census"][0]["export_timestamp"]
+        assert v == 0.0 and math.copysign(1.0, v) == -1.0
+        assert _canonical_bytes({"a": [-0.0, {"b": -0.0}], "c": -1.5}) == \
+            _canonical_bytes({"a": [0.0, {"b": 0.0}], "c": -1.5})
+        assert b"-0.0" not in _canonical_bytes({"a": -0.0})
+    probe("canonical-neg-zero-normalized", p_neg_zero_canonical)
+
+    # id3965: volatile census scalars excluded from canonical hash.
+    def p_volatile_canonical():
+        a = mutated(lambda d: d["census"][0].update(
+            export_timestamp=111, file_mtime=222))
+        b = mutated(lambda d: d["census"][0].update(
+            export_timestamp=999, file_mtime=888))
+        _, ba = parse_package_bytes(a); _, bb = parse_package_bytes(b)
+        assert ba["input_canonical_sha256"] == bb["input_canonical_sha256"]
+        assert ba["input_raw_sha256"] != bb["input_raw_sha256"]
+        assert verify_binding(ba, a) is True and verify_binding(bb, b) is True
+        pkg, _ = parse_package_bytes(a)
+        assert pkg["census"][0]["export_timestamp"] == 111
+    probe("canonical-volatile-excluded", p_volatile_canonical)
 
     # id3666-1a bool/int exact types (bool is an int subclass).
     probe("type-seed-bool-precheck-reject", lambda: expect_reject(mutated(
