@@ -442,3 +442,11 @@ branch feat/piggy-scene-entry-v35 供 red/fat dog 以 commit 核原文；
 78/1/5、整體 inconclusive、不簽 pass、gate 未釋放、不得開拍／
 開跑。量化 1e-4 為暫定（13.6），真 census 最近鄰距、真場景
 slot/submesh 維度、bake 母體≠runtime 母體等 entry 上限不變。
+
+### 13.12 已知洞（Piggy 自挑）
+mesh GUID 是資產 GUID、真場景多 instance 共用同一 mesh 時 GUID 段不
+唯一，MIGRATION_PATH 的「同 GUID＋slot 找 path 變更」在共用 mesh 下
+可能誤配到別的 instance（synthetic 每列 GUID 唯一、測不到）；且
+geometry_samples 是未綁 census 列的旁路輸入，匯出器漏報邊界/NaN 值
+checker 無從得知。兩者真包欄位格式定案前維持 declared/inconclusive
+上限，不得宣稱已封。
