@@ -61,19 +61,67 @@ is machine-verifiable via verify_binding() (missing/mismatched raw hash
 diffs allowlisted leaves against the type table: every leaf is typed
 or listed in _PASSTHROUGH with a reason.
 
-Fat-dog id3674 closure (v1.3, fat monkey id3675): (a) leaf diff source
-is no longer the adapter allowlist alone -- schema_leaf_diff()
-enumerates leaves independently from the FROZEN checker (synthetic
-package structure walk + AST scan of .get()/[] field names in the
-frozen checker source, identity-gated by sha256) and diffs them
-against the type table; checker-only names must each be classified
-(result keys / texel encoding / internal kw), synthetic leaves must
-all be typed or passthrough-with-reason, and the full per-path diff
-is published as docs/scene-entry-leaf-diff-v1.md (counts alone are
-not a diff). (b) verify_binding() recomputes BOTH sides: raw hash
-from the input bytes AND canonical hash by strict-reparsing the raw
-bytes and re-serializing canonical JSON; a swapped canonical hash in
-the binding, or swapped canonical bytes passed in, rejects.
+Fat-dog id3674 / fat monkey id3675 revisions (v1.3):
+(a) Leaf-diff source cycle broken: schema_leaf_diff() enumerates
+leaves independently from the FROZEN checker (identity-gated by
+sha256), never from the adapter allowlist/type table (those are the
+things being checked). Two sources, tagged separately in the diff so
+they cannot flood each other: (1) synthetic_package() runtime
+structure walk = dict-key leaf paths actually present in the frozen
+synthetic package; (2) AST scan of the frozen checker source for
+string constants in field-access positions only -- .get("x") /
+.pop("x") first argument, ["x"] subscript slice, and "x" in / not in
+left operand. Mechanical false-positive rule: a candidate must also
+be identifier-shaped (^[A-Za-z_][A-Za-z0-9_]*$); every other string
+constant in the checker (messages, codes in prose, substrings like
+":" or "--selftest") is excluded by construction, and identifier-
+shaped non-fields that still slip through (cap/issue/verdict strings
+in `in` checks) must each be classified in _CHECKER_ONLY_CLASSIFIED
+or the diff reports them unclassified. Synthetic leaves must all be
+typed or passthrough-with-reason (else listed uncovered, never
+hidden); the reverse direction (type-table/allowlist entries the
+enumeration does not see) is listed too. The full per-path diff is
+scene-entry-leaf-diff-v1.txt (one path per line, source-tagged),
+rendered deterministically by leaf_diff_text(); the selftest probe
+leaf-diff-txt-reconcile recomputes it, locks uncovered=[] and
+unclassified=[], and requires the shipped .txt beside this file to
+match LEAF_DIFF_SHA256 byte for byte. Known limits: synthetic walk
+sees only paths present in the synthetic example (absent optional
+fields surface only via AST names / reverse list), AST names are
+bare names not paths, and dynamic access (variable keys, .items()
+loops) is not enumerated -- see the diff header.
+(b) verify_binding() recomputes BOTH sides: raw hash from the input
+bytes AND canonical hash by strict-reparsing the raw bytes and
+re-serializing canonical JSON (supplied canonical bytes, when given,
+must also equal the recomputation). Tampered canonical content with
+an untouched binding rejects, a tampered canonical hash in the
+binding rejects, and only both-sides-agree passes; dedicated probes
+lock each case. Signature verify_binding(binding, raw,
+canonical=None) is unchanged (backward compatible).
+
+Fat monkey id3681 revisions (v1.4):
+(a) AST form census covers .get/[]/.pop/.items/setdefault plus
+getattr/dict-unpack/call-unpack (census 0 each in frozen checker,
+excluded by construction); every .items/setdefault site and every
+dynamic-key .get/.pop site is listed in the leaf diff with a
+classification (internal dict / locator-keyed / field-name tuple loop
+/ whole-row hash / package-map keys). Package-map-key sites
+(frozen_hashes keys -> meta.get(k)) and adapter-only typed leaves
+without an independent source stay inconclusive: type-table closure
+is NOT signed. Optional top-level branches are listed against
+synthetic presence; absent optional branches are not enumerated by
+the synthetic walk.
+(b) Combined tamper probe: canonical bytes tampered AND binding
+canonical hash replaced with the tampered hash (raw untouched) must
+reject because canonical is recomputed from raw. Strict reparse
+rejects duplicate keys (same _no_dup_object as input parse).
+(c) g17_float32_roundtrip(): G17 string -> float64 -> float32 ->
+widened float64 -> G17 must equal the original string byte for byte
+(anchors 0.1f / 1/3f, id3677). Complementary machine check only; it
+does not replace the exporter float32 provenance guarantee (spec S1).
+(d) Quantization spec S3 normative path: exporter reads Unity
+loaded hierarchy only; hand-written YAML reconstruction is forbidden
+as evidence; insertIndex is a non-normative appendix note.
 
 Exit codes mirror the checker: 0 pass, 2 fail, 3 inconclusive/reject.
 """
@@ -81,12 +129,19 @@ import ast
 import hashlib
 import importlib.util
 import json
+import os
+import re
+import struct
 import sys
 from decimal import Decimal
 
-ADAPTER_VERSION = "scene-entry-adapter-v1.3"
+ADAPTER_VERSION = "scene-entry-adapter-v1.4"
 FROZEN_CHECKER_SHA256 = "5bf6eb19ae51c850f5374cb74b98796b795a70fea2d873479791ff51c03f5395"
 FROZEN_CHECKER_BYTES = 121373
+# Per-path leaf diff (id3674-1/id3675): rendered by leaf_diff_text(),
+# shipped beside this file; probe locks its sha256 (see header).
+LEAF_DIFF_FILENAME = "../docs/scene-entry-leaf-diff-v1.md"
+LEAF_DIFF_SHA256 = "f0b23abb7122107545c5550d02616789eb1f766cdefff6c6d11ec282f198ec4e"
 
 REQUIRED_KEYS = {"meta", "manifest", "census", "registry", "assignment",
                  "exempt_list", "snapshot_rows", "frozen_hashes"}
@@ -432,6 +487,21 @@ def leaf_coverage():
     return sorted(typed), sorted(passthrough), sorted(uncovered)
 
 
+def g17_float32_roundtrip(text):
+    """id3681-4 machine check: True iff `text` is exactly the G17
+    spelling of a float32 value widened to float64. Complementary to
+    (never a substitute for) exporter provenance: an exporter that
+    rounded float64->float32 first also passes this check."""
+    if type(text) is not str:
+        return False
+    try:
+        v = float(text)
+        w = struct.unpack("f", struct.pack("f", v))[0]
+    except (ValueError, OverflowError, struct.error):
+        return False
+    return format(w, ".17g") == text
+
+
 def verify_binding(binding, raw, canonical=None):
     """Machine check for raw+canonical pairing (id3666-2, id3674-2):
     BOTH sides are recomputed -- raw hash from the input bytes, and
@@ -467,7 +537,7 @@ def verify_binding(binding, raw, canonical=None):
                                 separators=(",", ":"),
                                 ensure_ascii=False,
                                 allow_nan=False).encode("utf-8")
-    except (UnicodeDecodeError, ValueError) as e:
+    except (UnicodeDecodeError, ValueError, AdapterReject) as e:
         raise AdapterReject(
             f"BINDING: raw bytes do not strict-parse for canonical "
             f"recomputation: {e}; verdict inconclusive")
@@ -505,6 +575,12 @@ _CHECKER_ONLY_CLASSIFIED = {
     "overall_verdict": "checker result key, not an input leaf",
     "schema_consistent": "checker result key, not an input leaf",
     "schema_issues": "checker result key, not an input leaf",
+    "GEOM_SAMPLES_DECLARED": "ast-in only: declared-cap code string, "
+                             "not an input leaf",
+    "MALFORMED_PACKAGE": "ast-in only: issue-code string searched in "
+                         "checker source text, not an input leaf",
+    "inconclusive": "ast-in only: verdict string searched in checker "
+                    "source text, not an input leaf",
     "texel": "checker-internal dict; adapter encoding is texel_rows",
     "verts": "checker-internal geometry_preimage kw, not a package leaf",
 }
@@ -579,17 +655,30 @@ def schema_leaf_diff(checker, checker_path):
         elif p.endswith(".*") and p[:-2] in typed_set:
             covered.add(p)
     tree = ast.parse(blob.decode("utf-8"))
-    names = set()
+    # Field-access positions only + identifier shape (header (a)):
+    # this is the mechanical false-positive exclusion rule.
+    ident = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+    sources = {}
+
+    def note(name, src):
+        if ident.match(name):
+            sources.setdefault(name, set()).add(src)
+
     for n in ast.walk(tree):
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
-                and n.func.attr == "get" and n.args \
+                and n.func.attr in ("get", "pop") and n.args \
                 and isinstance(n.args[0], ast.Constant) \
                 and isinstance(n.args[0].value, str):
-            names.add(n.args[0].value)
+            note(n.args[0].value, "ast-" + n.func.attr)
         if isinstance(n, ast.Subscript) \
                 and isinstance(n.slice, ast.Constant) \
                 and isinstance(n.slice.value, str):
-            names.add(n.slice.value)
+            note(n.slice.value, "ast-subscript")
+        if isinstance(n, ast.Compare) and isinstance(n.left, ast.Constant) \
+                and isinstance(n.left.value, str) and any(
+                    isinstance(op, (ast.In, ast.NotIn)) for op in n.ops):
+            note(n.left.value, "ast-in")
+    names = set(sources)
     allow_names = set()
     for d in list(ROW_FIELDS.values()) + list(OBJECT_FIELDS.values()):
         allow_names |= d
@@ -597,6 +686,82 @@ def schema_leaf_diff(checker, checker_path):
     allow_names |= {"baseline_hash", "material_property_hash",
                     "frozen_by", "frozen_at_roundtable_id"}
     checker_only = names - allow_names
+    # id3681-2 AST form census + dynamic/helper audit. Every
+    # .items/setdefault site and dynamic-key .get/.pop site is listed
+    # with a mechanical classification; unclassified must be empty.
+    census = {"get": 0, "pop": 0, "items": 0, "setdefault": 0,
+              "subscript_str": 0, "in_str": 0, "getattr": 0,
+              "dict_unpack": 0, "call_unpack": 0}
+    audit = []
+    _INTERNAL = {"asg_by", "cen_by", "reg_by", "exl_by", "new_by_key",
+                 "snap", "expected_pairs", "recomputed", "_sites",
+                 "_codes", "_vec", "_box", "texel"}
+    def _classify(recv, arg_src):
+        base = recv.split("[")[0].split(".")[0].strip()
+        if base in _INTERNAL:
+            return "internal-dict (checker-built, not a package leaf)"
+        if recv in ('pkg["frozen_hashes"]', "fh"):
+            return ("package-map-keys: frozen_hashes keys drive "
+                    "meta.get(k); key set is package data, cell "
+                    "inconclusive for type-table closure")
+        if base in ("r", "c", "v", "row"):
+            return ("whole-row hash/canon: unknown row fields are "
+                    "adapter-allowlist rejected")
+        if recv.startswith("{"):
+            return "literal dict lookup by allowlisted field value"
+        if base in ("p", "nc"):
+            return ("selftest fixture list pop (checker test code, "
+                    "not package field access)")
+        if base in ("meta", "pkg", "ev", "anchors", "_gv"):
+            return ("field-name loop/dynamic key over package object; "
+                    "names are tuple constants in checker source or "
+                    "allowlisted object fields")
+        return "UNCLASSIFIED"
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Dict) and any(k is None for k in n.keys):
+            census["dict_unpack"] += 1
+        if isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant) \
+                and isinstance(n.slice.value, str):
+            census["subscript_str"] += 1
+        if isinstance(n, ast.Compare) and isinstance(n.left, ast.Constant) \
+                and isinstance(n.left.value, str) and any(
+                    isinstance(op, (ast.In, ast.NotIn)) for op in n.ops):
+            census["in_str"] += 1
+        if isinstance(n, ast.Call):
+            if isinstance(n.func, ast.Name) and n.func.id == "getattr":
+                census["getattr"] += 1
+            if any(k.arg is None for k in n.keywords):
+                census["call_unpack"] += 1
+            if isinstance(n.func, ast.Attribute) and \
+                    n.func.attr in census:
+                census[n.func.attr] += 1
+                recv = ast.get_source_segment(blob.decode("utf-8"),
+                                              n.func.value) or "?"
+                recv = " ".join(recv.split())
+                dynamic = not (n.args and isinstance(n.args[0], ast.Constant)
+                               and isinstance(n.args[0].value, str))
+                if n.func.attr in ("items", "setdefault") or dynamic:
+                    arg = ast.get_source_segment(blob.decode("utf-8"),
+                                                 n.args[0]) if n.args else ""
+                    audit.append((n.lineno, n.func.attr, recv,
+                                  " ".join((arg or "").split())[:80],
+                                  _classify(recv, arg)))
+    audit.sort()
+    # adapter-only typed: independent source or inconclusive (id3681-2)
+    adapter_only_sources = {}
+    for pth in sorted(typed_set - synthetic):
+        leaf = pth.rstrip("[]").split(".")[-1]
+        if leaf in names:
+            adapter_only_sources[pth] = "checker-ast-name (independent)"
+        elif leaf in allow_names:
+            adapter_only_sources[pth] = ("allowlist-only: no independent "
+                                         "source, inconclusive")
+        else:
+            adapter_only_sources[pth] = ("adapter-only: no independent "
+                                         "source, inconclusive")
+    synthetic_top = {p.split(".")[0].rstrip("[]") for p in synthetic}
+    optional_branches = {k: (k in synthetic_top)
+                         for k in sorted(OPTIONAL_KEYS)}
     return {
         "synthetic_leaves": sorted(synthetic),
         "synthetic_covered": sorted(covered),
@@ -610,7 +775,123 @@ def schema_leaf_diff(checker, checker_path):
         "checker_only_unclassified": sorted(
             checker_only - set(_CHECKER_ONLY_CLASSIFIED)),
         "allowlist_only_names": sorted(allow_names - names),
+        "checker_field_sources": {
+            k: sorted(sources[k]) for k in sorted(sources)},
+        "allowlisted_field_names": sorted(names & allow_names),
+        "ast_form_census": census,
+        "dynamic_audit": audit,
+        "dynamic_unclassified": [a for a in audit
+                                 if a[4] == "UNCLASSIFIED"],
+        "adapter_only_sources": adapter_only_sources,
+        "optional_branches": optional_branches,
     }
+
+
+def leaf_diff_text(checker, checker_path):
+    """Render schema_leaf_diff() as the shipped per-path diff
+    (id3674-1): one path/name per line, source-tagged, deterministic
+    (sorted, no timestamps, no self-hash). The synthetic-path section
+    and the AST-name section are kept apart: a synthetic path is a
+    leaf location, an AST name is only a bare field name the checker
+    touches somewhere -- conflating them would manufacture coverage.
+    Reverse sections list what the type table/allowlist has that the
+    independent enumeration does not see."""
+    d = schema_leaf_diff(checker, checker_path)
+    typed, passthrough, _ = leaf_coverage()
+    typed_set, pass_set = set(typed), set(passthrough)
+    lines = [
+        "# scene-entry leaf diff v1 (id3674-1 / id3675, mechanical)",
+        "# enumeration source: FROZEN checker only, never the adapter",
+        "#   allowlist/type table (those are the checked side).",
+        f"# checker: {FROZEN_CHECKER_BYTES}B sha256 "
+        f"{FROZEN_CHECKER_SHA256}",
+        "# sources: synthetic_package = runtime dict-key leaf paths in",
+        "#   the frozen synthetic package; ast-get/ast-pop/ast-subscript/",
+        "#   ast-in = string constants in field-access positions in the",
+        "#   frozen checker source (AST). False-positive rule: candidate",
+        "#   must be identifier-shaped ^[A-Za-z_][A-Za-z0-9_]*$; all",
+        "#   other string constants are excluded by construction, and",
+        "#   identifier-shaped non-fields must be classified per-name",
+        "#   below or they count as unclassified.",
+        "# limits: synthetic walk sees only paths present in the",
+        "#   synthetic example; AST names are bare names, not paths;",
+        "#   dynamic access (variable keys, .items() loops) and the",
+        "#   schema prose are not enumerated. Absence here is not proof",
+        "#   a field is unconsumed; presence is not proof it is judged.",
+        f"# counts: synthetic={len(d['synthetic_leaves'])} "
+        f"covered={len(d['synthetic_covered'])} "
+        f"uncovered={len(d['uncovered'])} "
+        f"ast_names={len(d['checker_field_names'])} "
+        f"checker_only_classified={len(d['checker_only_classified'])} "
+        f"checker_only_unclassified="
+        f"{len(d['checker_only_unclassified'])} "
+        f"adapter_only_typed={len(d['adapter_only_typed'])} "
+        f"passthrough={len(d['passthrough'])} "
+        f"allowlist_only_names={len(d['allowlist_only_names'])}",
+        "## synthetic leaves: path <TAB> disposition <TAB> source",
+    ]
+    for pth in d["synthetic_leaves"]:
+        if pth in pass_set:
+            disp = "passthrough: " + _PASSTHROUGH[pth]
+        elif pth in typed_set or (pth.endswith(".*")
+                                  and pth[:-2] in typed_set):
+            disp = "typed"
+        else:
+            disp = "UNCOVERED"
+        lines.append(f"{pth}\t{disp}\tsynthetic_package")
+    lines.append("## checker AST field names: name <TAB> disposition "
+                 "<TAB> sources")
+    for name in d["checker_field_names"]:
+        src = ",".join(d["checker_field_sources"][name])
+        if name in d["checker_only_classified"]:
+            disp = "classified: " + d["checker_only_classified"][name]
+        elif name in d["allowlisted_field_names"]:
+            disp = "allowlisted"
+        else:
+            disp = "UNCLASSIFIED"
+        lines.append(f"{name}\t{disp}\t{src}")
+    lines.append("## reverse: type-table typed, not in synthetic "
+                 "enumeration")
+    for pth in d["adapter_only_typed"]:
+        lines.append(f"{pth}\ttyped\ttype-table-only")
+    lines.append("## reverse: passthrough leaves (reason; subfields "
+                 "typed/checked)")
+    for pth in d["passthrough"]:
+        lines.append(f"{pth}\tpassthrough: {_PASSTHROUGH[pth]}"
+                     "\ttype-table-only-or-synthetic")
+    lines.append("## reverse: allowlist names checker AST never "
+                 "touches by name")
+    for name in d["allowlist_only_names"]:
+        lines.append(f"{name}\tallowlisted\tallowlist-only")
+    lines.append("## AST form census (id3681-2 completeness rule)")
+    for k in sorted(d["ast_form_census"]):
+        lines.append(f"{k}\t{d['ast_form_census'][k]}\tast-census")
+    lines.append("# getattr/dict_unpack/call_unpack census 0 = excluded "
+                 "by construction in frozen checker")
+    lines.append("## dynamic/helper audit: line form receiver arg "
+                 "classification")
+    for ln, form, recv, arg, cls in d["dynamic_audit"]:
+        lines.append(f"L{ln}\t{form}\t{recv}\t{arg}\t{cls}")
+    lines.append("## optional top-level branches vs synthetic presence")
+    for k, present in d["optional_branches"].items():
+        lines.append(f"{k}\t{'in-synthetic' if present else 'ABSENT-from-synthetic: optional branch not enumerated by walk'}\toptional-branch")
+    lines.append("## adapter-only typed: independent source or inconclusive")
+    for pth, src in d["adapter_only_sources"].items():
+        lines.append(f"{pth}\t{src}\tadapter-only-source")
+    lines.append("## uncovered synthetic leaves")
+    if d["uncovered"]:
+        for pth in d["uncovered"]:
+            lines.append(f"{pth}\tUNCOVERED\tsynthetic_package")
+    else:
+        lines.append("(none)\t-\t-")
+    lines.append("## unclassified checker-only AST names")
+    if d["checker_only_unclassified"]:
+        for name in d["checker_only_unclassified"]:
+            src = ",".join(d["checker_field_sources"][name])
+            lines.append(f"{name}\tUNCLASSIFIED\t{src}")
+    else:
+        lines.append("(none)\t-\t-")
+    return "\n".join(lines) + "\n"
 
 
 def _no_dup_object(pairs):
@@ -1129,6 +1410,112 @@ def selftest(checker_path):
         assert set(diff["checker_only_classified"]) == \
             set(_CHECKER_ONLY_CLASSIFIED), diff["checker_only_classified"]
     probe("schema-leaf-diff-independent", p_schema_leaf_diff)
+    # id3674-1: shipped .txt reconciles with recomputation; hash and
+    # uncovered/unclassified are locked, not just counted.
+    def p_leaf_diff_txt():
+        text = leaf_diff_text(checker, checker_path)
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        assert digest == LEAF_DIFF_SHA256, digest
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            LEAF_DIFF_FILENAME)
+        with open(path, "rb") as f:
+            shipped = f.read()
+        assert shipped == text.encode("utf-8"), \
+            "shipped leaf diff != recomputed leaf diff"
+        assert "\tUNCOVERED\t" not in text
+        assert "\tUNCLASSIFIED\t" not in text
+        diff = schema_leaf_diff(checker, checker_path)
+        assert diff["uncovered"] == [] and \
+            diff["checker_only_unclassified"] == []
+        # ast-in source really enumerated (not silently dropped):
+        assert "ast-in" in diff["checker_field_sources"]["material_guid"]
+        assert "ast-in" in \
+            diff["checker_field_sources"]["assignment_sha256"]
+    probe("leaf-diff-txt-reconcile", p_leaf_diff_txt)
+    # id3674-2 dedicated binding probes: each tamper side separately.
+    def p_binding_both_agree():
+        _, binding = parse_package_bytes(good_bytes)
+        canonical = json.dumps(good, sort_keys=True,
+                               separators=(",", ":"),
+                               ensure_ascii=False).encode("utf-8")
+        assert verify_binding(binding, good_bytes) is True
+        assert verify_binding(binding, good_bytes, canonical) is True
+    probe("binding-both-sides-agree-pass", p_binding_both_agree)
+    def p_binding_tampered_canonical_bytes():
+        _, binding = parse_package_bytes(good_bytes)
+        canonical = json.dumps(good, sort_keys=True,
+                               separators=(",", ":"),
+                               ensure_ascii=False).encode("utf-8")
+        tampered = canonical.replace(b'"run1"', b'"run2"', 1)
+        assert tampered != canonical
+        try:
+            verify_binding(binding, good_bytes, tampered)
+        except AdapterReject as e:
+            assert "BINDING" in str(e)
+        else:
+            raise AssertionError("tampered canonical bytes accepted")
+    probe("binding-tampered-canonical-bytes-reject",
+          p_binding_tampered_canonical_bytes)
+    def p_binding_tampered_canonical_hash():
+        _, binding = parse_package_bytes(good_bytes)
+        bad = dict(binding, input_canonical_sha256="0" * 64)
+        try:
+            verify_binding(bad, good_bytes)
+        except AdapterReject as e:
+            assert "BINDING" in str(e)
+        else:
+            raise AssertionError("tampered canonical hash accepted")
+    probe("binding-tampered-canonical-hash-reject",
+          p_binding_tampered_canonical_hash)
+
+    # id3681-3 combined tamper: canonical tampered AND binding hash
+    # replaced with tampered hash, raw untouched -> must reject.
+    def p_binding_combined_tamper():
+        _, binding = parse_package_bytes(good_bytes)
+        canonical = json.dumps(good, sort_keys=True,
+                               separators=(",", ":"),
+                               ensure_ascii=False).encode("utf-8")
+        tampered = canonical.replace(b'"run1"', b'"run2"', 1)
+        bad = dict(binding,
+                   input_canonical_sha256=hashlib.sha256(tampered).hexdigest(),
+                   input_canonical_bytes=len(tampered))
+        for args in ((bad, good_bytes), (bad, good_bytes, tampered)):
+            try:
+                verify_binding(*args)
+            except AdapterReject as e:
+                assert "BINDING" in str(e)
+            else:
+                raise AssertionError("combined tamper accepted")
+        # strict reparse rejects duplicate keys in raw
+        dup = b'{"a":1,"a":2}'
+        bad2 = {"input_raw_sha256": hashlib.sha256(dup).hexdigest(),
+                "input_canonical_sha256": "0" * 64}
+        try:
+            verify_binding(bad2, dup)
+        except AdapterReject as e:
+            assert "BINDING" in str(e)
+        else:
+            raise AssertionError("duplicate-key raw accepted")
+    probe("binding-combined-tamper-reject", p_binding_combined_tamper)
+    # id3681-4 G17 roundtrip anchors (red id3677) + forged value.
+    def p_g17():
+        assert g17_float32_roundtrip("0.10000000149011612")
+        assert g17_float32_roundtrip("0.3333333432674408")
+        assert not g17_float32_roundtrip("0.10000000000000001")
+        assert not g17_float32_roundtrip("0.1")
+        assert not g17_float32_roundtrip(0.1)
+    probe("g17-float32-roundtrip", p_g17)
+    # id3681-2 AST census completeness.
+    def p_ast_census():
+        diff = schema_leaf_diff(checker, checker_path)
+        c = diff["ast_form_census"]
+        assert c["getattr"] == 0 and c["dict_unpack"] == 0 \
+            and c["call_unpack"] == 0, c
+        assert c["items"] == 13 and c["setdefault"] == 6, c
+        assert diff["dynamic_unclassified"] == [], \
+            diff["dynamic_unclassified"]
+        assert len(diff["dynamic_audit"]) >= 19
+    probe("ast-form-census-complete", p_ast_census)
 
     # canonical hash: key order permutation -> same canonical, different raw.
     def p_canonical():

@@ -1,6 +1,9 @@
-# Scene-entry census 量化定版規格 v1（id3662 定版數字＋id3666-3 三處＋id3668-3）
+# Scene-entry census 量化規格 v1.2（id3662 數字＋id3666-3 三處＋id3668-3；
+v1.1 修訂來源：fat dog id3674-3/4、fat monkey id3675；v1.2 修訂來源：
+fat monkey id3681 —— 出處保證＋G17 往返雙必須、§3 normative 路徑選定）
 
-狀態：Piggy 明文定版稿，待 fat dog 逐項確認；確認前不 bake。
+狀態：Piggy 明文稿，待 fat dog 逐項確認；確認前不 bake。§3 normative
+路徑已選定（id3681-5：只讀 Unity 載入後階層）；量化定版仍待雙核。
 QUANT_NN（真 census 最近鄰距）未驗前量化格 inconclusive，不解除。
 凍結 schema/checker（head d3fd4e08）不因本文件修改；本文件只定版
 bake/export 端如何產出 census/geometry 值。與凍結 checker 參考實作
@@ -30,21 +33,22 @@ geometry_preimage）不一致的產出＝inconclusive，不得宣稱等價。
     5e-7（無因次），分量距該邊界 ≤1e-9（無因次）→
     GEOM_BOUNDARY inconclusive（見 §2-5）。此 1e-9 不是公尺，
     與位置錨點無換算關係。
-- 輸入型別出處條款（id3674-3）：G17 只在輸入真是 float32 精確
-  加寬時成立；exporter 若吐 float64 JSON number，精度已在寫出
-  時丟失，規格寫死 G17 也救不回。故每份 census/geometry 匯出
-  必須帶型別出處，二選一、缺一即整格 inconclusive：
-  (a) 欄位標記：匯出檔 meta 明文宣告數值來源型別與序列化
-  （如 `numeric_provenance: "float32-widened-float64/G17-invariant"`，
-  逐欄位類別：local vertices、local TRS、world 合成值分別標），
-  且標記值在封閉枚舉內、與 exporter_version 綁定；或
-  (b) exporter 保證＋探針：exporter 文件保證上述型別/序列化，
-  並附可重跑探針（已知 float32 值經 exporter 往返後字串與
-  G17 加寬逐字相等，至少含一個 G9≠G17 的值證明未用短字串）。
-  無出處、標記與實際字串形態不符（出現 JSON number、G9 短
-  字串、locale 小數點）＝ inconclusive，不假設、不事後補標。
-  red exporter 實證（id3675-2d）回來前，出處欄位名與枚舉值
-  為暫定，實證後定版；在此之前量化格維持 inconclusive。
+- 輸入型別出處條款（id3674-3＋id3681-4，v1.2 明文）：標記≠證明。
+  兩者皆必須、缺一整格 inconclusive：
+  (a) 出處保證：exporter 在 Unity 內直接讀 float32 欄位、精確
+  加寬 float64 後以 invariant G17 字串輸出（red id3677 實證：
+  0.1f 加寬 G17=0.10000000149011612、1/3f=0.3333333432674408）。
+  欄位標記（封閉枚舉＋exporter_version 綁定）只是宣稱，須綁到
+  該版本行為探針；版本字串本身不證明 float32。exporter 若吐
+  float64 JSON number 或先把 float64 捨入 float32 再輸出，該格
+  inconclusive，精度已丟、不得事後補標。
+  (b) G17 往返機器檢查（互補、非替代）：每個 G17 字串 parse
+  float64→cast float32→加寬 float64→重產 G17，須與原字串逐字
+  相等（adapter `g17_float32_roundtrip()`，錨點如上；偽造
+  0.10000000000000001 往返不相等、可擋）。此檢查擋不住 (a) 的
+  先捨入，故不替代出處保證。
+  無出處保證、往返不相等、標記與字串形態不符（JSON number、
+  G9 短字串、locale 小數點）＝ inconclusive，不假設。
 - 來源精度/序列化格式寫死，同一頂點只有一種字串：
   - local vertices 與 local TRS 來源是 Unity float32。匯出端先把
     float32 精確加寬為 float64（加寬無損），再以 invariant culture
@@ -77,13 +81,20 @@ geometry_preimage）不一致的產出＝inconclusive，不得宣稱等價。
    單位分寫）→ GEOM_BOUNDARY inconclusive（同凍結
    near_round_boundary）。
 
-## 3. Transform 合成與 prefab 套用順序（id3666-3iii；prefab 序未定版）
+## 3. Transform 合成與 prefab 套用順序（id3666-3iii；id3681-5 normative 路徑）
 
-狀態（id3674-4／id3675-2d）：4x4 連乘與乘序為定版寫法；prefab
-套用順序與 sibling_chain 取法仍是斷言、未附 exporter 實證，
-red 實證回來前本節 prefab 段維持**未定版**，不得引為定版，
-bake 不得依此產出。
-
+狀態（id3681-5 裁決）：normative 路徑選定——exporter **只讀 Unity
+載入後階層**（存檔重載後的最終階層），sibling_chain 取最終
+m_Children 順序、mesh_path 取最終階層名稱路徑。**手寫 YAML 重建
+禁止作為證據來源**（m_Modifications/m_RemovedComponents/
+m_RemovedGameObjects/m_AddedGameObjects/m_AddedComponents 五清單
+的 YAML 欄位序不證明套用序）。insertIndex（red id3677 實證：
+added GO D insertIndex=0 排第一、C=-1 append 排最後）只保留為
+YAML 路徑未定版附註、不進定版路徑；其邊界（計數基準、tie、
+越界、added 巢狀、component 順序身分）因 normative 路徑繞開，
+不逐項定義。red 實證方向（外層覆寫贏內層、removed 後 added
+同型別為新 component）與載入後階層取法一致；Probe 證據完整
+hash 見圓桌 id3682，獨立重跑待 red 推 branch。
 - 明文 4x4 矩陣連乘，不做 TRS 分解。欄向量慣例：
   world_matrix = M_root × M_… × M_parent × M_local，
   world_vertex = world_matrix × local_vertex（齊次座標）。
@@ -94,24 +105,22 @@ bake 不得依此產出。
   shear 由世界頂點/world_pos 承載。
 - 合成精度：local TRS float32 精確加寬 float64 後全程 float64
   連乘，禁止逐層 round、禁止 float32 中間矩陣。
-- Prefab modification 套用順序（決定性，寫死）：
-  1. 實例化最內層 prefab 資產的序列化階層為基底。
-  2. 由內而外逐層套用巢狀 prefab instance 的 modifications；
-     同一 instance 內依序：(a) property modifications 照序列化
-     順序（同 property 重複出現以最後一筆為準，且匯出證據須
-     列出被覆寫筆數），(b) removed components，(c) added
-     GameObjects（依序列化順序插入 m_Children），(d) added
-     components。
-  3. 最外層場景 instance 的 modifications 最後套用，子順序同 2。
-  4. removed 後又 added 同型別 component＝新 component，
-     不繼承被移除者的序列化值。
-  5. sibling_chain 取全部套用完成後的最終 m_Children 順序；
-     mesh_path 取最終階層名稱路徑。
-  套用過程任一 modification 目標不存在/型別不符＝整包
-  inconclusive，不靜默跳過。
+- Prefab/階層取法（normative，id3681-5）：exporter 在 Unity 內
+  載入場景/prefab instance 後，直接讀最終階層：子順序＝最終
+  m_Children、component 集合＝載入後實際 components、property
+  值＝載入後實際值。不重演 modifications、不手寫 YAML 重建。
+  任一節點/component 無法在載入後階層定位＝整包 inconclusive，
+  不靜默跳過。
+- 附註（非 normative）：YAML 路徑的 insertIndex 語意未定版，
+  不得據此產出證據；若未來要啟用 YAML 路徑，須先定義計數
+  基準/tie/越界/added 巢狀/component 順序身分並逐項探針驗證。
 
 ## 4. 未解除項
 
+- §3 normative 路徑已選定（id3681-5），但量化定版待 red 身分/
+  實跑＋fat dog 原文逐欄雙核；雙核前不 bake。
+- 出處保證＋G17 往返雙必須（id3681-4）；真 exporter 出處
+  證據未交前量化格 inconclusive。
 - QUANT_NN：真 census 最近鄰距未驗，量化格 inconclusive。
 - fat dog 逐項確認本文件前不 bake；確認後 census 由 fat monkey
   在隔離副本產出，Piggy 不先產假 census。
